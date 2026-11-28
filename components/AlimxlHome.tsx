@@ -1485,7 +1485,11 @@ function AlimxlHomeContent({
             )}
 
             {showTemplates && (
-              <section aria-labelledby="axh-template-heading">
+              <section
+                aria-labelledby="axh-template-heading"
+                className="axh-templates-section"
+                data-tab={tab}
+              >
                 <div className="axh-section-heading">
                   <div className="axh-heading-label">
                     <Star size={35} aria-hidden="true" />
@@ -2555,7 +2559,7 @@ function AlimxlHomeContent({
           right: 0;
           bottom: 48px;
           width: min(280px, calc(100vw - 48px));
-          max-height: min(260px, calc(100% - 72px));
+         max-height: min(260px, 55vh);
           overflow-y: auto;
           padding: 6px;
           border-radius: 12px;
@@ -3480,6 +3484,10 @@ function AlimxlHomeContent({
         }
 
         @media (max-width: 850px) {
+        .axh-templates-section[data-tab="home"] {
+            display: none;
+          }
+
           .axh-topbar {
             flex-wrap: wrap;
             padding: 8px 11px;
