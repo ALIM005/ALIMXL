@@ -2534,14 +2534,15 @@ function AlimxlHomeContent({
           color: white;
         }
 
-          .axh-tpl-dd {
+                .axh-tpl-dd {
+          position: static;
+        }
+
+        .axh-tpl-toggle {
           position: absolute;
           right: 12px;
           bottom: 12px;
           z-index: 6;
-        }
-
-        .axh-tpl-toggle {
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -2556,10 +2557,11 @@ function AlimxlHomeContent({
 
         .axh-tpl-menu {
           position: absolute;
-          right: 0;
-          bottom: 48px;
-          width: min(280px, calc(100vw - 48px));
-         max-height: min(260px, 55vh);
+          right: 12px;
+          bottom: 62px;
+          z-index: 6;
+          width: min(300px, calc(100% - 24px));
+          max-height: min(260px, calc(100% - 86px));
           overflow-y: auto;
           padding: 6px;
           border-radius: 12px;
