@@ -6917,6 +6917,7 @@ export default function ExcelStudioPage() {
 
   const handleTouchStart = (row: number, col: number, e: React.TouchEvent) => {
     setTouchActionBar(false);
+    setTouchFillMode(false);
     const touch = e.touches[0];
     if (!touch) return;
     touchScrollElRef.current = (e.currentTarget as HTMLElement).closest("#awm-print-area") as HTMLElement | null;
@@ -16557,34 +16558,12 @@ export default function ExcelStudioPage() {
                 </div>
               );
             })}
-            {isTouchUi && !editingKey && handlePos.br && (
-              <button
-                type="button"
-                onClick={() => setTouchFillMode((m) => !m)}
-                style={{
-                  position: "fixed",
-                  left: Math.max(4, handlePos.br.x - 70),
-                  top: Math.min(handlePos.br.y + 24, window.innerHeight - 60),
-                  zIndex: 61,
-                  padding: "6px 14px",
-                  borderRadius: 8,
-                  border: "1px solid #107C41",
-                  background: touchFillMode ? "#D97706" : "#FFFFFF",
-                  color: touchFillMode ? "#FFFFFF" : "#107C41",
-                  fontWeight: 700,
-                  fontSize: 14,
-                  boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
-                }}
-              >
-                Fill
-              </button>
-            )}
 
             {isTouchUi && !editingKey && touchActionBar && handlePos.tl && (
               <div
                 style={{
                   position: "fixed",
-                  left: Math.max(4, Math.min(handlePos.tl.x - 10, window.innerWidth - 230)),
+                  left: Math.max(4, Math.min(handlePos.tl.x - 10, window.innerWidth - 300)),
                   top: Math.max(4, handlePos.tl.y - 56),
                   zIndex: 62,
                   display: "flex",
@@ -16600,6 +16579,7 @@ export default function ExcelStudioPage() {
                   { label: "Cut", run: () => doCopy("cut") },
                   { label: "Copy", run: () => doCopy("copy") },
                   { label: "Paste", run: () => doPaste() },
+                  { label: "Fill", run: () => setTouchFillMode(true) },
                 ].map((b) => (
                   <button
                     key={b.label}

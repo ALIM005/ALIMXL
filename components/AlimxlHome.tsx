@@ -177,9 +177,9 @@ const SEARCH_SCOPES: readonly {
   value: SearchScope;
   label: string;
 }[] = [
-  { value: "files", label: "Files" },
-  { value: "templates", label: "Templates" },
-];
+    { value: "files", label: "Files" },
+    { value: "templates", label: "Templates" },
+  ];
 /* -------------------------------------------------------------------------- */
 /* Pure helpers                                                               */
 /* -------------------------------------------------------------------------- */
@@ -638,14 +638,14 @@ function AlimxlHomeContent({
   const [now, setNow] = useState<number | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);
 
-    const [favorites, setFavorites] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
 
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-
+  const [tplMenuOpen, setTplMenuOpen] = useState(false);
   const compact = settings.density === "compact";
 
   const locale = useMemo(
@@ -676,7 +676,7 @@ function AlimxlHomeContent({
     [locale]
   );
 
-    const bannerSources = useMemo(
+  const bannerSources = useMemo(
     () => heroImageSrc ? [heroImageSrc] : [...BANNER_SOURCES],
     [heroImageSrc]
   );
@@ -1085,12 +1085,18 @@ function AlimxlHomeContent({
     { key: "templates", label: "Templates", icon: LayoutGrid, active: tab === "templates" },
     { key: "favorites", label: "Favorites", icon: Star, active: tab === "favorites" },
     { key: "photo", label: "Photo Studio", icon: ImageIcon, disabled: busy },
-    { key: "import", label: "Import Data", icon: Upload, disabled: !onImportData || busy,
-      hint: onImportData ? "Import Data" : "Import handler is not connected" },
-    { key: "export", label: "Export Data", icon: Download, disabled: !onExportData || busy,
-      hint: onExportData ? "Export Data" : "Export handler is not connected" },
-    { key: "backup", label: "Backup & Restore", icon: Database, disabled: !onBackupRestore || busy,
-      hint: onBackupRestore ? "Backup & Restore" : "Backup handler is not connected" },
+    {
+      key: "import", label: "Import Data", icon: Upload, disabled: !onImportData || busy,
+      hint: onImportData ? "Import Data" : "Import handler is not connected"
+    },
+    {
+      key: "export", label: "Export Data", icon: Download, disabled: !onExportData || busy,
+      hint: onExportData ? "Export Data" : "Export handler is not connected"
+    },
+    {
+      key: "backup", label: "Backup & Restore", icon: Database, disabled: !onBackupRestore || busy,
+      hint: onBackupRestore ? "Backup & Restore" : "Backup handler is not connected"
+    },
     { key: "settings", label: "Settings", icon: Settings, disabled: busy },
     { key: "help", label: "Help & Support", icon: HelpCircle, disabled: busy },
   ];
@@ -1263,7 +1269,7 @@ function AlimxlHomeContent({
             <span>Compare{compareCount ? ` (${compareCount})` : ""}</span>
           </button>
 
-                    <button
+          <button
             type="button"
             className="axh-top-icon"
             aria-label="Open Settings"
@@ -1327,7 +1333,52 @@ function AlimxlHomeContent({
           <div className="axh-main-inner">
             <section className="axh-hero" aria-label="Welcome banner">
               <div className="axh-hero-glow" aria-hidden="true" />
-
+              <div
+                className="axh-tpl-dd"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setTplMenuOpen(false);
+                  }
+                }}
+              >
+                {tplMenuOpen && (
+                  <div className="axh-tpl-menu" role="menu" aria-label="All templates">
+                    {templates.length === 0 ? (
+                      <p>No templates available.</p>
+                    ) : (
+                      templates.map((template) => (
+                        <button
+                          key={template.id}
+                          type="button"
+                          role="menuitem"
+                          disabled={busy}
+                          onClick={() => {
+                            setTplMenuOpen(false);
+                            void selectTemplate(template.id);
+                          }}
+                        >
+                          <span>{template.name}</span>
+                          <small>{template.category}</small>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="axh-tpl-toggle"
+                  aria-haspopup="menu"
+                  aria-expanded={tplMenuOpen}
+                  aria-label="Browse all templates"
+                  title="All templates"
+                  onClick={() => setTplMenuOpen((open) => !open)}
+                >
+                  <ChevronDown
+                    size={20}
+                    style={{ transform: tplMenuOpen ? "rotate(180deg)" : "none" }}
+                  />
+                </button>
+              </div>
               <div className="axh-hero-copy">
                 <p>
                   Welcome to Your <strong>ALIMXL Workspace</strong>
@@ -1418,7 +1469,7 @@ function AlimxlHomeContent({
               </div>
             </section>
 
-                        {message && (
+            {message && (
               <div className="axh-alert" role="alert">
                 <TriangleAlert size={20} aria-hidden="true" />
                 <span>{message}</span>
@@ -1806,7 +1857,7 @@ function AlimxlHomeContent({
                 : "Offline"}
           </span>
 
-                    <span>
+          <span>
             <Clock size={16} />
             {now === null
               ? "—"
@@ -1892,7 +1943,7 @@ function AlimxlHomeContent({
                   <small>{template.category}</small>
                   <p>{template.description}</p>
 
-                                    <button
+                  <button
                     type="button"
                     className="axh-soft-button"
                     onClick={() => toggleCompare(template.id)}
@@ -2477,6 +2528,68 @@ function AlimxlHomeContent({
           border: 2px solid #e7d339;
           background: #00441a80;
           color: white;
+        }
+
+          .axh-tpl-dd {
+          position: absolute;
+          right: 12px;
+          bottom: 12px;
+          z-index: 6;
+        }
+
+        .axh-tpl-toggle {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          border: 2px solid #e7d339;
+          background: #00441ab3;
+          color: #fff;
+          cursor: pointer;
+        }
+
+        .axh-tpl-menu {
+          position: absolute;
+          right: 0;
+          bottom: 48px;
+          width: min(280px, calc(100vw - 48px));
+          max-height: min(260px, calc(100% - 72px));
+          overflow-y: auto;
+          padding: 6px;
+          border-radius: 12px;
+          border: 1px solid #bada35;
+          background: #ffffff;
+          color: #132d05;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+
+        .axh-tpl-menu button {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          width: 100%;
+          padding: 8px 10px;
+          border: 0;
+          border-radius: 8px;
+          background: transparent;
+          color: inherit;
+          text-align: left;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .axh-tpl-menu button:hover,
+        .axh-tpl-menu button:focus-visible {
+          background: #e8f5d0;
+        }
+
+        .axh-tpl-menu small {
+          font-size: 11px;
+          font-weight: 400;
+          opacity: 0.7;
         }
 
         .axh-hero-visual {
