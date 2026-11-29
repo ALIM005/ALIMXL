@@ -5562,6 +5562,7 @@ export default function ExcelStudioPage() {
   const fillSeriesMode = useRef(false);
   const fillBaseSelection = useRef<SelectionRange | null>(null);
   const [fillPreview, setFillPreview] = useState<SelectionRange | null>(null);
+  const fillPreviewRef = useRef<SelectionRange | null>(null);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; row: number; col: number } | null>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
   // ===== New state for the column-header right-click context menu =====
@@ -7109,6 +7110,7 @@ export default function ExcelStudioPage() {
     fillSeriesMode.current = selCells > 1;
     fillBaseSelection.current = { ...selection };
     setFillPreview({ ...selection });
+    fillPreviewRef.current = { ...selection };
     touchSelectingRef.current = true;
     dragging.current = true;
     try { navigator.vibrate?.(15); } catch { }
@@ -7227,22 +7229,23 @@ export default function ExcelStudioPage() {
     const bc2 = Math.max(base.c1, base.c2);
     const verticalDistance = row < br1 ? br1 - row : row - br2;
     const horizontalDistance = col < bc1 ? bc1 - col : col - bc2;
-    if (verticalDistance >= horizontalDistance) {
-      setFillPreview({ r1: Math.min(br1, row), c1: bc1, r2: Math.max(br2, row), c2: bc2 });
-    } else {
-      setFillPreview({ r1: br1, c1: Math.min(bc1, col), r2: br2, c2: Math.max(bc2, col) });
-    }
+    const next: SelectionRange =
+      verticalDistance >= horizontalDistance
+        ? { r1: Math.min(br1, row), c1: bc1, r2: Math.max(br2, row), c2: bc2 }
+        : { r1: br1, c1: Math.min(bc1, col), r2: br2, c2: Math.max(bc2, col) };
+    fillPreviewRef.current = next;
+    setFillPreview(next);
   }, []);
 
-  const endFillDrag = useCallback(() => {
+   const endFillDrag = useCallback(() => {
     if (!isFilling.current) return;
     isFilling.current = false;
     const base = fillBaseSelection.current;
+    const preview = fillPreviewRef.current;
     fillBaseSelection.current = null;
-    setFillPreview((currentPreview) => {
-      if (base && currentPreview) commitFill(base, currentPreview);
-      return null;
-    });
+    fillPreviewRef.current = null;
+    setFillPreview(null);
+    if (base && preview) commitFill(base, preview);
   }, [commitFill]);
 
   // [Mouse fix] Resolve cells/headers from pointer position to avoid skipped cells during fast dragging
@@ -16461,7 +16464,7 @@ export default function ExcelStudioPage() {
                           let finalCellBg = baseCellBg;
                           if (isActive) {
                             finalCellBg = blendWithAlpha(baseCellBg, "#106EBE", 0.22);
-                           } else if (selected || inFillPreview) {
+                          } else if (selected || inFillPreview) {
                             finalCellBg = blendWithAlpha(baseCellBg, "#106EBE", 0.12);
                           }
                           const spillRangeForCell = spillRangeByCell.get(
