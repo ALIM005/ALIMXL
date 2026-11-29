@@ -7205,6 +7205,7 @@ export default function ExcelStudioPage() {
       }
       return { cells: nextCells };
     });
+    setSelection({ r1: Math.min(sr1, tr1), c1: Math.min(sc1, tc1), r2: Math.max(sr2, tr2), c2: Math.max(sc2, tc2) });
     showToast(seriesMode ? "Series fill applied." : "Copied fill applied.");
   }, [updateSheet, showToast]);
 
@@ -16460,7 +16461,7 @@ export default function ExcelStudioPage() {
                           let finalCellBg = baseCellBg;
                           if (isActive) {
                             finalCellBg = blendWithAlpha(baseCellBg, "#106EBE", 0.22);
-                          } else if (selected) {
+                           } else if (selected || inFillPreview) {
                             finalCellBg = blendWithAlpha(baseCellBg, "#106EBE", 0.12);
                           }
                           const spillRangeForCell = spillRangeByCell.get(
