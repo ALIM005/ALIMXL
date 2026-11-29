@@ -3377,7 +3377,16 @@ function evalNode(node: Node, getCell: (key: string) => EvalResult, expandRange:
       if (rewrittenCall !== node) return evalNode(rewrittenCall, getCell, expandRange);
       const collect = () => {
         const out: EvalResult[] = [];
-        node.args.forEach((a) => (a.kind === "range" ? out.push(...expandRange(a.value)) : out.push(evalNode(a, getCell, expandRange))));
+        node.args.forEach((a) => {
+          if (a.kind === "range") {
+            out.push(...expandRange(a.value));
+          } else if (a.kind === "call" && currentSpillBridge && isSpillFunction(String(a.name).toUpperCase())) {
+            // Nested array function (e.g. AVERAGE(SORT(A1:A5))): use the whole array, not only its first value.
+            out.push(...evalArrayNode(a, getCell, expandRange).flat());
+          } else {
+            out.push(evalNode(a, getCell, expandRange));
+          }
+        });
         return out;
       };
       switch (node.name) {
@@ -3415,6 +3424,16 @@ function evalNode(node: Node, getCell: (key: string) => EvalResult, expandRange:
             if (arg.kind === "range" || arg.kind === "ref") {
               const cellValues = arg.kind === "range" ? expandRange(arg.value) : [getCell(arg.value)];
               for (const value of cellValues) {
+                if (typeof value === "string" && FORMULA_ERRORS.has(value)) return value;
+                if (typeof value === "number" && Number.isFinite(value)) total += value;
+              }
+              continue;
+            }
+            // Nested array functions such as SUM(SEQUENCE(3)) / SUM(SORT(A1:A3)): read the whole array, not only its first value.
+            // Excel rule for arrays: text and TRUE/FALSE are ignored, errors propagate.
+            if (arg.kind === "call" && currentSpillBridge && isSpillFunction(String(arg.name).toUpperCase())) {
+              const arrayValues = evalArrayNode(arg, getCell, expandRange).flat();
+              for (const value of arrayValues) {
                 if (typeof value === "string" && FORMULA_ERRORS.has(value)) return value;
                 if (typeof value === "number" && Number.isFinite(value)) total += value;
               }
@@ -7237,7 +7256,7 @@ export default function ExcelStudioPage() {
     setFillPreview(next);
   }, []);
 
-   const endFillDrag = useCallback(() => {
+  const endFillDrag = useCallback(() => {
     if (!isFilling.current) return;
     isFilling.current = false;
     const base = fillBaseSelection.current;
