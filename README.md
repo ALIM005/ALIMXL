@@ -53,9 +53,6 @@ ALIMXL
 │  ├─ SettingsProvider.tsx
 │  ├─ WelcomeGate.tsx
 │  └─ WelcomeScreen.tsx
-├─ docs
-│  └─ testing
-│     └─ ALIMXL_4.0.0_MANUAL_PRACTICAL_TEST_LEDGER.md
 ├─ eslint.config.mjs
 ├─ FINAL-CHECK-BN.txt
 ├─ formula-engine-extracted.txt
@@ -82,6 +79,8 @@ ALIMXL
 │  ├─ formula-advanced-registry.mjs
 │  ├─ formula-core.mjs
 │  ├─ local-workbooks.ts
+│  ├─ missing-features.d.mts
+│  ├─ missing-features.mjs
 │  ├─ print-borders.ts
 │  ├─ print-frame.ts
 │  ├─ print-i18n.ts
@@ -335,6 +334,10 @@ ALIMXL
 │  ├─ formula-core.step2-functions.test.mjs
 │  ├─ formula-core.step3-functions.test.mjs
 │  ├─ formula-core.test.mjs
+│  ├─ missing-features.integration.test.mjs
+│  ├─ missing-features.regression.test.mjs
+│  ├─ missing-features.spill.test.mjs
+│  ├─ missing-features.test.mjs
 │  ├─ oracle
 │  │  └─ batch1.oracle.json
 │  ├─ print-phase3.test.mjs

@@ -23,6 +23,7 @@ import {
 import {
   createSpillDependencyManager,
 } from "../lib/spill-dependency.mjs";
+import { runFeature } from "../lib/missing-features.mjs";
 import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
 import { createSignedScale, categoryCenter, barGeometry, collectChartRows, buildPieGroups, pieSlices } from "../lib/chart-geometry.mjs";
@@ -818,6 +819,9 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
       { label: "AutoFilter", shortcut: "Ctrl+Shift+L", action: "DATA_AUTOFILTER" },
       { label: "More Filters", action: "DATA_MORE_FILTERS" },
       { label: "Duplicates...", action: "DATA_DUPLICATES" },
+      { label: "Text to Columns...", action: "DATA_TEXT_TO_COLUMNS" },
+      { label: "Flash Fill", action: "DATA_FLASH_FILL" },
+      { label: "Go To Special...", action: "DATA_GO_TO_SPECIAL" },
       { label: "Define Range...", action: "DATA_DEFINE_RANGE" },
       { label: "Select Range...", action: "DATA_SELECT_RANGE" },
       { label: "Pivot Table", action: "DATA_PIVOT_TABLE" },
@@ -13199,6 +13203,193 @@ export default function ExcelStudioPage() {
     callback();
   };
 
+  // ==================== Missing-features engine: Data tools (Text to Columns / Flash Fill / Go To Special) ====================
+  const mfBounds = () => ({
+    r1: Math.min(selection.r1, selection.r2),
+    r2: Math.max(selection.r1, selection.r2),
+    c1: Math.min(selection.c1, selection.c2),
+    c2: Math.max(selection.c1, selection.c2),
+  });
+  const mfCellText = (key: string): string => String(sheet.cells[key]?.value ?? "");
+
+  const mfTextToColumns = () => {
+    const b = mfBounds();
+    if (b.c1 !== b.c2) {
+      showToast("Text to Columns: শুধু একটি কলাম নির্বাচন করুন।");
+      return;
+    }
+    const answer = window.prompt("Delimiter লিখুন: , ; | tab space — অথবা Fixed width হলে fixed:5,10", ",");
+    if (answer === null) return;
+    const rows: string[] = [];
+    for (let r = b.r1; r <= b.r2; r++) rows.push(mfCellText(cellKey(r, b.c1)));
+    const word = answer.trim().toLowerCase();
+    let payload: Record<string, unknown>;
+    if (word.startsWith("fixed:")) {
+      const breaks = word.slice(6).split(",").map((n) => Number(n.trim())).filter((n) => Number.isInteger(n) && n > 0);
+      if (breaks.length === 0) {
+        showToast("Text to Columns: fixed:5,10 এর মতো লিখুন।");
+        return;
+      }
+      payload = { rows, fixed: true, breaks };
+    } else {
+      const delimiter = word === "tab" ? "\t" : (word === "space" || answer === " ") ? " " : answer.trim();
+      if (delimiter === "") {
+        showToast("Text to Columns: delimiter দিন।");
+        return;
+      }
+      payload = { rows, delimiters: [...delimiter], trim: true };
+    }
+    const res = runFeature<string[][]>("TEXT_TO_COLUMNS", payload);
+    if (!res.ok) {
+      showToast("Text to Columns: " + res.error);
+      return;
+    }
+    const out = res.result;
+    const width = out.reduce((m, r) => Math.max(m, r.length), 1);
+    if (b.c1 + width > MAX_COLS) {
+      showToast("Text to Columns: কলাম সীমা পেরিয়ে যাবে।");
+      return;
+    }
+    let overwrite = false;
+    for (let r = 0; r < out.length && !overwrite; r++) {
+      for (let j = 1; j < width; j++) {
+        if (mfCellText(cellKey(b.r1 + r, b.c1 + j)).trim() !== "") {
+          overwrite = true;
+          break;
+        }
+      }
+    }
+    if (overwrite && !window.confirm("ডানের ঘরগুলোতে ডেটা আছে। ওভাররাইট করবেন?")) return;
+    updateSheet((s) => {
+      const next = { ...s.cells };
+      out.forEach((parts, r) => {
+        for (let j = 0; j < width; j++) {
+          const key = cellKey(b.r1 + r, b.c1 + j);
+          next[key] = { ...(next[key] || { value: "" }), value: parts[j] ?? "" };
+        }
+      });
+      return { cells: next, gridCols: Math.max(s.gridCols, b.c1 + width) };
+    });
+    showToast(`Text to Columns: ${out.length} সারি, ${width} কলাম।`);
+  };
+
+  const mfFlashFill = () => {
+    const col = activePos.col;
+    if (col < 1) {
+      showToast("Flash Fill: ডেটার ডানের কলামে দাঁড়িয়ে চালান।");
+      return;
+    }
+    const inKey = (r: number) => cellKey(r, col - 1);
+    const outKey = (r: number) => cellKey(r, col);
+    const has = (k: string) => mfCellText(k).trim() !== "";
+    if (!has(inKey(activePos.row))) {
+      showToast("Flash Fill: বাঁ পাশের ঘরে ডেটা নেই।");
+      return;
+    }
+    let top = activePos.row;
+    let bottom = activePos.row;
+    while (top > 0 && has(inKey(top - 1))) top--;
+    while (bottom + 1 < MAX_ROWS && has(inKey(bottom + 1))) bottom++;
+    const inputs: string[] = [];
+    const examples: { input: string; output: string }[] = [];
+    for (let r = top; r <= bottom; r++) {
+      const input = mfCellText(inKey(r));
+      inputs.push(input);
+      const output = mfCellText(outKey(r));
+      if (output.trim() !== "" && !output.startsWith("=")) examples.push({ input, output });
+    }
+    if (examples.length === 0) {
+      showToast("Flash Fill: আগে ডানের কলামে এক বা একাধিক উদাহরণ লিখুন।");
+      return;
+    }
+    const res = runFeature<{ ok: boolean; values: string[] }>("FLASH_FILL", { examples, inputs });
+    if (!res.ok || !res.result.ok) {
+      showToast("Flash Fill: প্যাটার্ন বুঝতে পারিনি। আরও উদাহরণ লিখুন।");
+      return;
+    }
+    const writes: [string, string][] = [];
+    for (let r = top; r <= bottom; r++) {
+      const key = outKey(r);
+      const value = res.result.values[r - top];
+      if (!has(key) && value) writes.push([key, value]);
+    }
+    if (writes.length === 0) {
+      showToast("Flash Fill: পূরণ করার মতো ফাঁকা ঘর নেই।");
+      return;
+    }
+    updateSheet((s) => {
+      const next = { ...s.cells };
+      for (const [key, value] of writes) next[key] = { ...(next[key] || { value: "" }), value };
+      return { cells: next };
+    });
+    showToast(`Flash Fill: ${writes.length}টি ঘর পূরণ হয়েছে।`);
+  };
+
+  const mfGoToSpecial = () => {
+    const kind = window.prompt("Go To Special — ধরন লিখুন: blanks, constants, formulas, numbers, text, logicals, comments", "blanks")?.trim().toLowerCase();
+    if (!kind) return;
+    const b = mfBounds();
+    let { r1, r2, c1, c2 } = b;
+    if (b.r1 === b.r2 && b.c1 === b.c2) {
+      let minR = Infinity;
+      let maxR = -1;
+      let minC = Infinity;
+      let maxC = -1;
+      for (const [key, data] of Object.entries(sheet.cells)) {
+        if (!data || (data.value === "" && !data.comment)) continue;
+        const pos = parseKey(key);
+        if (!pos) continue;
+        minR = Math.min(minR, pos.row);
+        maxR = Math.max(maxR, pos.row);
+        minC = Math.min(minC, pos.col);
+        maxC = Math.max(maxC, pos.col);
+      }
+      if (maxR < 0) {
+        showToast("Go To Special: শিট ফাঁকা।");
+        return;
+      }
+      r1 = minR;
+      r2 = maxR;
+      c1 = minC;
+      c2 = maxC;
+    }
+    if ((r2 - r1 + 1) * (c2 - c1 + 1) > 200000) {
+      showToast("Go To Special: রেঞ্জ অনেক বড়; ছোট অংশ নির্বাচন করুন।");
+      return;
+    }
+    const cells: { address: string; value: string | number | boolean; formula?: string; comment?: string }[] = [];
+    for (let r = r1; r <= r2; r++) {
+      for (let c = c1; c <= c2; c++) {
+        const key = cellKey(r, c);
+        const cell = sheet.cells[key];
+        const raw = String(cell?.value ?? "");
+        const trimmed = raw.trim();
+        const isFormula = raw.startsWith("=");
+        let value: string | number | boolean = raw;
+        if (!isFormula && trimmed !== "" && Number.isFinite(Number(trimmed.replace(/,/g, "")))) value = Number(trimmed.replace(/,/g, ""));
+        else if (!isFormula && /^(TRUE|FALSE)$/i.test(trimmed)) value = trimmed.toUpperCase() === "TRUE";
+        cells.push({ address: key, value, formula: isFormula ? raw : undefined, comment: cell?.comment });
+      }
+    }
+    const res = runFeature<string[]>("GO_TO_SPECIAL", { cells, kind });
+    if (!res.ok) {
+      showToast("Go To Special: ধরন ঠিক নয়। " + res.error);
+      return;
+    }
+    const addresses = res.result;
+    if (addresses.length === 0) {
+      showToast("Go To Special: কিছু পাওয়া যায়নি।");
+      return;
+    }
+    const first = parseKey(addresses[0]);
+    if (first) {
+      setActiveCell(addresses[0]);
+      setSelection({ r1: first.row, c1: first.col, r2: first.row, c2: first.col });
+    }
+    showToast(`Go To Special: ${addresses.length}টি ঘর — ${addresses.slice(0, 8).join(", ")}${addresses.length > 8 ? " …" : ""} (প্রথমটিতে গিয়েছি)`);
+  };
+
+
   const dispatchMenuAction = (action: string) => {
     switch (action) {
       case "FILE_NEW":
@@ -13391,6 +13582,15 @@ export default function ExcelStudioPage() {
         break;
       case "DATA_SORT_DESC":
         sortByActiveColumn("desc");
+        break;
+      case "DATA_TEXT_TO_COLUMNS":
+        mfTextToColumns();
+        break;
+      case "DATA_FLASH_FILL":
+        mfFlashFill();
+        break;
+      case "DATA_GO_TO_SPECIAL":
+        mfGoToSpecial();
         break;
       case "DATA_AUTOFILTER":
         toggleAutoFilter();
