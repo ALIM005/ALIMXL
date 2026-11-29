@@ -49,6 +49,7 @@ ALIMXL
 │  │  ├─ PrintLanguageSetting.tsx
 │  │  ├─ PrintPreviewModal.tsx
 │  │  └─ usePrintI18n.ts
+│  ├─ ProLicenseSection.tsx
 │  ├─ RecoveryDrafts.tsx
 │  ├─ SettingsProvider.tsx
 │  ├─ WelcomeGate.tsx
@@ -78,6 +79,10 @@ ALIMXL
 │  ├─ formula-advanced-5.mjs
 │  ├─ formula-advanced-registry.mjs
 │  ├─ formula-core.mjs
+│  ├─ license-core.d.mts
+│  ├─ license-core.mjs
+│  ├─ license-public-key.ts
+│  ├─ license.ts
 │  ├─ local-workbooks.ts
 │  ├─ missing-features.d.mts
 │  ├─ missing-features.mjs
@@ -97,6 +102,7 @@ ALIMXL
 │  ├─ spill-engine.mjs
 │  ├─ spill-functions.mjs
 │  ├─ stamp-sw-release.mjs
+│  ├─ use-license.ts
 │  ├─ workbook-backup.d.mts
 │  ├─ workbook-backup.mjs
 │  ├─ workbook-integrity.d.mts
@@ -322,6 +328,8 @@ ALIMXL
 │  │     └─ quickjs-eval.wasm
 │  └─ sw.js
 ├─ README.md
+├─ scripts
+│  └─ license-tools.mjs
 ├─ tests
 │  ├─ chart-geometry.test.mjs
 │  ├─ extra-50.test.mjs
@@ -334,6 +342,7 @@ ALIMXL
 │  ├─ formula-core.step2-functions.test.mjs
 │  ├─ formula-core.step3-functions.test.mjs
 │  ├─ formula-core.test.mjs
+│  ├─ license.test.mjs
 │  ├─ missing-features.integration.test.mjs
 │  ├─ missing-features.regression.test.mjs
 │  ├─ missing-features.spill.test.mjs

@@ -6986,7 +6986,7 @@ export default function ExcelStudioPage() {
     if (touchTimerRef.current) clearTimeout(touchTimerRef.current);
     touchTimerRef.current = null;
     if (touchSelectingRef.current) {
-      touchLastSelectAtRef.current = Date.now();
+      touchLastSelectAtRef.current = readClockMs();
       setTouchActionBar(true);
     }
     touchSelectingRef.current = false;
@@ -26236,4 +26236,7 @@ function ScenarioManagerModal({ scenarios, summary, onAdd, onApply, onDelete, on
       </div>
     </Modal>
   );
+}
+function readClockMs() {
+  return Date.now();
 }

@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { useAppSettings } from "../../components/SettingsProvider";
+import ProLicenseSection from "../../components/ProLicenseSection";
 
 import {
   MAX_SETTINGS_BACKUP_BYTES,
@@ -30,6 +31,7 @@ type SectionId =
   | "formats"
   | "workbook"
   | "photo"
+  | "pro"
   | "backup"
   | "about";
 
@@ -107,6 +109,14 @@ const SECTIONS: readonly SettingsSection[] = [
       "Store preferred export settings for new editing sessions.",
     keywords:
       "photo studio image export quality width png jpeg jpg webp ছবি",
+  },
+  {
+    id: "pro",
+    title: "Pro / License",
+    description:
+      "See your edition, activate a Pro license or renew on the company website.",
+    keywords:
+      "pro paid premium license licence upgrade subscription renew activate key edition payment প্রো লাইসেন্স আপগ্রেড",
   },
   {
     id: "backup",
@@ -1065,7 +1075,7 @@ export default function SettingsPage() {
                             <dt className="ax-settings-muted text-xs">
                               Currency sample
                             </dt>
-                            <dd className="mt-1 break-words text-xl font-semibold">
+                            <dd className="mt-1 wrap-break-words text-xl font-semibold">
                               {currencyPreview}
                             </dd>
                           </div>
@@ -1248,6 +1258,13 @@ export default function SettingsPage() {
                     </>
                   )}
 
+                  {activeSection.id === "pro" && (
+                    <ProLicenseSection
+                      fieldClass={FIELD_CLASS}
+                      buttonClass={BUTTON_CLASS}
+                    />
+                  )}
+
                   {activeSection.id === "backup" && (
                     <>
                       <SettingsRow
@@ -1338,8 +1355,11 @@ export default function SettingsPage() {
                           browser&apos;s localStorage for this site.
                           They are not encrypted or synchronized
                           to an account. This module does not
-                          store passwords, access tokens, API
-                          keys or payment information.
+                          store passwords, API keys or payment
+                          information. If you activate a Pro
+                          license, its signed code is kept in
+                          this browser&apos;s localStorage and is
+                          checked on this device only.
                         </p>
 
                         <p className="ax-settings-muted mt-3 text-sm leading-7">
@@ -1373,9 +1393,11 @@ export default function SettingsPage() {
                         <p className="ax-settings-muted mt-2 text-sm leading-7">
                           Accounts, password changes,
                           multi-factor authentication,
-                          permissions, billing and cloud sync
-                          are not implemented by these three
-                          settings files.
+                          permissions and cloud sync are not
+                          implemented by these settings files.
+                          Purchases and renewals are handled on
+                          the company website; this app only
+                          verifies a license code.
                         </p>
                       </div>
 
