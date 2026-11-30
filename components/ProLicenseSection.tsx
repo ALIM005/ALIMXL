@@ -125,12 +125,15 @@ export default function ProLicenseSection({ fieldClass, buttonClass }: ProLicens
           </button>
 
           <a
-            href={UPGRADE_URL}
+            href={`${UPGRADE_URL}?from=alimxl`}
             target="_blank"
             rel="noopener noreferrer"
-            className={buttonClass}
+            className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            style={{ background: "linear-gradient(135deg, #0f766e 0%, #15803d 55%, #ca8a04 100%)" }}
           >
-            {isPro || expired ? "Renew on company website" : "Get Pro (company website)"}
+            <span aria-hidden="true">★</span>
+            {isPro || expired ? "Renew Pro" : "Upgrade to Pro"}
+            <span aria-hidden="true">→</span>
           </a>
 
           {state.hasCode && (
@@ -139,7 +142,10 @@ export default function ProLicenseSection({ fieldClass, buttonClass }: ProLicens
             </button>
           )}
         </div>
-
+        <p className="ax-settings-muted mt-3 text-xs leading-6">
+          Opens our website in your browser. Choose a plan, talk to us, and after we confirm your payment you
+          will get a license code to paste above.
+        </p>
         {message && (
           <p
             role={message.type === "error" ? "alert" : "status"}
