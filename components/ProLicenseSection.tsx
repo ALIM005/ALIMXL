@@ -153,9 +153,10 @@ export default function ProLicenseSection({ fieldClass }: ProLicenseSectionProps
       <div>
         <h3 className="text-sm font-semibold">Get or activate Pro</h3>
         <p className="ax-settings-muted mt-2 text-xs leading-6">
-          Tap the button below to open our website, choose a plan and send your details. After we confirm your
-          payment, your order page shows an &quot;Activate in ALIMXL&quot; button. Tap it in this same browser and
-          Pro turns on automatically. You do not need to copy anything.
+          Tap the button below to open our website, choose a plan and send your request using the same e-mail you
+          sign in with here. We will message you on WhatsApp with the payment details. After we confirm your
+          payment, come back to this page and tap &quot;I have paid: activate my Pro&quot;. Pro turns on
+          automatically. You do not need to copy anything.
         </p>
 
         <div className="mt-3 flex flex-wrap gap-3">
@@ -167,7 +168,7 @@ export default function ProLicenseSection({ fieldClass }: ProLicenseSectionProps
             style={{ background: "linear-gradient(135deg, #0f766e 0%, #15803d 55%, #ca8a04 100%)" }}
           >
             <span aria-hidden="true">★</span>
-            {isPro || expired ? "Renew Pro" : "Upgrade to Pro"}
+            {(isPro && !isTrial) || (expired && !isTrial) ? "Renew Pro" : "Upgrade to Pro"}
             <span aria-hidden="true">→</span>
           </a>
 
