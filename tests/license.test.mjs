@@ -70,3 +70,51 @@ test("non-canonical spellings of the same signature are rejected", async () => {
     assert.notEqual((await verifyLicense(mutated, publicJwk, NOW)).status, "valid");
   }
 });
+
+test("old licenses without a trial flag still verify and are not trials", async () => {
+  const result = await verifyLicense(await make(30), publicJwk, NOW);
+  assert.equal(result.status, "valid");
+  assert.equal(result.trial, false);
+  assert.equal(Object.hasOwn(result.payload, "trial"), false);
+});
+
+test("trial license is valid, flagged as a trial and ends automatically", async () => {
+  const code = await issueLicense({ email: "t@example.com", days: 30, privateJwk, now: NOW, trial: true });
+  const live = await verifyLicense(code, publicJwk, NOW + 29 * DAY);
+  assert.equal(live.status, "valid");
+  assert.equal(live.trial, true);
+  assert.equal(live.daysLeft, 1);
+  const ended = await verifyLicense(code, publicJwk, NOW + 30 * DAY);
+  assert.equal(ended.status, "expired");
+  assert.equal(ended.trial, true);
+});
+
+test("a non-boolean trial value is rejected even when correctly signed", async () => {
+  const { webcrypto } = await import("node:crypto");
+  const payload = { v: 1, plan: "pro", id: "x1", email: "a@b.co", iat: NOW / 1000, exp: NOW / 1000 + 86400, trial: "yes" };
+  const part = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const key = await webcrypto.subtle.importKey("jwk", privateJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await webcrypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`ALX1.${part}`));
+  const code = `ALX1.${part}.${Buffer.from(sig).toString("base64url")}`;
+  assert.equal((await verifyLicense(code, publicJwk, NOW)).status, "invalid");
+});
+
+test("setting trial to true after signing breaks the signature", async () => {
+  const [prefix, payloadPart, sig] = (await make(30)).split(".");
+  const payload = JSON.parse(Buffer.from(payloadPart, "base64url").toString());
+  payload.trial = true;
+  const forged = [prefix, Buffer.from(JSON.stringify(payload)).toString("base64url"), sig].join(".");
+  assert.equal((await verifyLicense(forged, publicJwk, NOW)).status, "invalid");
+});
+
+test("re-signing a trial with the same start time and id restores the identical license terms", async () => {
+  const args = { email: "Restore@Example.com", days: 30, privateJwk, now: NOW + 123, id: "trial-1", trial: true };
+  const first = await issueLicense(args);
+  const second = await issueLicense(args);
+  assert.equal(first.split(".")[1], second.split(".")[1]);
+  const result = await verifyLicense(second, publicJwk, NOW + 10 * DAY);
+  assert.equal(result.status, "valid");
+  assert.equal(result.payload.id, "trial-1");
+  assert.equal(result.payload.email, "restore@example.com");
+  assert.equal(result.trial, true);
+});

@@ -7,6 +7,8 @@ export interface LicensePayload {
   email: string;
   iat: number;
   exp: number;
+  /** Present and true only for free-trial licenses. */
+  trial?: boolean;
 }
 
 export interface LicenseResult {
@@ -14,6 +16,8 @@ export interface LicenseResult {
   payload?: LicensePayload;
   expiresAt?: number;
   daysLeft?: number;
+  /** True when the license is a free trial. */
+  trial?: boolean;
 }
 
 export function base64UrlToBytes(text: string): Uint8Array;

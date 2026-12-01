@@ -6,6 +6,9 @@ import { useLicense } from "./use-license";
 
 export type PlanName = "free" | "pro";
 
+/** Show the "ending soon" notice when this many days or fewer are left. */
+export const EXPIRY_WARNING_DAYS = 7;
+
 /**
  * Feature access rules:
  * - Not listed in PRO_FEATURES      -> Free, always allowed.
@@ -44,12 +47,14 @@ export function usePlan() {
       plan: (isPro ? "pro" : "free") as PlanName,
       status: state.status,
       expired: state.status === "expired",
+      trial: state.trial === true,
+      expiringSoon: isPro && typeof state.daysLeft === "number" && state.daysLeft <= EXPIRY_WARNING_DAYS,
       expiresAt: state.expiresAt,
       daysLeft: state.daysLeft,
       hasFeature,
       requireFeature,
       refresh,
     }),
-    [ready, isPro, state.status, state.expiresAt, state.daysLeft, hasFeature, requireFeature, refresh],
+    [ready, isPro, state.status, state.trial, state.expiresAt, state.daysLeft, hasFeature, requireFeature, refresh],
   );
 }

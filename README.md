@@ -17,6 +17,11 @@ ALIMXL
 │  │  │  │  └─ route.ts
 │  │  │  └─ reset-password
 │  │  │     └─ route.ts
+│  │  ├─ license
+│  │  │  ├─ activate
+│  │  │  │  └─ route.ts
+│  │  │  └─ trial
+│  │  │     └─ route.ts
 │  │  └─ route.ts
 │  ├─ dynamic-arrays
 │  │  └─ page.tsx
@@ -49,9 +54,12 @@ ALIMXL
 │  │  ├─ PrintLanguageSetting.tsx
 │  │  ├─ PrintPreviewModal.tsx
 │  │  └─ usePrintI18n.ts
+│  ├─ ProBadge.tsx
+│  ├─ ProGate.tsx
 │  ├─ ProLicenseSection.tsx
 │  ├─ RecoveryDrafts.tsx
 │  ├─ SettingsProvider.tsx
+│  ├─ UpgradeDialog.tsx
 │  ├─ WelcomeGate.tsx
 │  └─ WelcomeScreen.tsx
 ├─ eslint.config.mjs
@@ -81,11 +89,14 @@ ALIMXL
 │  ├─ formula-core.mjs
 │  ├─ license-core.d.mts
 │  ├─ license-core.mjs
+│  ├─ license-issue.d.mts
+│  ├─ license-issue.mjs
 │  ├─ license-public-key.ts
 │  ├─ license.ts
 │  ├─ local-workbooks.ts
 │  ├─ missing-features.d.mts
 │  ├─ missing-features.mjs
+│  ├─ plans.ts
 │  ├─ print-borders.ts
 │  ├─ print-frame.ts
 │  ├─ print-i18n.ts
@@ -103,6 +114,8 @@ ALIMXL
 │  ├─ spill-functions.mjs
 │  ├─ stamp-sw-release.mjs
 │  ├─ use-license.ts
+│  ├─ use-plan.ts
+│  ├─ use-session.ts
 │  ├─ workbook-backup.d.mts
 │  ├─ workbook-backup.mjs
 │  ├─ workbook-integrity.d.mts
@@ -330,6 +343,8 @@ ALIMXL
 ├─ README.md
 ├─ scripts
 │  └─ license-tools.mjs
+├─ supabase
+│  └─ license_trials.sql
 ├─ tests
 │  ├─ chart-geometry.test.mjs
 │  ├─ extra-50.test.mjs

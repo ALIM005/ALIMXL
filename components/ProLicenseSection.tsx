@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { activateLicense, removeLicense, readLicenseState } from "../lib/license";
 import { UPGRADE_URL } from "../lib/license-public-key";
 import { useLicense } from "../lib/use-license";
+import { EXPIRY_WARNING_DAYS } from "../lib/use-plan";
 
 interface ProLicenseSectionProps {
   fieldClass: string;
@@ -27,6 +28,8 @@ export default function ProLicenseSection({ fieldClass }: ProLicenseSectionProps
   const notConfigured = state.status === "not-configured";
   const isPro = state.status === "valid";
   const expired = state.status === "expired";
+  const isTrial = state.trial === true;
+  const endingSoon = isPro && typeof state.daysLeft === "number" && state.daysLeft <= EXPIRY_WARNING_DAYS;
 
   async function onActivate(incoming?: string) {
     const value = (incoming ?? code).trim();
@@ -88,19 +91,26 @@ export default function ProLicenseSection({ fieldClass }: ProLicenseSectionProps
           <p className="ax-settings-muted mt-2 text-sm">Checking license…</p>
         ) : isPro && state.expiresAt ? (
           <>
-            <p className="mt-2 text-lg font-semibold">Pro</p>
+            <p className="mt-2 text-lg font-semibold">{isTrial ? "Pro (free trial)" : "Pro"}</p>
             <p className="ax-settings-muted mt-1 text-sm leading-6">
               Active until {formatDate(state.expiresAt)}
               {typeof state.daysLeft === "number" ? ` (${state.daysLeft} day${state.daysLeft === 1 ? "" : "s"} left)` : ""}.
               {state.payload ? ` Licensed to ${state.payload.email}.` : ""}
             </p>
+            {endingSoon && (
+              <p className="mt-2 text-sm font-medium" role="alert">
+                {isTrial
+                  ? "Your free trial is ending soon. Your files and everyday spreadsheet features stay free; only the advanced Pro tools will lock."
+                  : "Your Pro license is ending soon. Renew on the company website to keep the advanced Pro tools."}
+              </p>
+            )}
           </>
         ) : (
           <>
             <p className="mt-2 text-lg font-semibold">Free Local Edition</p>
             <p className="ax-settings-muted mt-1 text-sm leading-6">
               {expired && state.expiresAt
-                ? `Your Pro license expired on ${formatDate(state.expiresAt)}. Your files are untouched; renew to unlock Pro again.`
+                ? `Your ${isTrial ? "free trial" : "Pro license"} ended on ${formatDate(state.expiresAt)}. Your files and everyday spreadsheet features are untouched; upgrade to unlock the advanced Pro tools again.`
                 : "No account is needed for the Free edition."}
             </p>
           </>

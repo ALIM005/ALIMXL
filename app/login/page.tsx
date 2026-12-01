@@ -58,7 +58,10 @@ export default function LoginPage() {
         // Show a visible success message first, then open the workspace
         // (the profile menu in the top bar now shows the signed-in account).
         setMessage(mode === "register" ? "অ্যাকাউন্ট তৈরি হয়েছে। সফলভাবে লগইন হয়েছে! হোমে নেওয়া হচ্ছে…" : "সফলভাবে লগইন হয়েছে! হোমে নেওয়া হচ্ছে…");
-        window.setTimeout(() => { router.push("/"); router.refresh(); }, 1200);
+        // Return to the page that asked for sign-in (same-site paths only).
+        const requested = new URLSearchParams(window.location.search).get("next") ?? "";
+        const target = requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/";
+        window.setTimeout(() => { router.push(target); router.refresh(); }, 1200);
         return; // keep the button busy until the redirect
       }
       setMessage(data.message || "সফল হয়েছে।");

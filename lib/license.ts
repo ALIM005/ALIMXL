@@ -8,6 +8,13 @@ export type LicenseState = LicenseResult & { hasCode: boolean };
 
 export const FREE_STATE: LicenseState = { status: "invalid", hasCode: false };
 
+/** Fired in this tab whenever the stored license changes, so every open hook can refresh. */
+export const LICENSE_CHANGED_EVENT = "alimxl:license-changed";
+
+function notifyChanged(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(LICENSE_CHANGED_EVENT));
+}
+
 function readStorage(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -53,10 +60,12 @@ export async function activateLicense(code: string): Promise<LicenseState> {
     if (!writeStorage(LICENSE_KEY, code.replace(/\s+/g, ""))) {
       return { status: "invalid", hasCode: false };
     }
+    notifyChanged();
   }
   return { ...result, hasCode: result.status === "valid" };
 }
 
 export function removeLicense(): void {
   writeStorage(LICENSE_KEY, null);
+  notifyChanged();
 }

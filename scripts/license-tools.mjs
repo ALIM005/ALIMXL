@@ -1,17 +1,15 @@
 #!/usr/bin/env node
 // Company-side tool. NEVER ship this file's private key output inside the app.
 //   node scripts/license-tools.mjs keygen
-//   node scripts/license-tools.mjs issue <email> <days> [private-key-file]
+//   node scripts/license-tools.mjs issue <email> <days> [private-key-file] [--trial]
 import { webcrypto as crypto } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { randomUUID } from "node:crypto";
+import { issueLicense } from "../lib/license-issue.mjs";
 
-const PREFIX = "ALX1";
+export { issueLicense };
+
 const PRIVATE_FILE = "license-private.jwk.json";
 const ALGORITHM = { name: "ECDSA", namedCurve: "P-256" };
-
-const b64url = (bytes) =>
-  Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export async function generateKeys() {
   const pair = await crypto.subtle.generateKey(ALGORITHM, true, ["sign", "verify"]);
@@ -20,21 +18,6 @@ export async function generateKeys() {
   delete publicJwk.key_ops;
   delete publicJwk.ext;
   return { privateJwk, publicJwk };
-}
-
-export async function issueLicense({ email, days, privateJwk, now = Date.now(), id = randomUUID() }) {
-  if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("A valid email is required.");
-  if (!Number.isInteger(days) || days < 1 || days > 3660) throw new Error("days must be a whole number from 1 to 3660.");
-  const iat = Math.floor(now / 1000);
-  const payload = { v: 1, plan: "pro", id, email: email.trim().toLowerCase(), iat, exp: iat + days * 86400 };
-  const payloadPart = b64url(new TextEncoder().encode(JSON.stringify(payload)));
-  const key = await crypto.subtle.importKey("jwk", privateJwk, ALGORITHM, false, ["sign"]);
-  const signature = await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" },
-    key,
-    new TextEncoder().encode(`${PREFIX}.${payloadPart}`),
-  );
-  return `${PREFIX}.${payloadPart}.${b64url(new Uint8Array(signature))}`;
 }
 
 async function main() {
@@ -54,17 +37,18 @@ async function main() {
   }
 
   if (command === "issue") {
-    const [email, daysText, file = PRIVATE_FILE] = args;
+    const trial = args.includes("--trial");
+    const [email, daysText, file = PRIVATE_FILE] = args.filter((a) => a !== "--trial");
     if (!email || !daysText) {
-      console.error("Usage: node scripts/license-tools.mjs issue <email> <days> [private-key-file]");
+      console.error("Usage: node scripts/license-tools.mjs issue <email> <days> [private-key-file] [--trial]");
       process.exit(1);
     }
     const privateJwk = JSON.parse(readFileSync(file, "utf8"));
-    console.log(await issueLicense({ email, days: Number(daysText), privateJwk }));
+    console.log(await issueLicense({ email, days: Number(daysText), privateJwk, trial }));
     return;
   }
 
-  console.error("Commands: keygen | issue <email> <days> [private-key-file]");
+  console.error("Commands: keygen | issue <email> <days> [private-key-file] [--trial]");
   process.exit(1);
 }
 
