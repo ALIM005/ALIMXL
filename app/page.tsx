@@ -26,6 +26,8 @@ import {
 import { runFeature } from "../lib/missing-features.mjs";
 import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
+import { usePlan } from "../lib/use-plan";
+import UpgradeDialog from "../components/UpgradeDialog";
 import { createSignedScale, categoryCenter, barGeometry, collectChartRows, buildPieGroups, pieSlices } from "../lib/chart-geometry.mjs";
 import { useRouter } from "next/navigation";
 import React, {
@@ -5410,7 +5412,13 @@ function AlxDateTimeManager({ target, onClose, onApply }: {
   );
 }
 // DATE_TIME_MANAGER_END
-
+const PRO_MENU_ACTIONS: Record<string, string> = {
+  DATA_PIVOT_CHART: "pivotchart",
+  DATA_FORECAST_SHEET: "forecast-sheet",
+  DATA_WHAT_IF_TABLE: "what-if-data-table",
+  DATA_SCENARIO_MANAGER: "scenario-manager",
+  DATA_ANALYSIS_TOOLPAK: "data-analysis-toolpak",
+};
 export default function ExcelStudioPage() {
   const router = useRouter();
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -5492,6 +5500,8 @@ export default function ExcelStudioPage() {
   const [showPivotDialog, setShowPivotDialog] = useState(false);
   const [showPivotChart, setShowPivotChart] = useState(false);
   const [showForecastSheet, setShowForecastSheet] = useState(false);
+  const { hasFeature } = usePlan();
+  const [upgradeFeatureId, setUpgradeFeatureId] = useState<string | null>(null);
   const [showAnalyzeData, setShowAnalyzeData] = useState(false);
   const [showSpellCheck, setShowSpellCheck] = useState(false);
 
@@ -13414,6 +13424,11 @@ export default function ExcelStudioPage() {
 
 
   const dispatchMenuAction = (action: string) => {
+    const proFeatureId = PRO_MENU_ACTIONS[action];
+    if (proFeatureId && !hasFeature(proFeatureId)) {
+      setUpgradeFeatureId(proFeatureId);
+      return;
+    }
     switch (action) {
       case "FILE_NEW":
         handleNewFile();
@@ -14437,7 +14452,11 @@ export default function ExcelStudioPage() {
           onApply={applyDateTimePlan}
         />
       )}
-
+      <UpgradeDialog
+        open={upgradeFeatureId !== null}
+        featureId={upgradeFeatureId ?? ""}
+        onClose={() => setUpgradeFeatureId(null)}
+      />
       {/* PDF IMPORT PREVIEW START */}
 
       {pdfImportFile && (
@@ -14491,6 +14510,10 @@ export default function ExcelStudioPage() {
                     showToast(
                       "Finish editing the current cell before converting."
                     );
+                    return;
+                  }
+                  if (!hasFeature("pdf-table-import")) {
+                    setUpgradeFeatureId("pdf-table-import");
                     return;
                   }
 

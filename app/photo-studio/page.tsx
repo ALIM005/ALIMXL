@@ -3,6 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- Local raster photo sheet uses explicit object-fit; not a remote web content image. */
 
 import Link from "next/link";
+import { usePlan } from "../../lib/use-plan";
+import UpgradeDialog from "../../components/UpgradeDialog";
 
 import { useCallback, useEffect, useReducer, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 
@@ -579,6 +581,8 @@ export default function PhotoStudioPage() {
   const [message, setMessage] = useState("Ready. Open an image to begin.");
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const { requireFeature } = usePlan();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [compare, setCompare] = useState(false);
   const [zoom, setZoom] = useState(0);
   const [outputWidth, setOutputWidth] = useState(1600);
@@ -769,6 +773,7 @@ export default function PhotoStudioPage() {
   }
   async function aiRemoveBackground(openEditor=false) {
     if (!asset || busyRef.current) return;
+    if (!requireFeature("ai-background-remove", () => setUpgradeOpen(true))) return;
     if(openEditor&&s.layers.length){setMessage("Use one-click AI removal to preserve editable layers; refinement flattens the image.");return;}
     busyRef.current=true; setBusy(true);
     setMessage("AI background removal: sending image to remove.bg…");
@@ -961,6 +966,7 @@ export default function PhotoStudioPage() {
 
   return (
     <main className="fixed inset-0 flex flex-col overflow-hidden bg-[#08111f] font-sans text-slate-100">
+      <UpgradeDialog open={upgradeOpen} featureId="ai-background-remove" onClose={()=>setUpgradeOpen(false)} />
       {rasterSource&&<StudioRasterEditor source={rasterSource} onClose={()=>setRasterSource(null)} onApply={applyRasterEditor}/>}
       {printSnapshot&&<StudioPrintLayout snapshot={printSnapshot} onClose={()=>setPrintSnapshot(null)}/>}
       <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" aria-label="Open image" onChange={e=>inputLoad(e)}/>
