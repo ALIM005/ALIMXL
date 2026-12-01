@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { activateLicense, removeLicense, readLicenseState } from "../lib/license";
 import { UPGRADE_URL } from "../lib/license-public-key";
 import { useLicense } from "../lib/use-license";
+import { syncLicense } from "../lib/license-sync";
 import { EXPIRY_WARNING_DAYS } from "../lib/use-plan";
 
 interface ProLicenseSectionProps {
@@ -59,6 +60,32 @@ export default function ProLicenseSection({ fieldClass }: ProLicenseSectionProps
     removeLicense();
     setState(await readLicenseState());
     setMessage({ type: "success", text: "License removed. This device is back on the Free edition." });
+  }
+
+  async function onSync() {
+    if (busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const outcome = await syncLicense();
+      if (outcome === "activated") {
+        setState(await readLicenseState());
+        setMessage({ type: "success", text: "Your paid Pro license was found and activated on this device." });
+      } else if (outcome === "revoked") {
+        setState(await readLicenseState());
+        setMessage({ type: "error", text: "This account's Pro license has been stopped. Contact us if this is a mistake." });
+      } else if (outcome === "none") {
+        setMessage({ type: "error", text: "No paid Pro license was found for this account yet. If you have paid, please wait for our confirmation." });
+      } else if (outcome === "sign-in-required") {
+        setMessage({ type: "error", text: "Please sign in with the e-mail you used for payment, then try again." });
+      } else if (outcome === "not-configured") {
+        setMessage({ type: "error", text: "License service is not set up on this server yet." });
+      } else {
+        setMessage({ type: "error", text: "Could not check your license. Check your internet connection and try again." });
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
   // One-click activation: the company website opens /settings#license=<code>.
@@ -143,6 +170,17 @@ export default function ProLicenseSection({ fieldClass }: ProLicenseSectionProps
             {isPro || expired ? "Renew Pro" : "Upgrade to Pro"}
             <span aria-hidden="true">→</span>
           </a>
+
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:translate-y-0"
+            style={{ background: "linear-gradient(135deg, #0369a1 0%, #0d9488 100%)" }}
+            onClick={onSync}
+            disabled={busy || notConfigured}
+          >
+            <span aria-hidden="true">⟳</span>
+            {busy ? "Checking…" : "I have paid: activate my Pro"}
+          </button>
 
           {state.hasCode && (
             <button

@@ -20,6 +20,10 @@ ALIMXL
 │  │  ├─ license
 │  │  │  ├─ activate
 │  │  │  │  └─ route.ts
+│  │  │  ├─ grant
+│  │  │  │  └─ route.ts
+│  │  │  ├─ sync
+│  │  │  │  └─ route.ts
 │  │  │  └─ trial
 │  │  │     └─ route.ts
 │  │  └─ route.ts
@@ -89,9 +93,12 @@ ALIMXL
 │  ├─ formula-core.mjs
 │  ├─ license-core.d.mts
 │  ├─ license-core.mjs
+│  ├─ license-grants.d.mts
+│  ├─ license-grants.mjs
 │  ├─ license-issue.d.mts
 │  ├─ license-issue.mjs
 │  ├─ license-public-key.ts
+│  ├─ license-sync.ts
 │  ├─ license.ts
 │  ├─ local-workbooks.ts
 │  ├─ missing-features.d.mts
@@ -342,8 +349,10 @@ ALIMXL
 │  └─ sw.js
 ├─ README.md
 ├─ scripts
+│  ├─ license-doctor.mjs
 │  └─ license-tools.mjs
 ├─ supabase
+│  ├─ license_grants.sql
 │  └─ license_trials.sql
 ├─ tests
 │  ├─ chart-geometry.test.mjs
@@ -357,6 +366,7 @@ ALIMXL
 │  ├─ formula-core.step2-functions.test.mjs
 │  ├─ formula-core.step3-functions.test.mjs
 │  ├─ formula-core.test.mjs
+│  ├─ license-grants.test.mjs
 │  ├─ license.test.mjs
 │  ├─ missing-features.integration.test.mjs
 │  ├─ missing-features.regression.test.mjs
