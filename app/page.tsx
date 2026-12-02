@@ -707,7 +707,7 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
       { label: "Printer Settings...", action: "FILE_PRINTER_SETTINGS" },
       { label: "Properties...", action: "FILE_PROPERTIES" },
       { label: "Digital Signatures", action: "FILE_DIGITAL_SIGN" },
-      { label: "Exit AWM ERP", shortcut: "Ctrl+Q", action: "FILE_EXIT" }
+      { label: "Exit ALIMXL", shortcut: "Ctrl+Q", action: "FILE_EXIT" }
     ]
   },
   {
@@ -1697,8 +1697,6 @@ function saveCharListToStorage(key: string, items: string[]) {
   }
 }
 
-// Support eight professional border line styles
-const BORDER_STYLE_OPTIONS: CellStyle["borderStyle"][] = ["solid", "dashed", "dotted", "double", "ridge", "groove", "inset", "outset"];
 
 
 
@@ -11841,7 +11839,6 @@ export default function ExcelStudioPage() {
   const handleExportAlimxl = async (): Promise<void> => {
     try {
       const blob = await exportXlsxWorkbook({
-        workbookName,
         sheets,
         namedRanges: workbookNamedRanges,
         helpers: {
@@ -13601,6 +13598,48 @@ export default function ExcelStudioPage() {
         break;
 
 
+      // ALIMXL-FILE-MENU-FIX-V1
+      case "FILE_OPEN_REMOTE":
+        showToast("Remote storage is not connected. Opening My Files (saved on this device).");
+        openLoadDialog();
+        break;
+      case "FILE_RECENT_DOCS":
+        void refreshRecentFromDevice();
+        openLoadDialog();
+        break;
+      case "FILE_WIZARDS":
+        setShowTemplatesDialog("apply");
+        break;
+      case "FILE_VERSIONS":
+        showToast("Saved versions and recovery drafts are listed in My Files.");
+        openLoadDialog();
+        break;
+      case "FILE_SEND": {
+        const sendTitle = workbookName || "ALIMXL Workbook";
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+          navigator.share({ title: sendTitle, text: `${sendTitle} - ALIMXL workbook` }).catch(() => undefined);
+        } else if (typeof window !== "undefined") {
+          window.location.assign(`mailto:?subject=${encodeURIComponent(sendTitle)}&body=${encodeURIComponent("Please find the ALIMXL workbook attached. Use File > Export to save the file first, then attach it to this email.")}`);
+        }
+        break;
+      }
+      case "FILE_PREVIEW_WEB":
+        openPrintPreviewNew();
+        break;
+      case "FILE_PRINTER_SETTINGS":
+        if (newPrintLock.current) break;
+        setPrintTestSession(null);
+        setNewPrintDialogOpen(false);
+        setNewPrintError(null);
+        setNewPageSetupOpen(true);
+        break;
+      case "FILE_DIGITAL_SIGN":
+        showToast("Digital signatures are not supported in this version.");
+        break;
+      case "FILE_EXIT":
+        setShowHomeScreen(true);
+        if (typeof window !== "undefined") window.close();
+        break;
       case "FILE_CLOSE":
         showToast("Workbook close requested.");
         break;
@@ -16366,7 +16405,7 @@ export default function ExcelStudioPage() {
                 <button
                   key={f.name}
                   type="button"
-                  role="option"
+                  role="option" aria-selected={false}
                   onMouseDown={(e) => {
                     e.preventDefault();
                     setEditValue(editValue.slice(0, editValue.length - sug.token.length) + f.name + "(");

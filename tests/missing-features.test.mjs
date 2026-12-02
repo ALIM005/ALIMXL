@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { runFeature, listFeatures, evalMissingFunction } from "../lib/missing-features.mjs";
 import { buildOds } from "../lib/missing-features.mjs";
 import { buildChartXml, buildDrawingXml } from "../lib/missing-features.mjs";
-import { zipStore, crc32 } from "../lib/missing-features.mjs";
+import { crc32 } from "../lib/missing-features.mjs";
 
 const run = (id, p) => { const r = runFeature(id, p); assert.equal(r.ok, true, `${id}: ${r.error}`); return r.result; };
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);

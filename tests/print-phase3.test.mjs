@@ -18,7 +18,7 @@ if (!folder) {
 }
 const load = name => import(pathToFileURL(path.join(folder,`${name}.mjs`)).href);
 const { preparePrintDocument } = await load("print-preparation");
-const { computePrintPages, resolvePrintScale, normalizePageBreaks } = await load("print-pages");
+const { normalizePageBreaks } = await load("print-pages");
 const { buildPrintLayout } = await load("print-layout");
 const { collectPrintBorders } = await load("print-borders");
 const setup={paperSize:"A4",orientation:"landscape",margins:{top:20,right:15,bottom:20,left:15},scale:100,printArea:"A1:J32",scalingMode:"fit-width"};

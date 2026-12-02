@@ -145,15 +145,12 @@ export default function DynamicArraysPage() {
   );
 
   const spillModeLabelId = useId();
-  const maxCellsLabelId = useId();
   const selectedFormulaLabelId = useId();
 
   const spillFunctions = useMemo(
     () => getSpillFunctionNames(),
     []
   );
-
-  const isSpillEnabled = settings.status === "enabled";
 
   const updateSettings = useCallback(
     (

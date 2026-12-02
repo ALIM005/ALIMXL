@@ -55,8 +55,7 @@ const multiCtx = {
     return cell ? cell.value : "";
   },
   expandRange: (range) => {
-    const [sheet, ref] = range.includes("!") ? range.split("!") : [null, range];
-    const target = sheet === "SHEET2" ? sheetB : sheetA;
+    const [, ref] = range.includes("!") ? range.split("!") : [null, range];
     if (ref === "A1:B1") return [2, 3];
     return [];
   },

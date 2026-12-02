@@ -100,7 +100,7 @@ export default function ProLicenseSection({ fieldClass }: ProLicenseSectionProps
       incoming = match[1].trim();
     }
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    if (incoming) void onActivate(incoming);
+    if (incoming) queueMicrotask(() => { void onActivate(incoming); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

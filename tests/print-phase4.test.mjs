@@ -36,7 +36,7 @@ function browser(mode="normal") {
  }};
  doc.body.appendChild=el=>{el.isConnected=true;doc.body.children.push(el);queueMicrotask(()=>el.dispatchEvent(new Event(mode==="loadFailure"?"error":"load")));return el};
  globalThis.window=win;globalThis.document=doc;globalThis.HTMLElement=Element;
- return {frames,get restored(){return restored},get printCalls(){return printCalls},restore(){for(const[k,d]of Object.entries(descriptors))d?Object.defineProperty(globalThis,k,d):delete globalThis[k]}};
+ return {frames,get restored(){return restored},get printCalls(){return printCalls},restore(){for(const[k,d]of Object.entries(descriptors)){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]}}};
 }
 test("all three dictionaries have complete matching placeholders",()=>{assert.deepEqual(i.validatePrintTranslations(),[]);for(const lang of ['en','bn','ar'])assert.equal(Object.keys(i.printMessages[lang]).length,164)});
 test("English is the default",()=>assert.equal(i.DEFAULT_PRINT_LANGUAGE,'en'));
