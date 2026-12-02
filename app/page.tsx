@@ -13591,6 +13591,7 @@ export default function ExcelStudioPage() {
 
       case "FILE_PAGE_STYLE":
       case "FORMAT_PAGE_STYLE":
+      case "FORMAT_PRINT_RANGES":
         if (newPrintLock.current) break;
 
         setPrintTestSession(null);
@@ -13740,6 +13741,14 @@ export default function ExcelStudioPage() {
         setColumnWidthDialogCol(activePos.col);
         setColumnWidthInput(String(sheet.colWidths[activePos.col] || DEFAULT_COL_WIDTH));
         setShowColumnWidthDialog(true);
+        break;
+      case "FORMAT_TEXT":
+      case "FORMAT_ALIGN_TEXT":
+      case "FORMAT_NUMBER":
+        setShowFormatCells(true);
+        break;
+      case "FORMAT_SPARKLINES":
+        insertSparkline();
         break;
       case "FORMAT_CLEAR_DIRECT":
         applyStyleToSelection({ bold: false, italic: false, underline: false, color: "#000000", bg: "#FFFFFF", align: "left", verticalAlign: "top", numberFormat: "general", indent: 0 });
