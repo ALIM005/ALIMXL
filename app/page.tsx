@@ -1375,6 +1375,19 @@ const FUNCTION_LIST: { name: string; usage: string; desc: string }[] = [
   { name: "REGEXREPLACE", usage: "REGEXREPLACE(A1,\"[0-9]+\",\"#\")", desc: "Replaces pattern matches with new text." },
   { name: "MDETERM", usage: "MDETERM(A1:B2)", desc: "Returns the determinant of a matrix." },
 ];
+function getFormulaSuggestions(value: string): { token: string; items: { name: string; desc: string }[] } | null {
+  if (!value.startsWith("=")) return null;
+  if ((value.match(/"/g) || []).length % 2 === 1) return null;
+  const m = value.match(/([A-Za-z][A-Za-z0-9.]*)$/);
+  if (!m) return null;
+  const token = m[1];
+  if (/^[A-Za-z]{1,3}\d+$/.test(token)) return null;
+  const up = token.toUpperCase();
+  const items = FUNCTION_LIST.filter((f) => f.name.startsWith(up) && f.name !== up)
+    .slice(0, 8)
+    .map((f) => ({ name: f.name, desc: f.desc }));
+  return items.length ? { token, items } : null;
+}
 
 const FUNCTION_CATEGORIES: Record<string, string> = {
   CONVERT: "Financial",
@@ -16155,6 +16168,32 @@ export default function ExcelStudioPage() {
           </button>
         </div>
       </div>
+
+      {(() => {
+        const sug = editingKey ? getFormulaSuggestions(editValue) : null;
+        if (!sug) return null;
+        return (
+          <div className="relative z-9999 h-0">
+            <div className="absolute left-16 top-0 w-72 max-w-[90vw] overflow-hidden rounded-lg border border-[#C8C6C4] bg-white shadow-2xl" role="listbox" aria-label="Function suggestions">
+              {sug.items.map((f) => (
+                <button
+                  key={f.name}
+                  type="button"
+                  role="option"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setEditValue(editValue.slice(0, editValue.length - sug.token.length) + f.name + "(");
+                  }}
+                  className="flex w-full flex-col px-3 py-1.5 text-left hover:bg-[#E5F1FB]"
+                >
+                  <span className="text-xs font-bold text-[#106EBE]">{f.name}</span>
+                  <span className="truncate text-[11px] text-[#605E5C]">{f.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="alx-work-area flex min-h-0 min-w-0 flex-1">
         <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${printPreview ? "bg-[#A19F9D] p-6" : ""}`}>
