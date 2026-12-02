@@ -13725,6 +13725,22 @@ export default function ExcelStudioPage() {
       case "INSERT_TIME":
         insertTime();
         break;
+      case "FORMAT_CELLS":
+        setShowFormatCells(true);
+        break;
+      case "FORMAT_CONDITIONAL":
+        setShowConditionalFormatting(true);
+        break;
+      case "FORMAT_ROWS":
+        setRowHeightDialogRow(activePos.row);
+        setRowHeightInput(String(sheet.rowHeights[activePos.row] || DEFAULT_ROW_HEIGHT));
+        setShowRowHeightDialog(true);
+        break;
+      case "FORMAT_COLUMNS":
+        setColumnWidthDialogCol(activePos.col);
+        setColumnWidthInput(String(sheet.colWidths[activePos.col] || DEFAULT_COL_WIDTH));
+        setShowColumnWidthDialog(true);
+        break;
       case "FORMAT_CLEAR_DIRECT":
         applyStyleToSelection({ bold: false, italic: false, underline: false, color: "#000000", bg: "#FFFFFF", align: "left", verticalAlign: "top", numberFormat: "general", indent: 0 });
         showToast("Formatting cleared.");
