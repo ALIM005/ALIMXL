@@ -40,7 +40,7 @@ export const PRO_FEATURES: Record<string, ProFeature> = {
     title: "টাকা-কথায়",
     description: "সংখ্যাকে বাংলা টাকার কথায় রূপান্তর করুন।",
     category: "bangla",
-    ready: false,
+    ready: true,
     lockTitle: "টাকা-কথায় Pro ফিচার",
     lockMessage:
       "টাকা-কথায় Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",

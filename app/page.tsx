@@ -823,6 +823,7 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
       { label: "Duplicates...", action: "DATA_DUPLICATES" },
       { label: "Text to Columns...", action: "DATA_TEXT_TO_COLUMNS" },
       { label: "Flash Fill", action: "DATA_FLASH_FILL" },
+      { label: "Taka in Words...", action: "DATA_TAKA_WORDS" },
       { label: "Go To Special...", action: "DATA_GO_TO_SPECIAL" },
       { label: "Define Range...", action: "DATA_DEFINE_RANGE" },
       { label: "Select Range...", action: "DATA_SELECT_RANGE" },
@@ -5418,6 +5419,7 @@ const PRO_MENU_ACTIONS: Record<string, string> = {
   DATA_WHAT_IF_TABLE: "what-if-data-table",
   DATA_SCENARIO_MANAGER: "scenario-manager",
   DATA_ANALYSIS_TOOLPAK: "data-analysis-toolpak",
+  DATA_TAKA_WORDS: "taka-words",
 };
 export default function ExcelStudioPage() {
   const router = useRouter();
@@ -13357,6 +13359,43 @@ export default function ExcelStudioPage() {
     });
     showToast(`Flash Fill: ${writes.length}টি ঘর পূরণ হয়েছে।`);
   };
+  const mfTakaWords = () => {
+    const b = mfBounds();
+    const outCol = b.c2 + 1;
+    if (outCol >= MAX_COLS) {
+      showToast("টাকা-কথায়: ডানে ফাঁকা কলাম নেই।");
+      return;
+    }
+    const writes: [string, string][] = [];
+    let skipped = 0;
+    for (let r = b.r1; r <= b.r2; r++) {
+      const raw = mfCellText(cellKey(r, b.c2)).trim();
+      if (raw === "") continue;
+      const n = Number(raw.replace(/,/g, ""));
+      if (raw.startsWith("=") || !Number.isFinite(n)) {
+        skipped++;
+        continue;
+      }
+      const res = runFeature<string>("MONEY_TO_WORDS_BN", { value: n });
+      if (!res.ok) {
+        skipped++;
+        continue;
+      }
+      writes.push([cellKey(r, outCol), res.result]);
+    }
+    if (writes.length === 0) {
+      showToast("টাকা-কথায়: নির্বাচিত ঘরে কোনো সংখ্যা পাওয়া যায়নি।");
+      return;
+    }
+    const overwrite = writes.some(([key]) => mfCellText(key).trim() !== "");
+    if (overwrite && !window.confirm("ডানের ঘরগুলোতে ডেটা আছে। ওভাররাইট করবেন?")) return;
+    updateSheet((s) => {
+      const next = { ...s.cells };
+      for (const [key, value] of writes) next[key] = { ...(next[key] || { value: "" }), value };
+      return { cells: next, gridCols: Math.max(s.gridCols, outCol + 1) };
+    });
+    showToast(`টাকা-কথায়: ${writes.length}টি ঘর রূপান্তর হয়েছে${skipped ? `, ${skipped}টি বাদ (সূত্র বা সংখ্যা নয়)` : ""}।`);
+  };
 
   const mfGoToSpecial = () => {
     const kind = window.prompt("Go To Special — ধরন লিখুন: blanks, constants, formulas, numbers, text, logicals, comments", "blanks")?.trim().toLowerCase();
@@ -13626,6 +13665,9 @@ export default function ExcelStudioPage() {
         break;
       case "DATA_FLASH_FILL":
         mfFlashFill();
+        break;
+      case "DATA_TAKA_WORDS":
+        mfTakaWords();
         break;
       case "DATA_GO_TO_SPECIAL":
         mfGoToSpecial();
