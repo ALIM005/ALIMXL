@@ -578,6 +578,51 @@ function saveMacrosToStorage(items: SavedMacro[]) {
 }
 
 
+const CUSTOM_STYLES_KEY = "alimxl_custom_cell_styles";
+
+interface SavedCellStyle {
+  id: string;
+  name: string;
+  style: Partial<CellStyle>;
+}
+
+function loadCustomStylesFromStorage(): SavedCellStyle[] {
+  try {
+    if (typeof window === "undefined") return [];
+    const raw = window.localStorage.getItem(CUSTOM_STYLES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? (parsed as SavedCellStyle[]).filter(
+          (item) => item && typeof item.id === "string" && typeof item.name === "string"
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomStylesToStorage(items: SavedCellStyle[]) {
+  try {
+    window.localStorage.setItem(CUSTOM_STYLES_KEY, JSON.stringify(items));
+  } catch {
+    /* storage unavailable or full; custom styles will not persist across reloads */
+  }
+}
+
+function pickCellStyleFields(style: CellStyle): Partial<CellStyle> {
+  return {
+    bold: !!style.bold,
+    italic: !!style.italic,
+    underline: !!style.underline,
+    color: style.color,
+    bg: style.bg,
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    align: style.align,
+    verticalAlign: style.verticalAlign,
+  };
+}
+
 interface RecentFileEntry {
   id: string;
   name: string;
@@ -6528,6 +6573,12 @@ export default function ExcelStudioPage() {
   const autoFilterMenuRef = useRef<HTMLDivElement>(null);
 
   const activeCellStyle = sheet.cells[activeCell]?.style || {};
+  const [customStyles, setCustomStyles] = useState<SavedCellStyle[]>([]);
+  useEffect(() => {
+    // Restore browser-only custom styles after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCustomStyles(loadCustomStylesFromStorage());
+  }, []);
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
   useEffect(() => {
     if (showHomeScreen || showLoadDialog || editingKey) {
@@ -13866,6 +13917,57 @@ export default function ExcelStudioPage() {
 
         break;
       }
+      case "STYLE_MANAGE":
+        setRightSidebarOpen(true);
+        setActiveSidebarPanel("styles");
+        break;
+      case "STYLE_NEW_FROM_SELECTION": {
+        const snapshot = pickCellStyleFields(activeCellStyle);
+        requestPrompt("New Style from Selection", "Style name", (name) => {
+          const trimmed = (name || "").trim();
+          if (!trimmed) {
+            showToast("Style name is required.");
+            return;
+          }
+          const current = loadCustomStylesFromStorage();
+          if (current.some((item) => item.name.toLowerCase() === trimmed.toLowerCase())) {
+            showToast("A style with this name already exists. Use Update Selected Style.");
+            return;
+          }
+          const next = [...current, { id: `style-${Date.now()}`, name: trimmed, style: snapshot }];
+          setCustomStyles(next);
+          saveCustomStylesToStorage(next);
+          showToast(`Style "${trimmed}" saved.`);
+        }, "");
+        break;
+      }
+      case "STYLE_UPDATE_SELECTED": {
+        const saved = loadCustomStylesFromStorage();
+        if (!saved.length) {
+          showToast("No saved styles yet. Use New Style from Selection first.");
+          break;
+        }
+        const snapshot = pickCellStyleFields(activeCellStyle);
+        requestPrompt(
+          "Update Selected Style",
+          `Saved styles: ${saved.map((item) => item.name).join(", ")}. Enter the style name to overwrite with the active cell formatting.`,
+          (name) => {
+            const wanted = (name || "").trim().toLowerCase();
+            const current = loadCustomStylesFromStorage();
+            const found = current.find((item) => item.name.toLowerCase() === wanted);
+            if (!found) {
+              showToast("No saved style with that name.");
+              return;
+            }
+            const next = current.map((item) => (item.id === found.id ? { ...item, style: snapshot } : item));
+            setCustomStyles(next);
+            saveCustomStylesToStorage(next);
+            showToast(`Style "${found.name}" updated.`);
+          },
+          saved[saved.length - 1].name
+        );
+        break;
+      }
       default:
         showToast(`Action Triggered: ${action}`);
         break;
@@ -17344,6 +17446,21 @@ export default function ExcelStudioPage() {
                     <SidebarStyleButton label="Bad" className="bg-red-50 text-red-700" onClick={() => applySidebarStylePreset({ bold: true, color: "#A4262C", bg: "#FDE7E9" }, "Bad")} />
                     <SidebarStyleButton label="Neutral" className="bg-gray-100 text-gray-700" onClick={() => applySidebarStylePreset({ color: "#323130", bg: "#F3F2F1" }, "Neutral")} />
                     <SidebarStyleButton label="Warning" className="bg-amber-50 text-amber-700" onClick={() => applySidebarStylePreset({ bold: true, color: "#8A6D00", bg: "#FFF4CE" }, "Warning")} />
+                    {customStyles.length > 0 && (
+                      <div className="space-y-2 border-t border-[#D2D0CE] pt-3">
+                        <div className="text-xs font-bold text-[#605E5C]">My Styles</div>
+                        {customStyles.map((item) => (
+                          <SidebarStyleButton
+                            key={item.id}
+                            label={item.name}
+                            onClick={() => {
+                              applyStyleToSelection(pickCellStyleFields(item.style as CellStyle));
+                              showToast(`Style "${item.name}" applied.`);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
