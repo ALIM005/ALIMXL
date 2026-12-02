@@ -24,6 +24,7 @@ import {
   createSpillDependencyManager,
 } from "../lib/spill-dependency.mjs";
 import { runFeature } from "../lib/missing-features.mjs";
+import { removeDuplicateRows } from "../lib/remove-duplicates.mjs";
 import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
 import { usePlan } from "../lib/use-plan";
@@ -13751,6 +13752,24 @@ export default function ExcelStudioPage() {
       case "TOOLS_AUTO_SPELL":
         setShowSpellCheck(true);
         break;
+      case "DATA_DUPLICATES": {
+        const dupR1 = Math.min(selection.r1, selection.r2);
+        const dupR2 = Math.max(selection.r1, selection.r2);
+        const dupC1 = Math.min(selection.c1, selection.c2);
+        const dupC2 = Math.max(selection.c1, selection.c2);
+        if (dupR1 === dupR2) {
+          showToast("Remove Duplicates: select a range with at least two rows.");
+          break;
+        }
+        const dupResult = removeDuplicateRows(sheet.cells, { r1: dupR1, c1: dupC1, r2: dupR2, c2: dupC2 }, { hasHeader: false });
+        if (dupResult.removedRows.length === 0) {
+          showToast("No duplicate rows found.");
+          break;
+        }
+        updateSheet({ cells: dupResult.cells as typeof sheet.cells });
+        showToast(`${dupResult.removedRows.length} duplicate row(s) removed. ${dupResult.keptRows} kept.`);
+        break;
+      }
       case "TOOLS_GOAL_SEEK":
         setShowGoalSeek(true);
         break;
