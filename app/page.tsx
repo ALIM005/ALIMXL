@@ -733,7 +733,7 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
   {
     title: "Edit",
     items: [
-      { label: "Undo: Delete", shortcut: "Ctrl+Z", action: "EDIT_UNDO" },
+      { label: "Undo", shortcut: "Ctrl+Z", action: "EDIT_UNDO" },
       { label: "Redo", shortcut: "Ctrl+Y", action: "EDIT_REDO" },
       { label: "Repeat", shortcut: "Ctrl+Shift+Y", action: "EDIT_REPEAT" },
       { label: "Cut", shortcut: "Ctrl+X", action: "EDIT_CUT" },
