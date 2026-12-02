@@ -1086,7 +1086,7 @@ const TRANSLATIONS: Record<AppLocale, Record<string, string>> = {
 function t(locale: AppLocale, key: string): string {
   return TRANSLATIONS[locale]?.[key] || TRANSLATIONS.en[key] || key;
 }
-const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48];
+const FONT_SIZES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 24, 28, 32, 36, 48];
 
 const PAGE_SIZES: Record<"A4" | "Letter" | "Legal", { w: number; h: number }> = {
   A4: { w: 210, h: 297 },
@@ -5700,6 +5700,7 @@ export default function ExcelStudioPage() {
 
   const [darkMode, setDarkMode] = useState(false);
   const [showStatusBar, setShowStatusBar] = useState(true);
+  const [showFormulaBar, setShowFormulaBar] = useState(true);
   const [statusMoreOpen, setStatusMoreOpen] = useState(false);
   const [extendSelectMode, setExtendSelectMode] = useState(false);
   const [displayGrouping, setDisplayGrouping] = useState<DisplayGrouping>(DISPLAY_SETTINGS.grouping);
@@ -13585,6 +13586,7 @@ export default function ExcelStudioPage() {
         setShowNamedRanges(true);
         break;
       case "VIEW_GRID_LINES":
+      case "VIEW_GRID_HELPLINES":
         setShowGridLines((v) => !v);
         showToast("Grid lines toggled.");
         break;
@@ -13768,6 +13770,45 @@ export default function ExcelStudioPage() {
         }
         updateSheet({ cells: dupResult.cells as typeof sheet.cells });
         showToast(`${dupResult.removedRows.length} duplicate row(s) removed. ${dupResult.keptRows} kept.`);
+        break;
+      }
+      case "VIEW_FORMULA_BAR":
+        setShowFormulaBar((v) => !v);
+        showToast("Formula bar toggled.");
+        break;
+      case "FILE_PROPERTIES":
+        showToast(`Properties: "${workbookName}" - ${sheets.length} sheet(s). Sheet "${sheet.name}" has ${Object.keys(sheet.cells).length} used cell(s).`);
+        break;
+      case "STYLE_DEFAULT":
+      case "STYLE_GOOD":
+      case "STYLE_BAD":
+      case "STYLE_NEUTRAL":
+      case "STYLE_WARNING":
+      case "STYLE_ERROR":
+      case "STYLE_NOTE":
+      case "STYLE_FOOTNOTE":
+      case "STYLE_HEADING_1":
+      case "STYLE_HEADING_2":
+      case "STYLE_ACCENT_1":
+      case "STYLE_ACCENT_2":
+      case "STYLE_ACCENT_3": {
+        const namedStyles: Record<string, Partial<CellStyle>> = {
+          STYLE_DEFAULT: { bg: undefined, color: undefined, bold: false, italic: false, fontSize: undefined },
+          STYLE_GOOD: { bg: "#C6EFCE", color: "#006100" },
+          STYLE_BAD: { bg: "#FFC7CE", color: "#9C0006" },
+          STYLE_NEUTRAL: { bg: "#FFEB9C", color: "#9C5700" },
+          STYLE_WARNING: { color: "#FF0000" },
+          STYLE_ERROR: { bg: "#C00000", color: "#FFFFFF", bold: true },
+          STYLE_NOTE: { bg: "#FFFFCC", color: "#000000" },
+          STYLE_FOOTNOTE: { italic: true, color: "#7F7F7F", fontSize: 9 },
+          STYLE_HEADING_1: { bold: true, color: "#1F3864", fontSize: 15 },
+          STYLE_HEADING_2: { bold: true, color: "#1F3864", fontSize: 13 },
+          STYLE_ACCENT_1: { bg: "#4472C4", color: "#FFFFFF" },
+          STYLE_ACCENT_2: { bg: "#ED7D31", color: "#FFFFFF" },
+          STYLE_ACCENT_3: { bg: "#A5A5A5", color: "#FFFFFF" },
+        };
+        applyStyleToSelection(namedStyles[action]);
+        showToast("Cell style applied.");
         break;
       }
       case "TOOLS_GOAL_SEEK":
@@ -16112,7 +16153,7 @@ export default function ExcelStudioPage() {
         </div>
 
         {/* Row 3: Formula Bar */}
-        <div className={`alx-formula-bar flex items-start gap-2 px-2 py-1 bg-linear-to-b from-[#FFFFFF] to-[#F7F7F7] transition-all ${formulaExpanded ? "min-h-[4.75px]" : "min-h-[2.5px]"}`}>
+        <div style={showFormulaBar ? undefined : { display: "none" }} className={`alx-formula-bar flex items-start gap-2 px-2 py-1 bg-linear-to-b from-[#FFFFFF] to-[#F7F7F7] transition-all ${formulaExpanded ? "min-h-[4.75px]" : "min-h-[2.5px]"}`}>
           <input
             value={activeCell}
             onChange={(e) => {
