@@ -337,6 +337,26 @@ interface ClipboardData {
   }[];
   rows: number;
   cols: number;
+  colWidths?: Record<number, number>;
+}
+
+type PasteSpecialWhat =
+  | "all"
+  | "formulas"
+  | "values"
+  | "formats"
+  | "comments"
+  | "validation"
+  | "allExceptBorders"
+  | "formulasNumFmt"
+  | "valuesNumFmt"
+  | "columnWidths";
+type PasteSpecialOperation = "none" | "add" | "subtract" | "multiply" | "divide";
+interface PasteSpecialOptions {
+  what: PasteSpecialWhat;
+  operation: PasteSpecialOperation;
+  skipBlanks: boolean;
+  transpose: boolean;
 }
 
 interface SelectionRange {
@@ -5679,6 +5699,7 @@ export default function ExcelStudioPage() {
   const [rowContextMenu, setRowContextMenu] = useState<{ x: number; y: number; row: number } | null>(null);
   const rowContextMenuRef = useRef<HTMLDivElement>(null);
   const [showRowHeightDialog, setShowRowHeightDialog] = useState(false);
+  const [showPasteSpecialDialog, setShowPasteSpecialDialog] = useState(false);
   const [rowHeightDialogRow, setRowHeightDialogRow] = useState<number | null>(null);
   const [rowHeightInput, setRowHeightInput] = useState("36");
 
@@ -8038,6 +8059,11 @@ export default function ExcelStudioPage() {
       }
       textRows.push(textColumns.join("\t"));
     }
+    const copiedColWidths: Record<number, number> = {};
+    for (let c = c1; c <= c2; c++) {
+      const width = sheet.colWidths[c];
+      if (width !== undefined) copiedColWidths[c - c1] = width;
+    }
     setClipboard({
       mode,
       sourceSheetId: sheet.id,
@@ -8048,6 +8074,7 @@ export default function ExcelStudioPage() {
       cells: structuredClone(collected),
       rows: r2 - r1 + 1,
       cols: c2 - c1 + 1,
+      colWidths: copiedColWidths,
     });
     const action = mode === "cut" ? "Cut" : "Copy";
     try {
@@ -12921,6 +12948,242 @@ export default function ExcelStudioPage() {
     showToast("Data region selected. Press Ctrl+A again to select the entire sheet.");
   };
 
+  // Excel-style Paste Special: choose what to paste, an operation, skip blanks and transpose
+  const applyPasteSpecialOptions = (opts: PasteSpecialOptions) => {
+    if (!clipboard) {
+      showToast("Copy cells inside ALIMXL first, then use Paste Special.");
+      return;
+    }
+    if (clipboard.mode !== "copy") {
+      showToast("Paste Special works after Copy. After Cut, use normal Paste.");
+      return;
+    }
+    const copied = clipboard;
+    if (opts.what === "columnWidths") {
+      if (activePos.col + copied.cols - 1 >= sheet.gridCols) {
+        showToast("Not enough room to paste the whole range.");
+        return;
+      }
+      const sourceWidths = copied.colWidths ?? {};
+      updateSheet((currentSheet) => {
+        const nextWidths = { ...currentSheet.colWidths };
+        for (let k = 0; k < copied.cols; k++) {
+          const targetCol = activePos.col + k;
+          const width = sourceWidths[k];
+          if (width !== undefined) nextWidths[targetCol] = width;
+          else delete nextWidths[targetCol];
+        }
+        return { colWidths: nextWidths };
+      });
+      showToast("Column widths pasted.");
+      focusActiveGridCell();
+      return;
+    }
+    const outRows = opts.transpose ? copied.cols : copied.rows;
+    const outCols = opts.transpose ? copied.rows : copied.cols;
+    const destinationRange: SelectionRange = {
+      r1: activePos.row,
+      c1: activePos.col,
+      r2: activePos.row + outRows - 1,
+      c2: activePos.col + outCols - 1,
+    };
+    if (destinationRange.r2 >= sheet.gridRows || destinationRange.c2 >= sheet.gridCols) {
+      showToast("Not enough room to paste the whole range.");
+      return;
+    }
+    const hasMergedSource = copied.cells.some(
+      ({ data }) => Boolean(data.mergedInto) || (data.rowSpan || 1) > 1 || (data.colSpan || 1) > 1
+    );
+    if (hasMergedSource || rangeTouchesMergedCells(sheet, destinationRange)) {
+      showToast("Paste Special does not support merged cells yet.");
+      return;
+    }
+
+    const cellMap = new Map<string, ClipboardData["cells"][number]>();
+    for (const item of structuredClone(copied.cells)) {
+      cellMap.set(`${item.row},${item.col}`, item);
+    }
+    const shiftRow = activePos.row - copied.origin.row;
+    const shiftCol = activePos.col - copied.origin.col;
+    const toText = (v: EvalResult): string =>
+      typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : String(v);
+    const pickNumberFormat = (st?: CellStyle): Partial<CellStyle> => {
+      const out: Partial<CellStyle> = {};
+      if (!st) return out;
+      if (st.numberFormat !== undefined) out.numberFormat = st.numberFormat;
+      if (st.dateTimeFormat !== undefined) out.dateTimeFormat = st.dateTimeFormat;
+      if (st.customFormat !== undefined) out.customFormat = st.customFormat;
+      if (st.decimals !== undefined) out.decimals = st.decimals;
+      if (st.currencyCode !== undefined) out.currencyCode = st.currencyCode;
+      return out;
+    };
+    const keepDestinationBorders = (src?: CellStyle, dest?: CellStyle): CellStyle => {
+      const merged: CellStyle = { ...(src ?? {}) };
+      delete merged.borders;
+      delete merged.borderStyle;
+      delete merged.borderColor;
+      delete merged.borderWidth;
+      if (dest?.borders !== undefined) merged.borders = dest.borders;
+      if (dest?.borderStyle !== undefined) merged.borderStyle = dest.borderStyle;
+      if (dest?.borderColor !== undefined) merged.borderColor = dest.borderColor;
+      if (dest?.borderWidth !== undefined) merged.borderWidth = dest.borderWidth;
+      return merged;
+    };
+
+    const operator =
+      opts.operation === "add"
+        ? "+"
+        : opts.operation === "subtract"
+          ? "-"
+          : opts.operation === "multiply"
+            ? "*"
+            : opts.operation === "divide"
+              ? "/"
+              : null;
+    const operationAllowed =
+      opts.what !== "formats" && opts.what !== "comments" && opts.what !== "validation";
+    let skippedOperations = 0;
+
+    updateSheet((currentSheet) => {
+      const next = { ...currentSheet.cells };
+      for (let r = 0; r < copied.rows; r++) {
+        for (let c = 0; c < copied.cols; c++) {
+          const targetRow = activePos.row + (opts.transpose ? c : r);
+          const targetCol = activePos.col + (opts.transpose ? r : c);
+          const targetKey = cellKey(targetRow, targetCol);
+          const source = cellMap.get(`${r},${c}`);
+          const sourceData = source?.data;
+          const sourceRaw = sourceData?.value ?? "";
+          if (opts.skipBlanks && sourceRaw === "") continue;
+
+          const existing: CellData = next[targetKey] ?? { value: "" };
+          const sourceValue: EvalResult = source?.valueAtCopy ?? "";
+          const sourceIsText = sourceData?.style?.numberFormat === "text";
+          const isFormula = sourceRaw.startsWith("=") && !sourceIsText;
+          const formulaText = isFormula
+            ? opts.transpose
+              ? toText(sourceValue)
+              : "=" + shiftFormulaRefs(sourceRaw.slice(1), shiftRow, shiftCol)
+            : sourceRaw;
+          const keptNumberFormat =
+            existing.style?.numberFormat === "text" ? "general" : existing.style?.numberFormat;
+
+          if (operator && operationAllowed) {
+            const sourceNumber =
+              typeof sourceValue === "number"
+                ? sourceValue
+                : typeof sourceValue === "string" && sourceValue.trim() !== ""
+                  ? Number(sourceValue)
+                  : NaN;
+            const destinationRaw = existing.value ?? "";
+            const destinationValue = destinationRaw === "" ? 0 : getCellValue(targetKey);
+            const destinationNumber = typeof destinationValue === "number" ? destinationValue : NaN;
+            if (
+              !Number.isFinite(sourceNumber) ||
+              !Number.isFinite(destinationNumber) ||
+              (opts.operation === "divide" && sourceNumber === 0)
+            ) {
+              skippedOperations += 1;
+              continue;
+            }
+            let result: string;
+            if (destinationRaw.startsWith("=")) {
+              result = `=(${destinationRaw.slice(1)})${operator}(${sourceNumber})`;
+            } else {
+              const raw =
+                opts.operation === "add"
+                  ? destinationNumber + sourceNumber
+                  : opts.operation === "subtract"
+                    ? destinationNumber - sourceNumber
+                    : opts.operation === "multiply"
+                      ? destinationNumber * sourceNumber
+                      : destinationNumber / sourceNumber;
+              result = String(Number(raw.toPrecision(15)));
+            }
+            next[targetKey] = {
+              ...existing,
+              value: result,
+              style: { ...existing.style, numberFormat: keptNumberFormat },
+            };
+            continue;
+          }
+
+          switch (opts.what) {
+            case "all":
+              next[targetKey] = sourceData ? { ...sourceData, value: formulaText } : { value: "" };
+              break;
+            case "formulas":
+              next[targetKey] = {
+                ...existing,
+                value: formulaText,
+                style: { ...existing.style, numberFormat: sourceIsText ? "text" : keptNumberFormat },
+              };
+              break;
+            case "values":
+              next[targetKey] = {
+                ...existing,
+                value: toText(sourceValue),
+                style: {
+                  ...existing.style,
+                  numberFormat: typeof sourceValue === "number" ? keptNumberFormat : "text",
+                },
+              };
+              break;
+            case "formats":
+              next[targetKey] = { ...existing, style: sourceData?.style };
+              break;
+            case "comments":
+              if (sourceData?.comment !== undefined) {
+                next[targetKey] = { ...existing, comment: sourceData.comment };
+              }
+              break;
+            case "validation":
+              if (sourceData?.validation !== undefined) {
+                next[targetKey] = { ...existing, validation: sourceData.validation };
+              }
+              break;
+            case "allExceptBorders": {
+              const { style: sourceStyle, ...sourceRest } = sourceData ?? { value: "" };
+              next[targetKey] = {
+                ...sourceRest,
+                value: formulaText,
+                style: keepDestinationBorders(sourceStyle, existing.style),
+              };
+              break;
+            }
+            case "formulasNumFmt":
+              next[targetKey] = {
+                ...existing,
+                value: formulaText,
+                style: { ...existing.style, ...pickNumberFormat(sourceData?.style) },
+              };
+              break;
+            case "valuesNumFmt":
+              next[targetKey] = {
+                ...existing,
+                value: toText(sourceValue),
+                style: {
+                  ...existing.style,
+                  ...(typeof sourceValue === "number"
+                    ? pickNumberFormat(sourceData?.style)
+                    : { numberFormat: "text" as const }),
+                },
+              };
+              break;
+          }
+        }
+      }
+      return { cells: next };
+    });
+
+    showToast(
+      skippedOperations > 0
+        ? `Paste Special done. ${skippedOperations} cell(s) skipped (not a number, or divide by zero).`
+        : "Paste Special completed."
+    );
+    focusActiveGridCell();
+  };
+
   const toggleFreezeRowsAndColumns = () => {
     const shouldFreeze = sheet.frozenRows === 0 && sheet.frozenCols === 0;
     updateSheet({ frozenRows: shouldFreeze ? Math.max(1, activePos.row + 1) : 0, frozenCols: shouldFreeze ? Math.max(1, activePos.col + 1) : 0 });
@@ -13711,8 +13974,14 @@ export default function ExcelStudioPage() {
         doCopy("copy");
         break;
       case "EDIT_PASTE":
-      case "EDIT_PASTE_SPECIAL":
         doPaste();
+        break;
+      case "EDIT_PASTE_SPECIAL":
+        if (!clipboard) {
+          showToast("Copy cells inside ALIMXL first, then use Paste Special.");
+        } else {
+          setShowPasteSpecialDialog(true);
+        }
         break;
       case "EDIT_SELECT_ALL":
         selectAllCells();
@@ -18183,6 +18452,16 @@ export default function ExcelStudioPage() {
           onFreeze={toggleFreezeRowsAndColumns}
           onSplit={toggleSplitWindow}
           onFormatCells={() => setShowFormatCells(true)}
+        />
+      )}
+
+      {showPasteSpecialDialog && (
+        <PasteSpecialDialog
+          onApply={(options) => {
+            setShowPasteSpecialDialog(false);
+            applyPasteSpecialOptions(options);
+          }}
+          onClose={() => setShowPasteSpecialDialog(false)}
         />
       )}
 
@@ -25224,6 +25503,104 @@ function RowHeaderContextMenu({
       <ContextMenuItem onClose={onClose} label="Freeze Rows and Columns" onClick={onFreeze} />
       <ContextMenuItem onClose={onClose} label="Split Window" onClick={onSplit} />
       <ContextMenuItem onClose={onClose} label="Format Cells..." shortcut="Ctrl+1" onClick={onFormatCells} />
+    </div>
+  );
+}
+
+// Excel-style Paste Special dialog
+function PasteSpecialDialog({
+  onApply,
+  onClose,
+}: {
+  onApply: (options: PasteSpecialOptions) => void;
+  onClose: () => void;
+}) {
+  const [what, setWhat] = useState<PasteSpecialWhat>("all");
+  const [operation, setOperation] = useState<PasteSpecialOperation>("none");
+  const [skipBlanks, setSkipBlanks] = useState(false);
+  const [transpose, setTranspose] = useState(false);
+
+  const whatOptions: { value: PasteSpecialWhat; label: string }[] = [
+    { value: "all", label: "All" },
+    { value: "formulas", label: "Formulas" },
+    { value: "values", label: "Values" },
+    { value: "formats", label: "Formats" },
+    { value: "comments", label: "Comments" },
+    { value: "validation", label: "Validation" },
+    { value: "allExceptBorders", label: "All except borders" },
+    { value: "columnWidths", label: "Column widths" },
+    { value: "formulasNumFmt", label: "Formulas and number formats" },
+    { value: "valuesNumFmt", label: "Values and number formats" },
+  ];
+  const operationOptions: { value: PasteSpecialOperation; label: string }[] = [
+    { value: "none", label: "None" },
+    { value: "add", label: "Add" },
+    { value: "subtract", label: "Subtract" },
+    { value: "multiply", label: "Multiply" },
+    { value: "divide", label: "Divide" },
+  ];
+  const operationDisabled =
+    what === "formats" || what === "comments" || what === "validation" || what === "columnWidths";
+  const apply = () =>
+    onApply({ what, operation: operationDisabled ? "none" : operation, skipBlanks, transpose });
+
+  return (
+    <div
+      className="fixed inset-0 z-99999 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onClose();
+        if (e.key === "Enter") apply();
+      }}
+    >
+      <div className="w-full max-w-lg rounded-2xl border border-[#D2D0CE] bg-white p-5 shadow-2xl">
+        <h3 className="mb-3 text-sm font-black text-[#106EBE]">Paste Special</h3>
+        <div className="grid grid-cols-2 gap-4">
+          <fieldset>
+            <legend className="mb-1 text-xs font-bold uppercase text-[#605E5C]">Paste</legend>
+            {whatOptions.map((option, index) => (
+              <label key={option.value} className="flex items-center gap-2 py-0.5 text-sm">
+                <input
+                  type="radio"
+                  name="paste-special-what"
+                  autoFocus={index === 0}
+                  checked={what === option.value}
+                  onChange={() => setWhat(option.value)}
+                />
+                {option.label}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className={operationDisabled ? "opacity-50" : ""}>
+            <legend className="mb-1 text-xs font-bold uppercase text-[#605E5C]">Operation</legend>
+            {operationOptions.map((option) => (
+              <label key={option.value} className="flex items-center gap-2 py-0.5 text-sm">
+                <input
+                  type="radio"
+                  name="paste-special-operation"
+                  disabled={operationDisabled}
+                  checked={operation === option.value}
+                  onChange={() => setOperation(option.value)}
+                />
+                {option.label}
+              </label>
+            ))}
+            <div className="mt-3 border-t border-[#EDEBE9] pt-2">
+              <label className="flex items-center gap-2 py-0.5 text-sm">
+                <input type="checkbox" checked={skipBlanks} onChange={(e) => setSkipBlanks(e.target.checked)} />
+                Skip blanks
+              </label>
+              <label className="flex items-center gap-2 py-0.5 text-sm">
+                <input type="checkbox" checked={transpose} onChange={(e) => setTranspose(e.target.checked)} />
+                Transpose
+              </label>
+            </div>
+          </fieldset>
+        </div>
+        <div className="mt-4 flex justify-end gap-2">
+          <button onClick={onClose} className="rounded-md border border-[#D2D0CE] px-3 py-1.5 text-xs font-bold hover:bg-[#F3F2F1]">Cancel</button>
+          <button onClick={apply} className="rounded-md bg-[#106EBE] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#005A9E]">OK</button>
+        </div>
+      </div>
     </div>
   );
 }
