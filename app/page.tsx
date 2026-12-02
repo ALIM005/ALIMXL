@@ -5551,6 +5551,7 @@ export default function ExcelStudioPage() {
 
   const [activeCell, setActiveCell] = useState("A1");
   const [selection, setSelection] = useState<SelectionRange>({ r1: 0, c1: 0, r2: 0, c2: 0 });
+  const ctrlARegionRef = useRef<string | null>(null);
   const [ctrlSelectedRows, setCtrlSelectedRows] = useState<number[]>([]);
   const [ctrlSelectedCols, setCtrlSelectedCols] = useState<number[]>([]);
   const [ctrlSelectedCells, setCtrlSelectedCells] = useState<string[]>([]);
@@ -7535,7 +7536,7 @@ export default function ExcelStudioPage() {
     ) {
       e.preventDefault();
       e.stopPropagation();
-      selectAllCells();
+      selectCurrentRegionOrAll();
       return;
     }
 
@@ -12872,6 +12873,54 @@ export default function ExcelStudioPage() {
       "Entire sheet selected. Bulk actions and statistics remain limited to 50,000 cells."
     );
   };
+  // Ctrl+A: first press selects the current data region, second press selects the whole sheet
+  const selectCurrentRegionOrAll = () => {
+    const occupied: { row: number; col: number }[] = [];
+    for (const [k, c] of Object.entries(sheet.cells)) {
+      const raw = c?.value;
+      if (raw === undefined || raw === null || String(raw).trim() === "") continue;
+      const pos = parseKey(k);
+      if (pos) occupied.push(pos);
+    }
+    let r1 = activePos.row;
+    let r2 = activePos.row;
+    let c1 = activePos.col;
+    let c2 = activePos.col;
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const pos of occupied) {
+        if (pos.row < r1 - 1 || pos.row > r2 + 1 || pos.col < c1 - 1 || pos.col > c2 + 1) continue;
+        if (pos.row < r1) { r1 = pos.row; changed = true; }
+        if (pos.row > r2) { r2 = pos.row; changed = true; }
+        if (pos.col < c1) { c1 = pos.col; changed = true; }
+        if (pos.col > c2) { c2 = pos.col; changed = true; }
+      }
+    }
+    const hasData = occupied.some(
+      (pos) => pos.row >= r1 && pos.row <= r2 && pos.col >= c1 && pos.col <= c2
+    );
+    if (!hasData) {
+      ctrlARegionRef.current = null;
+      selectAllCells();
+      return;
+    }
+    const boxKey = `${r1}:${c1}:${r2}:${c2}`;
+    const alreadySelected =
+      selection.r1 === r1 && selection.c1 === c1 && selection.r2 === r2 && selection.c2 === c2;
+    if (ctrlARegionRef.current === boxKey && alreadySelected) {
+      ctrlARegionRef.current = null;
+      selectAllCells();
+      return;
+    }
+    ctrlARegionRef.current = boxKey;
+    setCtrlSelectedRows([]);
+    setCtrlSelectedCols([]);
+    setCtrlSelectedCells([]);
+    setSelection({ r1, c1, r2, c2 });
+    showToast("Data region selected. Press Ctrl+A again to select the entire sheet.");
+  };
+
   const toggleFreezeRowsAndColumns = () => {
     const shouldFreeze = sheet.frozenRows === 0 && sheet.frozenCols === 0;
     updateSheet({ frozenRows: shouldFreeze ? Math.max(1, activePos.row + 1) : 0, frozenCols: shouldFreeze ? Math.max(1, activePos.col + 1) : 0 });
