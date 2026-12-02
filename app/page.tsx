@@ -1362,10 +1362,25 @@ const FUNCTION_LIST: { name: string; usage: string; desc: string }[] = [
   { name: "WRAPROWS", usage: "WRAPROWS(A1:A9,3)", desc: "Wraps a row or column of values into rows." },
   { name: "WRAPCOLS", usage: "WRAPCOLS(A1:A9,3)", desc: "Wraps a row or column of values into columns." },
   { name: "EXPAND", usage: "EXPAND(A1:B2,4,4,0)", desc: "Expands an array to given dimensions with a pad value." },
+  { name: "HIJRIDATE", usage: "HIJRIDATE(A1)", desc: "Hijri date text from a date. Optional: HIJRIDATE(A1,0,\"ar\") or \"ar-indic\"; 2nd argument shifts days." },
+  { name: "BANGLADATE", usage: "BANGLADATE(A1)", desc: "Bangla (Bangabda) date text from a date." },
+  { name: "BANGLAMONTHOF", usage: "BANGLAMONTHOF(A1)", desc: "Bangla month name of a date." },
+  { name: "BANGLAMONTH", usage: "BANGLAMONTH(1)", desc: "Bangla month name from month number 1-12." },
+  { name: "BANGLAWEEKDAY", usage: "BANGLAWEEKDAY(A1)", desc: "Bangla weekday name of a date." },
+  { name: "TAKAWORDS", usage: "TAKAWORDS(A1)", desc: "Amount in Bangla words (Taka)." },
+  { name: "AMOUNTWORDS", usage: "AMOUNTWORDS(A1)", desc: "Amount in English words (Taka/Poisha)." },
+  { name: "BIJOY2UNICODE", usage: "BIJOY2UNICODE(A1)", desc: "Convert Bijoy (ANSI) text to Unicode Bangla." },
+  { name: "REGEXTEST", usage: "REGEXTEST(A1,\"[0-9]+\")", desc: "TRUE if text matches the pattern." },
+  { name: "REGEXEXTRACT", usage: "REGEXEXTRACT(A1,\"[0-9]+\")", desc: "Extracts the first match of a pattern." },
+  { name: "REGEXREPLACE", usage: "REGEXREPLACE(A1,\"[0-9]+\",\"#\")", desc: "Replaces pattern matches with new text." },
+  { name: "MDETERM", usage: "MDETERM(A1:B2)", desc: "Returns the determinant of a matrix." },
 ];
 
 const FUNCTION_CATEGORIES: Record<string, string> = {
   CONVERT: "Financial",
+  HIJRIDATE: "Bangla", BANGLADATE: "Bangla", BANGLAMONTHOF: "Bangla", BANGLAMONTH: "Bangla", BANGLAWEEKDAY: "Bangla",
+  TAKAWORDS: "Bangla", AMOUNTWORDS: "Bangla", BIJOY2UNICODE: "Bangla",
+  REGEXTEST: "Text", REGEXEXTRACT: "Text", REGEXREPLACE: "Text", MDETERM: "Math",
   SUM: "Math", ROUND: "Math", ABS: "Math",
   AVERAGE: "Statistical", MIN: "Statistical", MAX: "Statistical", COUNT: "Statistical",
   COUNTA: "Statistical", STDEV: "Statistical", STDEVP: "Statistical", VAR: "Statistical", VARP: "Statistical",
@@ -17991,9 +18006,9 @@ export default function ExcelStudioPage() {
                       <button
                         key={f.name}
                         onClick={() => setWizardSelected(f.name)}
-                        className={`rounded-lg border p-2 text-left text-xs hover:border-[#106EBE] ${wizardSelected === f.name ? "border-[#106EBE] bg-[#E5F1FB]" : "border-[#D2D0CE] bg-[#FFFFFF]"}`}
+                        className={`min-w-0 rounded-lg border px-1.5 py-2 text-left text-xs hover:border-[#106EBE] ${wizardSelected === f.name ? "border-[#106EBE] bg-[#E5F1FB]" : "border-[#D2D0CE] bg-[#FFFFFF]"}`}
                       >
-                        <p className="font-bold text-[#106EBE]">{f.name}</p>
+                        <p className="whitespace-nowrap text-[11px] font-bold tracking-tight text-[#106EBE]" title={f.name}>{f.name}</p>
                       </button>
                     ))}
                   </div>
@@ -18007,7 +18022,25 @@ export default function ExcelStudioPage() {
                 const refPattern = /[A-Z]+\d+/;
                 let formula = f.usage;
                 if (rangePattern.test(formula)) formula = formula.replace(rangePattern, selectedRangeText);
-                else if (refPattern.test(formula)) formula = formula.replace(refPattern, activeCell);
+                else if (refPattern.test(formula)) {
+                  const m = activeCell.match(/^([A-Z]+)(\d+)$/);
+                  let ref = activeCell;
+                  if (m) {
+                    const colNum = m[1].split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
+                    if (colNum > 1) {
+                      let n = colNum - 1;
+                      let s = "";
+                      while (n > 0) {
+                        s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+                        n = Math.floor((n - 1) / 26);
+                      }
+                      ref = s + m[2];
+                    } else {
+                      ref = "B" + m[2];
+                    }
+                  }
+                  formula = formula.replace(refPattern, ref);
+                }
                 let preview: string;
                 try {
                   const result = evaluateFormula(
@@ -18032,10 +18065,12 @@ export default function ExcelStudioPage() {
                     <p className="mt-2 font-mono text-xs text-[#605E5C]">Syntax: {f.usage}</p>
                     <p className="mt-2 font-mono text-xs text-[#107C10]">Live Preview: ={formula} &rarr; {preview}</p>
                     <button
+                      type="button"
                       onClick={() => { startEditing(activeCell, `=${formula}`); setShowFunctionWizard(false); }}
-                      className="mt-3 w-full rounded-md bg-[#106EBE] px-3 py-2 text-xs font-bold text-white"
+                      className="mt-3 w-full rounded-md bg-[#106EBE] px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#005A9E] focus:outline-none focus:ring-2 focus:ring-[#106EBE]/40"
+                      title={`Insert =${formula} into ${activeCell}`}
                     >
-                      Insert Formula
+                      Insert {f.name} into {activeCell}
                     </button>
                   </>
                 );
