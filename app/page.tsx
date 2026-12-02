@@ -13672,6 +13672,25 @@ export default function ExcelStudioPage() {
       case "EDIT_FIND_REPLACE":
         setShowFindReplace(true);
         break;
+      case "EDIT_CELL_MODE":
+        startEditing(activeCell);
+        break;
+      case "EDIT_SELECT":
+      case "EDIT_MODE":
+        showToast("Select and Edit Mode are not available in this version.");
+        break;
+      case "EDIT_TRACK_CHANGES":
+        showToast("Track Changes is not supported in this version.");
+        break;
+      case "EDIT_CELL_PROTECTION":
+        showToast("Cell Protection is not supported in this version. Use Tools > Protect Sheet.");
+        break;
+      case "EDIT_LINKS_EXTERNAL":
+        showToast("Links to external files are not supported in this version.");
+        break;
+      case "EDIT_OLE_OBJECT":
+        showToast("OLE objects are not supported in this version.");
+        break;
       case "INSERT_NAMED_RANGE":
       case "SHEET_NAMED_RANGES":
         setShowNamedRanges(true);
