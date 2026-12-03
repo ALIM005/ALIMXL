@@ -5650,6 +5650,8 @@ export default function ExcelStudioPage() {
   const [showSheetHeaders, setShowSheetHeaders] = useState(true);
   const [showHiddenIndicator, setShowHiddenIndicator] = useState(false);
   const [showCommentMarkers, setShowCommentMarkers] = useState(true);
+  const [showValueHighlight, setShowValueHighlight] = useState(false);
+  const [showRowColHighlight, setShowRowColHighlight] = useState(false);
   const [printPreview, setPrintPreview] = useState(false);
   const [printMarginTop] = useState(20);
   const [printMarginBottom] = useState(20);
@@ -14073,6 +14075,14 @@ export default function ExcelStudioPage() {
         setShowCommentMarkers((v) => !v);
         showToast("Comment markers toggled.");
         break;
+      case "VIEW_VALUE_HIGHLIGHTING":
+        setShowValueHighlight((v) => !v);
+        showToast("Value highlighting toggled.");
+        break;
+      case "VIEW_COL_ROW_HIGHLIGHTING":
+        setShowRowColHighlight((v) => !v);
+        showToast("Column/row highlighting toggled.");
+        break;
       case "VIEW_HEADERS":
         setShowSheetHeaders((v) => !v);
         showToast("Row and column headers toggled.");
@@ -17206,6 +17216,8 @@ export default function ExcelStudioPage() {
                             finalCellBg = blendWithAlpha(baseCellBg, "#106EBE", 0.22);
                           } else if (selected || inFillPreview) {
                             finalCellBg = blendWithAlpha(baseCellBg, "#106EBE", 0.12);
+                          } else if (showRowColHighlight && (r === selection.r1 || c === selection.c1)) {
+                            finalCellBg = blendWithAlpha(baseCellBg, "#106EBE", 0.07);
                           }
                           const spillRangeForCell = spillRangeByCell.get(
                             `${sheet.id}!${r}:${c}`
@@ -17259,7 +17271,13 @@ export default function ExcelStudioPage() {
                                 height: rowH,
                                 minHeight: rowH,
                                 backgroundColor: finalCellBg, // ⬅️ Use the blended color calculated in step 2
-                                color: isErrorValue ? "#A80000" : cfMatch?.color || style?.color || "#000000",
+                                color: isErrorValue
+                              ? "#A80000"
+                              : showValueHighlight && typeof data?.value === "string" && data.value.startsWith("=")
+                                ? "#0B7A3B"
+                                : showValueHighlight && typeof cellRawResult === "number"
+                                  ? "#0000CC"
+                                  : cfMatch?.color || style?.color || "#000000",
                                 fontFamily: style?.fontFamily,
                                 fontSize: style?.fontSize,
                                 fontWeight: style?.bold ? 700 : 400,
