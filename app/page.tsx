@@ -25184,6 +25184,7 @@ function DeveloperMacroMenu({
 
   return (
     <div
+      style={{ color: "#000000" }}
       className="absolute top-full left-0 min-w-68 bg-white border border-[#D2D0CE] shadow-[0_14px_34px_rgba(0,0,0,0.18)] py-1 m-0 z-1000 rounded-b-xl overflow-hidden animate-[awmFadeIn_0.1s_ease-out]"
       role="menu"
     >
@@ -25237,6 +25238,7 @@ function DeveloperMacroMenu({
                   type="button"
                   onClick={() => onRunMacro(m)}
                   disabled={isPlayingMacro || isRecording}
+                  style={{ color: isPlayingMacro || isRecording ? "#8A8886" : "#106EBE" }}
                   className="flex-1 truncate text-left text-[#106EBE] hover:underline disabled:cursor-not-allowed disabled:text-[#8A8886] disabled:no-underline"
                   title={m.name}
                 >
@@ -25272,7 +25274,8 @@ function DeveloperMacroMenu({
           <button
             type="button"
             onClick={onCancelPlayback}
-            className="flex w-full items-center gap-2 px-4 py-2 text-left text-[13px] text-red-600 hover:bg-red-50"
+            style={{ color: "#DC2626" }}
+          className="flex w-full items-center gap-2 px-4 py-2 text-left text-[13px] text-red-600 hover:bg-red-50"
           >
             <Icons.OctagonX size={13} />
             Stop Playback
