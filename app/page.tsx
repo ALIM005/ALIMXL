@@ -14397,7 +14397,7 @@ export default function ExcelStudioPage() {
         break;
       }
       case "TOOLS_MACROS":
-        showToast("Macros are not supported in this version.");
+        showToast("Use the Developer menu to record, run, rename or delete macros.");
         break;
       case "TOOLS_EXTENSIONS":
         showToast("Extensions are not supported in this version.");
