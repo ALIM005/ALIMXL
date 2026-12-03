@@ -14726,6 +14726,12 @@ export default function ExcelStudioPage() {
         picker.click();
         break;
       }
+      case "WINDOW_NEW":
+        showToast("New Window is not available in the browser. Open another browser tab with Ctrl+T instead.");
+        break;
+      case "WINDOW_CLOSE":
+        showToast("Close Window is not available in the browser. Close this tab with its close button.");
+        break;
       case "SHEET_NAVIGATE":
         setActiveSidebarPanel("navigator");
         setRightSidebarOpen(true);
