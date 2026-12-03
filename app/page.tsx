@@ -5649,6 +5649,8 @@ export default function ExcelStudioPage() {
   const [showFormulasMode, setShowFormulasMode] = useState(false);
   const [showSheetHeaders, setShowSheetHeaders] = useState(true);
   const [showHiddenIndicator, setShowHiddenIndicator] = useState(false);
+  const [showToolbars, setShowToolbars] = useState(true);
+  const [showUiDialog, setShowUiDialog] = useState(false);
   const [showCommentMarkers, setShowCommentMarkers] = useState(true);
   const [showValueHighlight, setShowValueHighlight] = useState(false);
   const [showRowColHighlight, setShowRowColHighlight] = useState(false);
@@ -13608,6 +13610,7 @@ export default function ExcelStudioPage() {
     setPredictivePeriods,
     setShowConditionalFormatting,
     setShowNamedRanges,
+    setShowStatusBar,
   ]);
 
   const toggleTextDirection = () => {
@@ -14094,6 +14097,13 @@ export default function ExcelStudioPage() {
         break;
       case "VIEW_PAGE_BREAK":
         openPrintPreviewNew();
+        break;
+      case "VIEW_TOOLBARS":
+        setShowToolbars((v) => !v);
+        showToast("Toolbars toggled.");
+        break;
+      case "VIEW_USER_INTERFACE":
+        setShowUiDialog(true);
         break;
       case "VIEW_HEADERS":
         setShowSheetHeaders((v) => !v);
@@ -15671,7 +15681,7 @@ export default function ExcelStudioPage() {
         </div>
 
         {/* Row 1: Standard Toolbar */}
-        <div className="alx-toolbar-row flex flex-wrap items-center gap-o.75px] border-b border-[#D2D0CE] px-2 py-1">
+        <div style={showToolbars ? undefined : { display: "none" }} className="alx-toolbar-row flex flex-wrap items-center gap-o.75px] border-b border-[#D2D0CE] px-2 py-1">
           {/* Toolbar callbacks read refs only when clicked, not while rendering. */}
           {standardToolbarButtons.map((button, index) => (
             <React.Fragment key={button.label}>
@@ -15881,7 +15891,7 @@ export default function ExcelStudioPage() {
         </div>
 
         {/* Row 2: Formatting Toolbar */}
-        <div className="alx-toolbar-row flex flex-wrap items-center gap-[0.75px] border-b border-[#D2D0CE] px-2 py-1">
+        <div style={showToolbars ? undefined : { display: "none" }} className="alx-toolbar-row flex flex-wrap items-center gap-[0.75px] border-b border-[#D2D0CE] px-2 py-1">
           <AdvancedFontPicker
             value={activeCellStyle.fontFamily || "Inter"}
             onChange={(fontFamily) => { applyStyleToSelection({ fontFamily }); showToast(`Font changed to ${fontFamily}.`); }}
@@ -18525,6 +18535,24 @@ export default function ExcelStudioPage() {
             applyPasteSpecialOptions(options);
           }}
           onClose={() => setShowPasteSpecialDialog(false)}
+        />
+      )}
+
+      {showUiDialog && (
+        <ViewOptionsDialog
+          onClose={() => setShowUiDialog(false)}
+          items={[
+            { label: "Toolbars", checked: showToolbars, onToggle: () => setShowToolbars((v) => !v) },
+            { label: "Formula Bar", checked: showFormulaBar, onToggle: () => setShowFormulaBar((v) => !v) },
+            { label: "Status Bar", checked: showStatusBar, onToggle: () => setShowStatusBar((v) => !v) },
+            { label: "Row and column headers", checked: showSheetHeaders, onToggle: () => setShowSheetHeaders((v) => !v) },
+            { label: "Grid lines", checked: showGridLines, onToggle: () => setShowGridLines((v) => !v) },
+            { label: "Comment markers", checked: showCommentMarkers, onToggle: () => setShowCommentMarkers((v) => !v) },
+            { label: "Hidden row/column indicator", checked: showHiddenIndicator, onToggle: () => setShowHiddenIndicator((v) => !v) },
+            { label: "Value highlighting", checked: showValueHighlight, onToggle: () => setShowValueHighlight((v) => !v) },
+            { label: "Column/row highlighting", checked: showRowColHighlight, onToggle: () => setShowRowColHighlight((v) => !v) },
+            { label: "Show formulas", checked: showFormulasMode, onToggle: () => setShowFormulasMode((v) => !v) },
+          ]}
         />
       )}
 
@@ -25696,6 +25724,36 @@ function RowHeightDialog({
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={onClose} className="rounded-md border border-[#D2D0CE] px-3 py-1.5 text-xs font-bold hover:bg-[#F3F2F1]">Cancel</button>
           <button onClick={onApply} className="rounded-md bg-[#106EBE] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#005A9E]">OK</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// View > User Interface: one dialog with check boxes for the view options
+function ViewOptionsDialog({
+  items, onClose,
+}: {
+  items: { label: string; checked: boolean; onToggle: () => void }[];
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-99999 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      onKeyDown={(e) => { if (e.key === "Escape" || e.key === "Enter") onClose(); }}
+    >
+      <div className="w-full max-w-sm rounded-2xl border border-[#D2D0CE] bg-white p-5 shadow-2xl">
+        <h3 className="mb-3 text-sm font-black text-[#106EBE]">View — User Interface</h3>
+        <div className="flex flex-col gap-2">
+          {items.map((item) => (
+            <label key={item.label} className="flex cursor-pointer items-center gap-2 text-sm text-[#323130]">
+              <input type="checkbox" checked={item.checked} onChange={item.onToggle} />
+              {item.label}
+            </label>
+          ))}
+        </div>
+        <div className="mt-4 flex justify-end">
+          <button autoFocus onClick={onClose} className="rounded-md bg-[#106EBE] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#005A9E]">Close</button>
         </div>
       </div>
     </div>
