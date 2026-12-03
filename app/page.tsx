@@ -14396,6 +14396,11 @@ export default function ExcelStudioPage() {
         showToast("Cell style applied.");
         break;
       }
+      case "TOOLS_LANGUAGE":
+      case "TOOLS_OPTIONS":
+        setActiveSidebarPanel("settings");
+        setRightSidebarOpen(true);
+        break;
       case "TOOLS_MACROS":
         showToast("Use the Developer menu to record, run, rename or delete macros.");
         break;
