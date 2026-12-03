@@ -312,6 +312,7 @@ interface WorkbookSheet {
   namedRanges: Record<string, string>;
   drawings: DrawShape[];
   protected?: boolean;
+  tabColor?: string;
 }
 
 interface WorkbookSnapshot {
@@ -2156,6 +2157,50 @@ function applyAutoCorrect(value: string): string {
     .replace(/\(tm\)/gi, "\u2122")
     .replace(/\.\.\./g, "\u2026")
     .replace(/->/g, "\u2192");
+}
+
+const CELL_REF_PATTERN = '"[^"]*"|(^|[^A-Za-z0-9_.$])(\\$?)([A-Za-z]{1,3})(\\$?)(\\d+)(?![A-Za-z0-9_(])';
+
+function cycleRefToken(colAbs: string, col: string, rowAbs: string, row: string): string {
+  const c = colAbs === "$";
+  const r = rowAbs === "$";
+  let nc = false;
+  let nr = false;
+  if (!c && !r) {
+    nc = true;
+    nr = true;
+  } else if (c && r) {
+    nr = true;
+  } else if (!c && r) {
+    nc = true;
+  }
+  return `${nc ? "$" : ""}${col}${nr ? "$" : ""}${row}`;
+}
+
+function cycleReferencesInFormula(text: string, caret: number | null): { text: string; start: number; end: number } | null {
+  if (!text.startsWith("=")) return null;
+  const pattern = new RegExp(CELL_REF_PATTERN, "g");
+  let out = "";
+  let last = 0;
+  let found = false;
+  let selStart = 0;
+  let selEnd = 0;
+  let m: RegExpExecArray | null;
+  while ((m = pattern.exec(text)) !== null) {
+    if (m[0].startsWith('"')) continue;
+    const start = m.index + m[1].length;
+    const end = m.index + m[0].length;
+    if (caret !== null && (caret < start || caret > end)) continue;
+    const replaced = cycleRefToken(m[2], m[3], m[4], m[5]);
+    out += text.slice(last, start) + replaced;
+    last = end;
+    if (!found) selStart = out.length - replaced.length;
+    selEnd = out.length;
+    found = true;
+    if (caret !== null) break;
+  }
+  if (!found) return null;
+  return { text: out + text.slice(last), start: selStart, end: selEnd };
 }
 
 // Last row containing data (zero-based); -1 if no data exists
@@ -14596,6 +14641,88 @@ export default function ExcelStudioPage() {
       case "TOOLS_GOAL_SEEK":
         setShowGoalSeek(true);
         break;
+      case "SHEET_CYCLE_REF": {
+        const rawFormula = sheet.cells[activeCell]?.value ?? "";
+        const cycled = cycleReferencesInFormula(rawFormula, null);
+        if (!cycled) {
+          showToast("Select a formula cell with cell references. While editing, press F4 with the cursor on a reference.");
+          break;
+        }
+        setCellValue(activeCell, cycled.text);
+        showToast("Cell references in the formula were cycled.");
+        break;
+      }
+      case "SHEET_MOVE_COPY":
+        if (structureProtected) {
+          showToast("The spreadsheet structure is protected. Use Tools > Protect Spreadsheet Structure to unprotect it.");
+          break;
+        }
+        requestPrompt("Move or Copy Sheet", `Type a new position (1-${sheets.length}) to move this sheet, or type copy to duplicate it:`, (answer) => {
+          const text = answer.trim().toLowerCase();
+          if (text === "copy") {
+            duplicateSheet();
+            return;
+          }
+          const target = Number(text);
+          if (!Number.isInteger(target) || target < 1 || target > sheets.length) {
+            showToast(`Type a number from 1 to ${sheets.length}, or copy.`);
+            return;
+          }
+          const toIndex = target - 1;
+          if (toIndex === activeSheetIndex) {
+            showToast("The sheet is already in that position.");
+            return;
+          }
+          setSheets((prev) => {
+            const next = [...prev];
+            const [moved] = next.splice(activeSheetIndex, 1);
+            next.splice(toIndex, 0, moved);
+            return next;
+          });
+          setActiveSheetIndex(toIndex);
+          showToast(`Sheet moved to position ${target}.`);
+        }, String(activeSheetIndex + 1));
+        break;
+      case "SHEET_TAB_COLOR":
+        requestPrompt("Sheet Tab Color", "Type a color like #106EBE, or leave empty to remove the color:", (value) => {
+          const color = value.trim();
+          if (color === "") {
+            updateSheet({ tabColor: undefined });
+            showToast("Sheet tab color removed.");
+            return;
+          }
+          if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+            showToast("Use a six-digit hex color such as #106EBE.");
+            return;
+          }
+          updateSheet({ tabColor: color });
+          showToast("Sheet tab color set.");
+        }, sheet.tabColor ?? "#106EBE");
+        break;
+      case "SHEET_INSERT_SHEET_FILE": {
+        if (structureProtected) {
+          addSheet();
+          break;
+        }
+        const picker = document.createElement("input");
+        picker.type = "file";
+        picker.accept = ".csv,text/csv,text/plain";
+        picker.onchange = async () => {
+          const file = picker.files?.[0];
+          if (!file) return;
+          if (file.size > 2 * 1024 * 1024) {
+            showToast("This file is larger than 2 MB. Please use a smaller CSV file.");
+            return;
+          }
+          const text = await file.text();
+          addSheet();
+          setDataSourceText(text);
+          setShowDataSource(true);
+          showToast(`New sheet added. Review ${file.name} and press Import.`);
+        };
+        picker.click();
+        break;
+      }
       case "SHEET_NAVIGATE":
         setActiveSidebarPanel("navigator");
         setRightSidebarOpen(true);
@@ -17722,6 +17849,15 @@ export default function ExcelStudioPage() {
                                     e.stopPropagation();
                                   }}
                                   onDoubleClick={(e) => e.stopPropagation()}
+                                  onKeyDown={(e) => {
+                                    if (e.key !== "F4") return;
+                                    e.preventDefault();
+                                    const el = e.currentTarget;
+                                    const cycled = cycleReferencesInFormula(el.value, el.selectionStart);
+                                    if (!cycled) return;
+                                    setEditValue(cycled.text);
+                                    window.requestAnimationFrame(() => el.setSelectionRange(cycled.start, cycled.end));
+                                  }}
                                   onBlur={() => commitEdit("none")}
                                   rows={1} // ⬅️ Single-line height only; do not grow by wrapping downward
                                   className="resize-none bg-transparent outline-none text-[#000000]"
@@ -18119,7 +18255,8 @@ export default function ExcelStudioPage() {
             className="alx-sheet-tabs flex items-center gap-1 border-t border-[#D2D0CE] bg-[#F3F2F1] px-2 py-1 shrink-0 overflow-x-auto">
             <button onClick={addSheet} className="rounded-md border border-[#D2D0CE] bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold hover:bg-[#E1DFDD] shadow-sm">+</button>
             {sheets.map((s, i) => (
-              <button key={s.id} onClick={() => { setActiveSheetIndex(i); setActiveCell("A1"); setSelection({ r1: 0, c1: 0, r2: 0, c2: 0 }); }} className={`rounded-t-lg border px-4 py-1.5 text-xs font-bold shadow-sm min-w-20px ${i === activeSheetIndex ? "border-[#106EBE] bg-[#FFFFFF] text-[#106EBE] border-b-2" : "border-[#D2D0CE] bg-[#E1DFDD] text-[#000000] hover:bg-[#FFFFFF]"}`}>
+              <button key={s.id} onClick={() => { setActiveSheetIndex(i); setActiveCell("A1"); setSelection({ r1: 0, c1: 0, r2: 0, c2: 0 }); }} style={s.tabColor ? { borderTop: `4px solid ${s.tabColor}` } : undefined}
+                  className={`rounded-t-lg border px-4 py-1.5 text-xs font-bold shadow-sm min-w-20px ${i === activeSheetIndex ? "border-[#106EBE] bg-[#FFFFFF] text-[#106EBE] border-b-2" : "border-[#D2D0CE] bg-[#E1DFDD] text-[#000000] hover:bg-[#FFFFFF]"}`}>
                 {s.name}
               </button>
             ))}
