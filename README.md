@@ -42,6 +42,7 @@ ALIMXL
 │  ├─ settings
 │  │  └─ page.tsx
 │  └─ sitemap.ts
+├─ apply-file-menu-fix.mjs
 ├─ components
 │  ├─ AccountMenu.tsx
 │  ├─ AlimxlHome.tsx
@@ -68,6 +69,9 @@ ALIMXL
 │  └─ WelcomeScreen.tsx
 ├─ eslint.config.mjs
 ├─ FINAL-CHECK-BN.txt
+├─ fix-lint-all.mjs
+├─ fix-mailto.mjs
+├─ fix-ts-export.mjs
 ├─ formula-engine-extracted.txt
 ├─ lib
 │  ├─ app-brand.ts
@@ -115,6 +119,8 @@ ALIMXL
 │  ├─ recovery-policy.d.mts
 │  ├─ recovery-policy.mjs
 │  ├─ recovery-store.ts
+│  ├─ remove-duplicates.d.mts
+│  ├─ remove-duplicates.mjs
 │  ├─ safe-id.ts
 │  ├─ spill-dependency.mjs
 │  ├─ spill-engine.mjs
@@ -377,6 +383,7 @@ ALIMXL
 │  ├─ print-phase3.test.mjs
 │  ├─ print-phase4.test.mjs
 │  ├─ recovery-policy.test.mjs
+│  ├─ remove-duplicates.test.mjs
 │  ├─ workbook-backup.test.mjs
 │  ├─ workbook-integrity.test.mjs
 │  ├─ xlsx-conditional-formatting.test.mjs
