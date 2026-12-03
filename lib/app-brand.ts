@@ -95,7 +95,7 @@ const COMPANY_WEBSITE =
   "https://smartfamilyitsolutionsworld.com";
 
 const COMPANY_EMAIL =
-  "alim@smartfamilyitsolutionsworld.com";
+  "smartfamilyitsolutionsworld@gmail.com";
 
 /**
  * Root-based application routes.

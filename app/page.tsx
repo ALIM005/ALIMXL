@@ -967,7 +967,7 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
   {
     title: "Help",
     items: [
-      { label: "alim@smartfamilyitsolutionsworld.com", action: "HELP_CONTACT_INFO" }
+      { label: "smartfamilyitsolutionsworld@gmail.com", action: "HELP_CONTACT_INFO" }
     ]
   }
 ];
