@@ -14133,6 +14133,21 @@ export default function ExcelStudioPage() {
       case "VIEW_FREEZE_CELLS":
         toggleFreezeRowsAndColumns();
         break;
+      case "INSERT_SHAPE":
+        setShowDrawFunctions(true);
+        setActiveDrawTool("rectangle");
+        showToast("Draw mode is on. Drag on the sheet to draw a rectangle; pick other shapes from the Draw bar.");
+        break;
+      case "INSERT_HEADERS_FOOTERS":
+        openPrintDialogNew();
+        showToast("Set the header and footer in the Print dialog.");
+        break;
+      case "INSERT_OLE_OBJECT":
+        showToast("OLE objects are not supported in this version.");
+        break;
+      case "INSERT_SIGNATURE_LINE":
+        showToast("Signature lines are not supported in this version.");
+        break;
       case "INSERT_IMAGE":
         imageInputRef.current?.click();
         break;
