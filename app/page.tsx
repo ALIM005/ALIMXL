@@ -5651,6 +5651,7 @@ export default function ExcelStudioPage() {
   const [showSheetHeaders, setShowSheetHeaders] = useState(true);
   const [showHiddenIndicator, setShowHiddenIndicator] = useState(false);
   const [showToolbars, setShowToolbars] = useState(true);
+  const [showFormattingMarks, setShowFormattingMarks] = useState(false);
   const [showUiDialog, setShowUiDialog] = useState(false);
   const [showCommentMarkers, setShowCommentMarkers] = useState(true);
   const [showValueHighlight, setShowValueHighlight] = useState(false);
@@ -14094,6 +14095,7 @@ export default function ExcelStudioPage() {
         setShowCommentMarkers(true);
         setShowValueHighlight(false);
         setShowRowColHighlight(false);
+        setShowFormattingMarks(false);
         showToast("Normal view restored.");
         break;
       case "VIEW_PAGE_BREAK":
@@ -14133,6 +14135,10 @@ export default function ExcelStudioPage() {
       case "VIEW_FREEZE_ROWS_COLS":
       case "VIEW_FREEZE_CELLS":
         toggleFreezeRowsAndColumns();
+        break;
+      case "INSERT_FORMATTING_MARK":
+        setShowFormattingMarks((v) => !v);
+        showToast("Formatting marks toggled.");
         break;
       case "INSERT_TEXT_BOX":
         requestPrompt("Insert Text Box", "Enter the text for the text box", (text) => {
@@ -17253,10 +17259,13 @@ export default function ExcelStudioPage() {
                               c >= nr.c1 && c <= nr.c2 &&
                               evaluateConditionalRule(rule, cellRawResult)
                           )?.rule;
-                          const displayText =
+                          const plainDisplayText =
                             showFormulasMode && typeof data?.value === "string" && data.value.startsWith("=")
                               ? data.value
                               : formatDisplayValue(cellRawResult, style);
+                          const displayText = showFormattingMarks
+                            ? plainDisplayText.replace(/ /g, "\u00B7").replace(/\t/g, "\u2192").replace(/\n/g, "\u00B6\n")
+                            : plainDisplayText;
 
                           const isErrorValue =
                             typeof cellRawResult === "string" &&
@@ -18589,6 +18598,7 @@ export default function ExcelStudioPage() {
             { label: "Value highlighting", checked: showValueHighlight, onToggle: () => setShowValueHighlight((v) => !v) },
             { label: "Column/row highlighting", checked: showRowColHighlight, onToggle: () => setShowRowColHighlight((v) => !v) },
             { label: "Show formulas", checked: showFormulasMode, onToggle: () => setShowFormulasMode((v) => !v) },
+            { label: "Formatting marks", checked: showFormattingMarks, onToggle: () => setShowFormattingMarks((v) => !v) },
           ]}
         />
       )}
