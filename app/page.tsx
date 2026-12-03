@@ -5646,6 +5646,10 @@ export default function ExcelStudioPage() {
   const [pivotResult, setPivotResult] = useState<string[][]>([]);
 
   const [showGridLines, setShowGridLines] = useState(true);
+  const [showFormulasMode, setShowFormulasMode] = useState(false);
+  const [showSheetHeaders, setShowSheetHeaders] = useState(true);
+  const [showHiddenIndicator, setShowHiddenIndicator] = useState(false);
+  const [showCommentMarkers, setShowCommentMarkers] = useState(true);
   const [printPreview, setPrintPreview] = useState(false);
   const [printMarginTop] = useState(20);
   const [printMarginBottom] = useState(20);
@@ -14047,6 +14051,32 @@ export default function ExcelStudioPage() {
         setRightSidebarOpen(true);
         break;
       case "VIEW_SHOW_FORMULAS":
+        setShowFormulasMode((v) => !v);
+        showToast("Show Formulas toggled.");
+        break;
+      case "VIEW_FULL_SCREEN": {
+        if (typeof document === "undefined") break;
+        if (document.fullscreenElement) {
+          void document.exitFullscreen();
+        } else {
+          document.documentElement.requestFullscreen().catch(() => {
+            showToast("Full screen was blocked by the browser.");
+          });
+        }
+        break;
+      }
+      case "VIEW_HIDDEN_INDICATOR":
+        setShowHiddenIndicator((v) => !v);
+        showToast("Hidden row/column indicator toggled.");
+        break;
+      case "VIEW_COMMENTS":
+        setShowCommentMarkers((v) => !v);
+        showToast("Comment markers toggled.");
+        break;
+      case "VIEW_HEADERS":
+        setShowSheetHeaders((v) => !v);
+        showToast("Row and column headers toggled.");
+        break;
       case "VIEW_FUNCTION_LIST":
         setActiveSidebarPanel("functions");
         setRightSidebarOpen(true);
@@ -16959,14 +16989,17 @@ export default function ExcelStudioPage() {
                             top: 0,
                             left: frozen ? leftOffset(c) : undefined,
                             zIndex: frozen ? 35 : 25,
-                            backgroundColor: colMarked ? "#E3A200" : "#014E00",
-                            color: colMarked ? "#013706" : "#F8D150",
+                            backgroundColor: !showSheetHeaders ? "#FFFFFF" : colMarked ? "#E3A200" : "#014E00",
+                            color: !showSheetHeaders ? "transparent" : colMarked ? "#013706" : "#F8D150",
                             // ⬅️ Selected column headers are now dark blue (previously green #107C10)
                             ...(viewport.scrollTop > 0 ? headerRowShadow : {}),
                           }}
                         >
                           <div className="flex items-center justify-center gap-1">
                             <span>{colToLetter(c)}</span>
+                            {showHiddenIndicator && hiddenCols.has(c + 1) && (
+                              <span className="pointer-events-none absolute right-0 top-0 z-30 h-full w-0.5 bg-[#FF3B30]" />
+                            )}
 
                             {sheet.filters[c] && <Icons.Filter size={11} className="text-white" />}
 
@@ -17057,8 +17090,8 @@ export default function ExcelStudioPage() {
                           top: rowFrozen ? topOffset(r) : undefined,
                           zIndex: rowFrozen ? 32 : 20,
                           height: sheet.rowHeights[r] || DEFAULT_ROW_HEIGHT,
-                          backgroundColor: rowMarked ? "#E3A200" : "#014E00",
-                          color: rowMarked ? "#013706" : "#F8D150",
+                          backgroundColor: !showSheetHeaders ? "#FFFFFF" : rowMarked ? "#E3A200" : "#014E00",
+                          color: !showSheetHeaders ? "transparent" : rowMarked ? "#013706" : "#F8D150",
                           // ⬅️ Make row headers blue to match column headers
                           ...(viewport.scrollLeft > 0 ? headerColShadow : {}),
                         }}
@@ -17075,6 +17108,9 @@ export default function ExcelStudioPage() {
                           )}
                           {r + 1}
                         </div>
+                        {showHiddenIndicator && hiddenRows.has(r + 1) && (
+                          <span className="pointer-events-none absolute bottom-0 left-0 z-30 h-0.5 w-full bg-[#FF3B30]" />
+                        )}
                         <span
                           onMouseDown={(e) => {
                             e.preventDefault();
@@ -17148,7 +17184,10 @@ export default function ExcelStudioPage() {
                               c >= nr.c1 && c <= nr.c2 &&
                               evaluateConditionalRule(rule, cellRawResult)
                           )?.rule;
-                          const displayText = formatDisplayValue(cellRawResult, style);
+                          const displayText =
+                            showFormulasMode && typeof data?.value === "string" && data.value.startsWith("=")
+                              ? data.value
+                              : formatDisplayValue(cellRawResult, style);
 
                           const isErrorValue =
                             typeof cellRawResult === "string" &&
@@ -17262,13 +17301,7 @@ export default function ExcelStudioPage() {
                                 />
                               )}
 
-                              {data?.comment && (
-                                <span
-                                  title={data.comment}
-                                  className="absolute right-0 top-0 h-2 w-2 rounded-full bg-amber-500"
-                                />
-                              )}
-                              {data?.comment && (
+                              {showCommentMarkers && data?.comment && (
                                 <span
                                   title={data.comment}
                                   className="absolute right-0 top-0 h-2 w-2 rounded-full bg-amber-500"
