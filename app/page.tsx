@@ -311,6 +311,7 @@ interface WorkbookSheet {
   conditionalRules: ConditionalRule[];
   namedRanges: Record<string, string>;
   drawings: DrawShape[];
+  protected?: boolean;
 }
 
 interface WorkbookSnapshot {
@@ -5586,6 +5587,7 @@ export default function ExcelStudioPage() {
 
   const [showFunctionWizard, setShowFunctionWizard] = useState(false);
   const [showGoalSeek, setShowGoalSeek] = useState(false);
+  const [structureProtected, setStructureProtected] = useState(false);
   const [showConsolidate, setShowConsolidate] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [showDataSource, setShowDataSource] = useState(false);
@@ -6056,10 +6058,14 @@ export default function ExcelStudioPage() {
       prev.map((s, i) => {
         if (i !== activeSheetIndex) return s;
         const nextPatch = typeof patch === "function" ? patch(s) : patch;
+        if (s.protected && "cells" in nextPatch) {
+          window.setTimeout(() => showToast("This sheet is protected. Use Tools > Protect Sheet to unprotect it."), 0);
+          return s;
+        }
         return { ...s, ...nextPatch };
       })
     );
-  }, [activeSheetIndex, setSheets]);
+  }, [activeSheetIndex, setSheets, showToast]);
   // During row/column insertion or deletion
   // ==================== Dynamic Array Spill Integration ====================
   const [spillSettings] = useState<SpillSettings>(loadSpillSettings);
@@ -12792,6 +12798,10 @@ export default function ExcelStudioPage() {
   };
 
   const addSheet = () => {
+    if (structureProtected) {
+      showToast("The spreadsheet structure is protected. Use Tools > Protect Spreadsheet Structure to unprotect it.");
+      return;
+    }
     const idSuffix = "new";
     setSheets((prev) => [...prev, createSheet(`Sheet ${prev.length + 1}`, idSuffix)]);
     setActiveSheetIndex(sheets.length);
@@ -12799,6 +12809,10 @@ export default function ExcelStudioPage() {
   };
 
   const renameSheet = () => {
+    if (structureProtected) {
+      showToast("The spreadsheet structure is protected. Use Tools > Protect Spreadsheet Structure to unprotect it.");
+      return;
+    }
     const name = window.prompt("Sheet name:", sheet.name)?.trim();
     if (!name || name === sheet.name) return;
 
@@ -12825,6 +12839,10 @@ export default function ExcelStudioPage() {
   };
 
   const duplicateSheet = () => {
+    if (structureProtected) {
+      showToast("The spreadsheet structure is protected. Use Tools > Protect Spreadsheet Structure to unprotect it.");
+      return;
+    }
     const copy: WorkbookSheet = JSON.parse(JSON.stringify(sheet));
     copy.id = `sheet_duplicate_${++sheetIdCounter}`;
     copy.name = `${sheet.name} Copy`;
@@ -12834,6 +12852,10 @@ export default function ExcelStudioPage() {
   };
 
   const deleteSheet = () => {
+    if (structureProtected) {
+      showToast("The spreadsheet structure is protected. Use Tools > Protect Spreadsheet Structure to unprotect it.");
+      return;
+    }
     if (sheets.length <= 1) {
       showToast("At least one sheet is required.");
       return;
@@ -14451,6 +14473,18 @@ export default function ExcelStudioPage() {
           showToast(`${hits.length} cell(s) redacted.`);
         });
         break;
+      case "TOOLS_PROTECT_SHEET": {
+        const nextProtected = !sheet.protected;
+        updateSheet({ protected: nextProtected });
+        showToast(nextProtected ? "Sheet protected. Cell edits are blocked until you choose Tools > Protect Sheet again." : "Sheet protection removed.");
+        break;
+      }
+      case "TOOLS_PROTECT_STRUCTURE": {
+        const nextLocked = !structureProtected;
+        setStructureProtected(nextLocked);
+        showToast(nextLocked ? "Spreadsheet structure protected. Adding, renaming, copying and deleting sheets is blocked." : "Spreadsheet structure protection removed.");
+        break;
+      }
       case "TOOLS_LANGUAGE":
       case "TOOLS_OPTIONS":
         setActiveSidebarPanel("settings");
