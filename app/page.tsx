@@ -2131,6 +2131,33 @@ function parseKey(key: string): { row: number; col: number } | null {
   return { row: parseInt(m[2], 10) - 1, col: letterToCol(m[1].toUpperCase()) };
 }
 
+function findAutoInputSuggestion(cells: CellMap, editingKey: string, typed: string): string | null {
+  if (!typed || typed.startsWith("=") || /^[\d\s.,+-]+$/.test(typed)) return null;
+  const pos = parseKey(editingKey);
+  if (!pos) return null;
+  const needle = typed.toLowerCase();
+  let best: string | null = null;
+  for (const [key, data] of Object.entries(cells)) {
+    if (key === editingKey) continue;
+    const other = parseKey(key);
+    if (!other || other.col !== pos.col) continue;
+    const v = data.value;
+    if (!v || v.startsWith("=") || v.length <= typed.length) continue;
+    if (v.toLowerCase().startsWith(needle) && (best === null || v.length < best.length)) best = v;
+  }
+  return best;
+}
+
+function applyAutoCorrect(value: string): string {
+  if (!value || value.startsWith("=")) return value;
+  return value
+    .replace(/\(c\)/gi, "\u00a9")
+    .replace(/\(r\)/gi, "\u00ae")
+    .replace(/\(tm\)/gi, "\u2122")
+    .replace(/\.\.\./g, "\u2026")
+    .replace(/->/g, "\u2192");
+}
+
 // Last row containing data (zero-based); -1 if no data exists
 function getLastUsedRow(cells: CellMap): number {
   let last = -1;
@@ -5588,6 +5615,8 @@ export default function ExcelStudioPage() {
   const [showFunctionWizard, setShowFunctionWizard] = useState(false);
   const [showGoalSeek, setShowGoalSeek] = useState(false);
   const [structureProtected, setStructureProtected] = useState(false);
+  const [autoInputEnabled, setAutoInputEnabled] = useState(false);
+  const [autoCorrectEnabled, setAutoCorrectEnabled] = useState(false);
   const [showConsolidate, setShowConsolidate] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
   const [showDataSource, setShowDataSource] = useState(false);
@@ -7506,7 +7535,7 @@ export default function ExcelStudioPage() {
 
   const commitEdit = useCallback(
     (moveDir: "down" | "right" | "up" | "left" | "none" = "down") => {
-      if (editingKey) setCellValue(editingKey, editValue);
+      if (editingKey) setCellValue(editingKey, autoCorrectEnabled ? applyAutoCorrect(editValue) : editValue);
       setEditingKey(null);
       // Commit the edit and move to the adjacent cell in the specified direction;
       // as in Excel, pressing an arrow key after editing moves to the adjacent cell
@@ -7532,7 +7561,7 @@ export default function ExcelStudioPage() {
         setSelection({ r1: pos.row, c1: nc, r2: pos.row, c2: nc });
       }
     },
-    [editingKey, editValue, activeCell, sheet.gridRows, sheet.gridCols, setCellValue]
+    [editingKey, editValue, activeCell, sheet.gridRows, sheet.gridCols, setCellValue, autoCorrectEnabled]
   );
 
   const startEditing = (key: string, initial?: string) => {
@@ -14485,6 +14514,18 @@ export default function ExcelStudioPage() {
         showToast(nextLocked ? "Spreadsheet structure protected. Adding, renaming, copying and deleting sheets is blocked." : "Spreadsheet structure protection removed.");
         break;
       }
+      case "TOOLS_AUTOINPUT": {
+        const nextAutoInput = !autoInputEnabled;
+        setAutoInputEnabled(nextAutoInput);
+        showToast(nextAutoInput ? "AutoInput is on. Typing in a cell suggests matching text from the same column." : "AutoInput is off.");
+        break;
+      }
+      case "TOOLS_AUTOCORRECT": {
+        const nextAutoCorrect = !autoCorrectEnabled;
+        setAutoCorrectEnabled(nextAutoCorrect);
+        showToast(nextAutoCorrect ? "AutoCorrect is on: (c) (r) (tm) ... -> are replaced when a cell is saved." : "AutoCorrect is off.");
+        break;
+      }
       case "TOOLS_LANGUAGE":
       case "TOOLS_OPTIONS":
         setActiveSidebarPanel("settings");
@@ -17583,7 +17624,20 @@ export default function ExcelStudioPage() {
                                   spellCheck
                                   dir={style?.textDirection || "ltr"}
                                   value={editValue}
-                                  onChange={(e) => setEditValue(e.target.value)}
+                                  onChange={(e) => {
+                                    const el = e.currentTarget;
+                                    const typed = el.value;
+                                    const suggestion =
+                                      autoInputEnabled && editingKey && e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType === "insertText"
+                                        ? findAutoInputSuggestion(sheet.cells, editingKey, typed)
+                                        : null;
+                                    if (suggestion) {
+                                      setEditValue(suggestion);
+                                      window.requestAnimationFrame(() => el.setSelectionRange(typed.length, suggestion.length));
+                                    } else {
+                                      setEditValue(typed);
+                                    }
+                                  }}
                                   onMouseDown={(e) => {
                                     dragging.current = false;
                                     e.stopPropagation();
