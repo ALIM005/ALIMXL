@@ -14228,6 +14228,7 @@ export default function ExcelStudioPage() {
       case "FORMAT_NUMBER":
         setShowFormatCells(true);
         break;
+      case "INSERT_SPARKLINE":
       case "FORMAT_SPARKLINES":
         insertSparkline();
         break;
