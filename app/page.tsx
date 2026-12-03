@@ -29,6 +29,7 @@ import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
 import { usePlan } from "../lib/use-plan";
 import UpgradeDialog from "../components/UpgradeDialog";
+import { HELP_COPY, HELP_FACTS, HELP_LANG_LABELS, type HelpLang } from "../lib/help-content";
 import { createSignedScale, categoryCenter, barGeometry, collectChartRows, buildPieGroups, pieSlices } from "../lib/chart-geometry.mjs";
 import { useRouter } from "next/navigation";
 import React, {
@@ -967,7 +968,7 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
   {
     title: "Help",
     items: [
-      { label: "smartfamilyitsolutionsworld@gmail.com", action: "HELP_CONTACT_INFO" }
+      { label: "Help & Support", shortcut: "F1", action: "HELP_CONTACT_INFO" }
     ]
   }
 ];
@@ -5786,6 +5787,7 @@ export default function ExcelStudioPage() {
   const rowContextMenuRef = useRef<HTMLDivElement>(null);
   const [showRowHeightDialog, setShowRowHeightDialog] = useState(false);
   const [showPasteSpecialDialog, setShowPasteSpecialDialog] = useState(false);
+  const [showHelpDialog, setShowHelpDialog] = useState(false);
   const [rowHeightDialogRow, setRowHeightDialogRow] = useState<number | null>(null);
   const [rowHeightInput, setRowHeightInput] = useState("36");
 
@@ -14726,6 +14728,9 @@ export default function ExcelStudioPage() {
         picker.click();
         break;
       }
+      case "HELP_CONTACT_INFO":
+        setShowHelpDialog(true);
+        break;
       case "WINDOW_NEW":
         showToast("New Window is not available in the browser. Open another browser tab with Ctrl+T instead.");
         break;
@@ -19021,6 +19026,8 @@ export default function ExcelStudioPage() {
           ]}
         />
       )}
+
+      {showHelpDialog && <HelpDialog onClose={() => setShowHelpDialog(false)} />}
 
       {/* Custom Row Height input dialog */}
       {showRowHeightDialog && rowHeightDialogRow !== null && (
@@ -26159,6 +26166,151 @@ function PasteSpecialDialog({
         <div className="mt-4 flex justify-end gap-2">
           <button onClick={onClose} className="rounded-md border border-[#D2D0CE] px-3 py-1.5 text-xs font-bold hover:bg-[#F3F2F1]">Cancel</button>
           <button onClick={apply} className="rounded-md bg-[#106EBE] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#005A9E]">OK</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Help > Help & Support: English by default, Bangla via the language dropdown
+type HelpTab = "contact" | "report" | "about" | "links" | "data";
+
+function HelpDialog({ onClose }: { onClose: () => void }) {
+  const [lang, setLang] = useState<HelpLang>("en");
+  const [tab, setTab] = useState<HelpTab>("contact");
+  const copy = HELP_COPY[lang];
+  const f = HELP_FACTS;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const tabs: HelpTab[] = ["contact", "report", "about", "links", "data"];
+  const linkCls = "font-semibold text-[#106EBE] underline break-all";
+  const rowCls = "mb-2 text-sm text-[#323130]";
+  const labelCls = "font-bold text-[#605E5C]";
+  const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+  return (
+    <div
+      className="fixed inset-0 z-99999 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={copy.title}
+        className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-[#D2D0CE] bg-white p-5 shadow-2xl"
+      >
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h3 className="text-sm font-black text-[#106EBE]">{copy.title}</h3>
+          <label className="flex items-center gap-2 text-xs font-bold text-[#605E5C]">
+            {copy.languageLabel}
+            <select
+              value={lang}
+              onChange={(e) => setLang(e.target.value as HelpLang)}
+              className="rounded-md border border-[#D2D0CE] bg-white px-2 py-1 text-xs text-[#323130]"
+            >
+              <option value="en">{HELP_LANG_LABELS.en}</option>
+              <option value="bn">{HELP_LANG_LABELS.bn}</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="mb-3 flex flex-wrap gap-1">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={
+                "rounded-md px-2.5 py-1 text-xs font-bold " +
+                (tab === t
+                  ? "bg-[#106EBE] text-white"
+                  : "border border-[#D2D0CE] text-[#323130] hover:bg-[#F3F2F1]")
+              }
+            >
+              {copy.tabs[t]}
+            </button>
+          ))}
+        </div>
+
+        <div className="min-h-200px overflow-y-auto pr-1">
+          {tab === "contact" && (
+            <div>
+              <h4 className="mb-2 text-sm font-black text-[#323130]">{copy.contact.heading}</h4>
+              <p className={rowCls}><span className={labelCls}>{copy.contact.email}: </span><a className={linkCls} href={"mailto:" + f.email}>{f.email}</a></p>
+              <p className={rowCls}><span className={labelCls}>{copy.contact.phone}: </span><a className={linkCls} href={"tel:" + f.phoneTel}>{f.phoneDisplay}</a></p>
+              <p className={rowCls}><span className={labelCls}>{copy.contact.whatsapp}: </span><a className={linkCls} href={f.whatsappUrl} {...ext}>{f.whatsappUrl}</a></p>
+              <p className={rowCls}><span className={labelCls}>{copy.contact.username}: </span>{f.whatsappUsername}</p>
+              <p className={rowCls}><span className={labelCls}>{copy.contact.hours}: </span>{copy.contact.hoursValue}</p>
+              <p className={rowCls}><span className={labelCls}>{copy.contact.languages}: </span>{copy.contact.languagesValue}</p>
+            </div>
+          )}
+
+          {tab === "report" && (
+            <div>
+              <h4 className="mb-2 text-sm font-black text-[#323130]">{copy.report.heading}</h4>
+              <p className={rowCls}>{copy.report.intro}</p>
+              <ul className="mb-3 list-disc pl-5 text-sm text-[#323130]">
+                {copy.report.items.map((item) => (<li key={item}>{item}</li>))}
+              </ul>
+              <p className={rowCls}><a className={linkCls} href={"mailto:" + f.email}>{f.email}</a></p>
+            </div>
+          )}
+
+          {tab === "about" && (
+            <div>
+              <h4 className="mb-2 text-sm font-black text-[#323130]">{copy.about.heading}</h4>
+              <p className={rowCls}><span className="font-black">{f.productName}</span> - {copy.about.version} {f.version} ({f.edition})</p>
+              <p className={rowCls}>{copy.about.tagline}</p>
+              <p className={rowCls}>{copy.about.description}</p>
+              <p className={rowCls}>{copy.about.attribution}</p>
+              <p className={rowCls}><span className={labelCls}>{copy.about.founder}: </span>{f.founder}</p>
+              <p className={rowCls}><span className={labelCls}>{copy.about.address}: </span>{f.address}</p>
+              <p className={rowCls}><span className={labelCls}>{copy.about.license}: </span>{copy.about.licensePending} ({f.license})</p>
+              <p className={rowCls}>{"\u00A9 " + f.copyrightYear + " " + f.company + ". " + copy.about.copyright}</p>
+            </div>
+          )}
+
+          {tab === "links" && (
+            <div>
+              <h4 className="mb-2 text-sm font-black text-[#323130]">{copy.links.heading}</h4>
+              <p className={rowCls}><span className={labelCls}>{copy.links.companySite}: </span><a className={linkCls} href={f.companySite} {...ext}>{f.companySite}</a></p>
+              <p className={rowCls}><span className={labelCls}>{copy.links.appSite}: </span><a className={linkCls} href={f.appSite} {...ext}>{f.appSite}</a></p>
+              <p className={rowCls}><span className={labelCls}>{copy.links.facebook}: </span><a className={linkCls} href={f.facebookUrl} {...ext}>{f.facebookUrl}</a></p>
+              <p className={rowCls}><span className={labelCls}>{copy.links.youtube}: </span><a className={linkCls} href={f.youtubeUrl} {...ext}>{f.youtubeName}</a> - {copy.links.youtubeNote}</p>
+              {f.privacyUrl !== null && (
+                <p className={rowCls}><a className={linkCls} href={f.privacyUrl} {...ext}>{lang === "bn" ? "গোপনীয়তা নীতি" : "Privacy Policy"}</a></p>
+              )}
+              {f.termsUrl !== null && (
+                <p className={rowCls}><a className={linkCls} href={f.termsUrl} {...ext}>{lang === "bn" ? "শর্তাবলি" : "Terms of Service"}</a></p>
+              )}
+            </div>
+          )}
+
+          {tab === "data" && (
+            <div>
+              <h4 className="mb-2 text-sm font-black text-[#323130]">{copy.data.heading}</h4>
+              <ul className="list-disc pl-5 text-sm text-[#323130]">
+                {copy.data.items.map((item) => (<li key={item} className="mb-2">{item}</li>))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md bg-[#106EBE] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#005A9E]"
+          >
+            {copy.close}
+          </button>
         </div>
       </div>
     </div>
