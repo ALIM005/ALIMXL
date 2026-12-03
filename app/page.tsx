@@ -14360,6 +14360,50 @@ export default function ExcelStudioPage() {
       case "DATA_SCENARIO_MANAGER":
         setShowScenarioManager(true);
         break;
+      case "DATA_DEFINE_RANGE":
+      case "DATA_SELECT_RANGE":
+        setShowNamedRanges(true);
+        break;
+      case "DATA_DATA_PROVIDER":
+        setShowDataSource(true);
+        break;
+      case "DATA_MORE_FILTERS":
+        if (!autoFilterIsEnabled) {
+          toggleAutoFilter();
+        } else {
+          openAutoFilterMenu(activePos.col);
+        }
+        break;
+      case "DATA_FORM":
+        showToast("The data entry form is not supported in this version. Use Insert > Form Control for drop-down lists.");
+        break;
+      case "DATA_XML_SOURCE":
+        showToast("XML sources are not supported in this version.");
+        break;
+      case "DATA_STATISTICS": {
+        let filled = 0;
+        const nums: number[] = [];
+        Array.from(selectionCells).forEach((k) => {
+          if (getRawValue(k) === "") return;
+          filled += 1;
+          const v = getCellValue(k);
+          if (typeof v === "number" && Number.isFinite(v)) nums.push(v);
+        });
+        if (filled === 0) {
+          showToast("Select cells that contain data to see statistics.");
+          break;
+        }
+        const fmt = (n: number) => String(Number(n.toFixed(6)));
+        const total = nums.reduce((a, b) => a + b, 0);
+        const lowest = nums.reduce((a, b) => (b < a ? b : a), nums[0]);
+        const highest = nums.reduce((a, b) => (b > a ? b : a), nums[0]);
+        const summary =
+          nums.length === 0
+            ? `Cells with data: ${filled}. No numeric values.`
+            : `Cells with data: ${filled} | Numbers: ${nums.length} | Sum: ${fmt(total)} | Average: ${fmt(total / nums.length)} | Min: ${fmt(lowest)} | Max: ${fmt(highest)}`;
+        requestConfirm("Statistics", summary, () => {});
+        break;
+      }
       case "DATA_ANALYSIS_TOOLPAK":
         setShowDataAnalysis(true);
         break;
