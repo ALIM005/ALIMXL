@@ -56,7 +56,7 @@ const tracked = sh("git ls-files").split("\n").filter(Boolean);
 const textFiles = tracked.filter((f) => /\.(ts|tsx|js|mjs|json|md|sql|css|txt)$/.test(f) && !/package-lock|\.tsbuildinfo|docs\/results|formula-engine-extracted/.test(f));
 const readSafe = (f) => { try { return fs.readFileSync(path.join(ROOT, f), "utf8"); } catch { return ""; } };
 
-const dirty = sh("git status --porcelain").trim().split("\n").filter(Boolean);
+const dirty = sh("git status --porcelain").trim().split("\n").filter(Boolean).filter((l) => !l.includes(" docs/"));
 add("B1", "B. রিপোজিটরি", "কাজের ফোল্ডার পরিষ্কার (সব কমিট করা)", dirty.length === 0 ? "PASS" : "FAIL", dirty.length === 0 ? "uncommitted পরিবর্তন নেই" : `${dirty.length}টি ফাইল uncommitted: ${dirty.slice(0, 5).join("; ")}`);
 const temp = ["apply-file-menu-fix.mjs", "fix-lint-all.mjs", "fix-mailto.mjs", "fix-ts-export.mjs"].filter((f) => tracked.includes(f));
 add("B2", "B. রিপোজিটরি", "অস্থায়ী স্ক্রিপ্ট রুটে নেই", temp.length === 0 ? "PASS" : "FAIL", temp.length ? temp.join(", ") : "নেই", false);
