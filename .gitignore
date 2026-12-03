@@ -47,3 +47,4 @@ next-env.d.ts
 
 # license private key
 license-private*.json
+docs/results/log-*.txt
