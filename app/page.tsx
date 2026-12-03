@@ -14083,6 +14083,18 @@ export default function ExcelStudioPage() {
         setShowRowColHighlight((v) => !v);
         showToast("Column/row highlighting toggled.");
         break;
+      case "VIEW_NORMAL":
+        setShowFormulasMode(false);
+        setShowSheetHeaders(true);
+        setShowHiddenIndicator(false);
+        setShowCommentMarkers(true);
+        setShowValueHighlight(false);
+        setShowRowColHighlight(false);
+        showToast("Normal view restored.");
+        break;
+      case "VIEW_PAGE_BREAK":
+        openPrintPreviewNew();
+        break;
       case "VIEW_HEADERS":
         setShowSheetHeaders((v) => !v);
         showToast("Row and column headers toggled.");
