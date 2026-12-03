@@ -14396,6 +14396,24 @@ export default function ExcelStudioPage() {
         showToast("Cell style applied.");
         break;
       }
+      case "TOOLS_MACROS":
+        showToast("Macros are not supported in this version.");
+        break;
+      case "TOOLS_EXTENSIONS":
+        showToast("Extensions are not supported in this version.");
+        break;
+      case "TOOLS_XML_FILTER":
+        showToast("XML filter settings are not supported in this version.");
+        break;
+      case "TOOLS_DEV_TOOLS":
+        showToast("Development tools are not supported in this version.");
+        break;
+      case "TOOLS_SHARE_SPREADSHEET":
+        showToast("Sharing is not available in this version. Use File > Save As to export a copy.");
+        break;
+      case "TOOLS_CUSTOMIZE":
+        showToast("Menu and toolbar customization is not supported in this version.");
+        break;
       case "TOOLS_GOAL_SEEK":
         setShowGoalSeek(true);
         break;
