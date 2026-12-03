@@ -1,0 +1,2708 @@
+TAP version 13
+# Subtest: positive
+ok 1 - positive
+  ---
+  duration_ms: 6.6823
+  type: 'test'
+  ...
+# Subtest: negative
+ok 2 - negative
+  ---
+  duration_ms: 0.3781
+  type: 'test'
+  ...
+# Subtest: mixed
+ok 3 - mixed
+  ---
+  duration_ms: 0.231
+  type: 'test'
+  ...
+# Subtest: asymmetric
+ok 4 - asymmetric
+  ---
+  duration_ms: 0.1973
+  type: 'test'
+  ...
+# Subtest: empty
+ok 5 - empty
+  ---
+  duration_ms: 0.336
+  type: 'test'
+  ...
+# Subtest: zero
+ok 6 - zero
+  ---
+  duration_ms: 0.2782
+  type: 'test'
+  ...
+# Subtest: bar geometry
+ok 7 - bar geometry
+  ---
+  duration_ms: 3.0208
+  type: 'test'
+  ...
+# Subtest: horizontal bars
+ok 8 - horizontal bars
+  ---
+  duration_ms: 0.4537
+  type: 'test'
+  ...
+# Subtest: category positions
+ok 9 - category positions
+  ---
+  duration_ms: 0.7774
+  type: 'test'
+  ...
+# Subtest: extreme finite values
+ok 10 - extreme finite values
+  ---
+  duration_ms: 2.4562
+  type: 'test'
+  ...
+# Subtest: 1000 deterministic geometry cases
+ok 11 - 1000 deterministic geometry cases
+  ---
+  duration_ms: 56.4249
+  type: 'test'
+  ...
+# Subtest: numeric parsing
+ok 12 - numeric parsing
+  ---
+  duration_ms: 1.8774
+  type: 'test'
+  ...
+# Subtest: invalid values are not zero
+ok 13 - invalid values are not zero
+  ---
+  duration_ms: 0.5009
+  type: 'test'
+  ...
+# Subtest: source rows keep zero skip header errors
+ok 14 - source rows keep zero skip header errors
+  ---
+  duration_ms: 0.5479
+  type: 'test'
+  ...
+# Subtest: single column label
+ok 15 - single column label
+  ---
+  duration_ms: 0.5673
+  type: 'test'
+  ...
+# Subtest: oversized source
+ok 16 - oversized source
+  ---
+  duration_ms: 0.2271
+  type: 'test'
+  ...
+# Subtest: negative pie error
+ok 17 - negative pie error
+  ---
+  duration_ms: 0.5739
+  type: 'test'
+  ...
+# Subtest: all-zero pie error
+ok 18 - all-zero pie error
+  ---
+  duration_ms: 0.2583
+  type: 'test'
+  ...
+# Subtest: real Of-Pie totals
+ok 19 - real Of-Pie totals
+  ---
+  duration_ms: 0.3943
+  type: 'test'
+  ...
+# Subtest: two categories no fabricated split
+ok 20 - two categories no fabricated split
+  ---
+  duration_ms: 0.1563
+  type: 'test'
+  ...
+# Subtest: single slice full circle
+ok 21 - single slice full circle
+  ---
+  duration_ms: 0.5144
+  type: 'test'
+  ...
+# Subtest: huge pie weights
+ok 22 - huge pie weights
+  ---
+  duration_ms: 0.5064
+  type: 'test'
+  ...
+# Subtest: Of-Pie overflow
+ok 23 - Of-Pie overflow
+  ---
+  duration_ms: 0.2799
+  type: 'test'
+  ...
+# Subtest: pie input immutable
+ok 24 - pie input immutable
+  ---
+  duration_ms: 0.2556
+  type: 'test'
+  ...
+# Subtest: কাঠামো: ঠিক ৫০টি, ডুপ্লিকেট নেই
+ok 25 - কাঠামো: ঠিক ৫০টি, ডুপ্লিকেট নেই
+  ---
+  duration_ms: 2.4083
+  type: 'test'
+  ...
+# Subtest: কাঠামো: ৫০টির প্রতিটি ইঞ্জিনে স্বীকৃত (\#NAME? নয়)
+ok 26 - কাঠামো: ৫০টির প্রতিটি ইঞ্জিনে স্বীকৃত (\#NAME? নয়)
+  ---
+  duration_ms: 34.189
+  type: 'test'
+  ...
+# Subtest: গণিত: SUMX2MY2 / SUMX2PY2 / SUMXMY2 (Microsoft ডক-উদাহরণ)
+ok 27 - গণিত: SUMX2MY2 / SUMX2PY2 / SUMXMY2 (Microsoft ডক-উদাহরণ)
+  ---
+  duration_ms: 1.2666
+  type: 'test'
+  ...
+# Subtest: গণিত: SERIESSUM
+ok 28 - গণিত: SERIESSUM
+  ---
+  duration_ms: 0.8945
+  type: 'test'
+  ...
+# Subtest: গণিত: MULTINOMIAL / COMBINA / PERMUTATIONA
+ok 29 - গণিত: MULTINOMIAL / COMBINA / PERMUTATIONA
+  ---
+  duration_ms: 0.9837
+  type: 'test'
+  ...
+# Subtest: গণিত: ROMAN / ARABIC
+ok 30 - গণিত: ROMAN / ARABIC
+  ---
+  duration_ms: 1.1448
+  type: 'test'
+  ...
+# Subtest: গণিত: BASE / DECIMAL
+ok 31 - গণিত: BASE / DECIMAL
+  ---
+  duration_ms: 0.838
+  type: 'test'
+  ...
+# Subtest: গণিত: COTH / CSCH / SECH / ACOT / ACOTH
+ok 32 - গণিত: COTH / CSCH / SECH / ACOT / ACOTH
+  ---
+  duration_ms: 0.7297
+  type: 'test'
+  ...
+# Subtest: পরিসংখ্যান: AVEDEV / HARMEAN / TRIMMEAN
+ok 33 - পরিসংখ্যান: AVEDEV / HARMEAN / TRIMMEAN
+  ---
+  duration_ms: 0.9769
+  type: 'test'
+  ...
+# Subtest: পরিসংখ্যান: FISHER / FISHERINV
+ok 34 - পরিসংখ্যান: FISHER / FISHERINV
+  ---
+  duration_ms: 0.6726
+  type: 'test'
+  ...
+# Subtest: পরিসংখ্যান: PEARSON / STEYX (Microsoft ডক-উদাহরণ)
+ok 35 - পরিসংখ্যান: PEARSON / STEYX (Microsoft ডক-উদাহরণ)
+  ---
+  duration_ms: 1.9061
+  type: 'test'
+  ...
+# Subtest: পরিসংখ্যান: GAUSS / PHI
+ok 36 - পরিসংখ্যান: GAUSS / PHI
+  ---
+  duration_ms: 0.4748
+  type: 'test'
+  ...
+# Subtest: পরিসংখ্যান: BINOM.DIST / POISSON.DIST / EXPON.DIST / CONFIDENCE.NORM
+ok 37 - পরিসংখ্যান: BINOM.DIST / POISSON.DIST / EXPON.DIST / CONFIDENCE.NORM
+  ---
+  duration_ms: 1.5225
+  type: 'test'
+  ...
+# Subtest: আর্থিক: PDURATION / FVSCHEDULE / ISPMT / DOLLARDE / DOLLARFR
+ok 38 - আর্থিক: PDURATION / FVSCHEDULE / ISPMT / DOLLARDE / DOLLARFR
+  ---
+  duration_ms: 0.7379
+  type: 'test'
+  ...
+# Subtest: ইঞ্জিনিয়ারিং: ERF / ERFC
+ok 39 - ইঞ্জিনিয়ারিং: ERF / ERFC
+  ---
+  duration_ms: 1.8414
+  type: 'test'
+  ...
+# Subtest: ইঞ্জিনিয়ারিং: বেস রূপান্তর
+ok 40 - ইঞ্জিনিয়ারিং: বেস রূপান্তর
+  ---
+  duration_ms: 0.8748
+  type: 'test'
+  ...
+# Subtest: তথ্য: ISREF / ERROR.TYPE
+ok 41 - তথ্য: ISREF / ERROR.TYPE
+  ---
+  duration_ms: 0.4689
+  type: 'test'
+  ...
+# Subtest: তথ্য: SHEETS / FORMULATEXT (আসল শিটে, কনটেক্সট সহ)
+ok 42 - তথ্য: SHEETS / FORMULATEXT (আসল শিটে, কনটেক্সট সহ)
+  ---
+  duration_ms: 1.1805
+  type: 'test'
+  ...
+# Subtest: টেক্সট: ARRAYTOTEXT / VALUETOTEXT
+ok 43 - টেক্সট: ARRAYTOTEXT / VALUETOTEXT
+  ---
+  duration_ms: 0.8597
+  type: 'test'
+  ...
+# Subtest: নিরাপত্তা: ভুল আর্গুমেন্ট সংখ্যা ও অদ্ভুত ইনপুটে ক্র্যাশ নয়
+ok 44 - নিরাপত্তা: ভুল আর্গুমেন্ট সংখ্যা ও অদ্ভুত ইনপুটে ক্র্যাশ নয়
+  ---
+  duration_ms: 45.7315
+  type: 'test'
+  ...
+# Subtest: পুরনো ফাংশন অপরিবর্তিত
+ok 45 - পুরনো ফাংশন অপরিবর্তিত
+  ---
+  duration_ms: 1.4674
+  type: 'test'
+  ...
+# Subtest: কাঠামো: রেজিস্ট্রিতে ঠিক ২৭টি স্কেলার ফাংশন, ডুপ্লিকেট নেই
+ok 46 - কাঠামো: রেজিস্ট্রিতে ঠিক ২৭টি স্কেলার ফাংশন, ডুপ্লিকেট নেই
+  ---
+  duration_ms: 9.2764
+  type: 'test'
+  ...
+# Subtest: কাঠামো: অ্যারে ফাংশন ঠিক ৫টি
+ok 47 - কাঠামো: অ্যারে ফাংশন ঠিক ৫টি
+  ---
+  duration_ms: 0.3251
+  type: 'test'
+  ...
+# Subtest: কাঠামো: প্রতিটি স্কেলার ইঞ্জিনে স্বীকৃত (\#NAME? নয়)
+ok 48 - কাঠামো: প্রতিটি স্কেলার ইঞ্জিনে স্বীকৃত (\#NAME? নয়)
+  ---
+  duration_ms: 30.893
+  type: 'test'
+  ...
+# Subtest: কাঠামো: রেফারেন্স তালিকা ২৭টি ফাংশনের সবগুলো ঢেকেছে
+ok 49 - কাঠামো: রেফারেন্স তালিকা ২৭টি ফাংশনের সবগুলো ঢেকেছে
+  ---
+  duration_ms: 0.9206
+  type: 'test'
+  ...
+# Subtest: কাঠামো: ভুল আর্গুমেন্ট সংখ্যা \#VALUE! দেয়, ক্র্যাশ নয়
+ok 50 - কাঠামো: ভুল আর্গুমেন্ট সংখ্যা \#VALUE! দেয়, ক্র্যাশ নয়
+  ---
+  duration_ms: 2.725
+  type: 'test'
+  ...
+# Subtest: কাঠামো: টেক্সট আর্গুমেন্টে ক্র্যাশ নয়
+ok 51 - কাঠামো: টেক্সট আর্গুমেন্টে ক্র্যাশ নয়
+  ---
+  duration_ms: 6.3734
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): T.DIST — 8টি কেস
+ok 52 - রেফারেন্স (SciPy): T.DIST — 8টি কেস
+  ---
+  duration_ms: 1.8151
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): T.DIST.2T — 3টি কেস
+ok 53 - রেফারেন্স (SciPy): T.DIST.2T — 3টি কেস
+  ---
+  duration_ms: 0.5703
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): T.DIST.RT — 4টি কেস
+ok 54 - রেফারেন্স (SciPy): T.DIST.RT — 4টি কেস
+  ---
+  duration_ms: 0.605
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): T.INV — 4টি কেস
+ok 55 - রেফারেন্স (SciPy): T.INV — 4টি কেস
+  ---
+  duration_ms: 4.9478
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): T.INV.2T — 4টি কেস
+ok 56 - রেফারেন্স (SciPy): T.INV.2T — 4টি কেস
+  ---
+  duration_ms: 2.2465
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): CHISQ.DIST — 8টি কেস
+ok 57 - রেফারেন্স (SciPy): CHISQ.DIST — 8টি কেস
+  ---
+  duration_ms: 5.9484
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): CHISQ.DIST.RT — 4টি কেস
+ok 58 - রেফারেন্স (SciPy): CHISQ.DIST.RT — 4টি কেস
+  ---
+  duration_ms: 0.456
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): CHISQ.INV — 3টি কেস
+ok 59 - রেফারেন্স (SciPy): CHISQ.INV — 3টি কেস
+  ---
+  duration_ms: 2.5392
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): CHISQ.INV.RT — 3টি কেস
+ok 60 - রেফারেন্স (SciPy): CHISQ.INV.RT — 3টি কেস
+  ---
+  duration_ms: 0.6978
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): F.DIST — 6টি কেস
+ok 61 - রেফারেন্স (SciPy): F.DIST — 6টি কেস
+  ---
+  duration_ms: 1.25
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): F.DIST.RT — 3টি কেস
+ok 62 - রেফারেন্স (SciPy): F.DIST.RT — 3টি কেস
+  ---
+  duration_ms: 0.4626
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): F.INV — 3টি কেস
+ok 63 - রেফারেন্স (SciPy): F.INV — 3টি কেস
+  ---
+  duration_ms: 1.9465
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): F.INV.RT — 3টি কেস
+ok 64 - রেফারেন্স (SciPy): F.INV.RT — 3টি কেস
+  ---
+  duration_ms: 1.7917
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): GAMMA — 8টি কেস
+ok 65 - রেফারেন্স (SciPy): GAMMA — 8টি কেস
+  ---
+  duration_ms: 0.4894
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): GAMMALN — 5টি কেস
+ok 66 - রেফারেন্স (SciPy): GAMMALN — 5টি কেস
+  ---
+  duration_ms: 0.2231
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): GAMMALN.PRECISE — 5টি কেস
+ok 67 - রেফারেন্স (SciPy): GAMMALN.PRECISE — 5টি কেস
+  ---
+  duration_ms: 1.8527
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): GAMMA.DIST — 8টি কেস
+ok 68 - রেফারেন্স (SciPy): GAMMA.DIST — 8টি কেস
+  ---
+  duration_ms: 1.5743
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): GAMMA.INV — 3টি কেস
+ok 69 - রেফারেন্স (SciPy): GAMMA.INV — 3টি কেস
+  ---
+  duration_ms: 3.5575
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): BETA.DIST — 8টি কেস
+ok 70 - রেফারেন্স (SciPy): BETA.DIST — 8টি কেস
+  ---
+  duration_ms: 1.1017
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): BETA.INV — 4টি কেস
+ok 71 - রেফারেন্স (SciPy): BETA.INV — 4টি কেস
+  ---
+  duration_ms: 1.77
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): WEIBULL.DIST — 6টি কেস
+ok 72 - রেফারেন্স (SciPy): WEIBULL.DIST — 6টি কেস
+  ---
+  duration_ms: 0.4905
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): LOGNORM.DIST — 6টি কেস
+ok 73 - রেফারেন্স (SciPy): LOGNORM.DIST — 6টি কেস
+  ---
+  duration_ms: 0.7624
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): LOGNORM.INV — 3টি কেস
+ok 74 - রেফারেন্স (SciPy): LOGNORM.INV — 3টি কেস
+  ---
+  duration_ms: 2.1111
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): NORM.DIST — 2টি কেস
+ok 75 - রেফারেন্স (SciPy): NORM.DIST — 2টি কেস
+  ---
+  duration_ms: 0.7202
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): NORM.S.DIST — 2টি কেস
+ok 76 - রেফারেন্স (SciPy): NORM.S.DIST — 2টি কেস
+  ---
+  duration_ms: 0.4896
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): NORM.INV — 1টি কেস
+ok 77 - রেফারেন্স (SciPy): NORM.INV — 1টি কেস
+  ---
+  duration_ms: 0.5883
+  type: 'test'
+  ...
+# Subtest: রেফারেন্স (SciPy): NORM.S.INV — 1টি কেস
+ok 78 - রেফারেন্স (SciPy): NORM.S.INV — 1টি কেস
+  ---
+  duration_ms: 0.2479
+  type: 'test'
+  ...
+# Subtest: Microsoft ডক-উদাহরণ
+ok 79 - Microsoft ডক-উদাহরণ
+  ---
+  duration_ms: 2.3399
+  type: 'test'
+  ...
+# Subtest: সম্পর্ক: T.DIST.2T = 2 × T.DIST.RT, T.DIST(-x) = 1 − T.DIST(x)
+ok 80 - সম্পর্ক: T.DIST.2T = 2 × T.DIST.RT, T.DIST(-x) = 1 − T.DIST(x)
+  ---
+  duration_ms: 0.987
+  type: 'test'
+  ...
+# Subtest: সম্পর্ক: F.DIST + F.DIST.RT = 1, CHISQ.DIST + CHISQ.DIST.RT = 1
+ok 81 - সম্পর্ক: F.DIST + F.DIST.RT = 1, CHISQ.DIST + CHISQ.DIST.RT = 1
+  ---
+  duration_ms: 1.2395
+  type: 'test'
+  ...
+# Subtest: সম্পর্ক: CHISQ.DIST(x,k) = GAMMA.DIST(x,k/2,2)
+ok 82 - সম্পর্ক: CHISQ.DIST(x,k) = GAMMA.DIST(x,k/2,2)
+  ---
+  duration_ms: 0.9216
+  type: 'test'
+  ...
+# Subtest: সম্পর্ক: WEIBULL (α=1) = সূচকীয় বিন্যাস, BETA(1,1) = সমবিন্যাস
+ok 83 - সম্পর্ক: WEIBULL (α=1) = সূচকীয় বিন্যাস, BETA(1,1) = সমবিন্যাস
+  ---
+  duration_ms: 0.9548
+  type: 'test'
+  ...
+# Subtest: সম্পর্ক: GAMMA(n) = (n−1)!, GAMMALN = LN(GAMMA), GAMMALN.PRECISE = GAMMALN
+ok 84 - সম্পর্ক: GAMMA(n) = (n−1)!, GAMMALN = LN(GAMMA), GAMMALN.PRECISE = GAMMALN
+  ---
+  duration_ms: 0.8939
+  type: 'test'
+  ...
+# Subtest: সম্পর্ক: GAMMA প্রতিফলন-সূত্র (ঋণাত্মক অ-পূর্ণসংখ্যা)
+ok 85 - সম্পর্ক: GAMMA প্রতিফলন-সূত্র (ঋণাত্মক অ-পূর্ণসংখ্যা)
+  ---
+  duration_ms: 0.5414
+  type: 'test'
+  ...
+# Subtest: রাউন্ড-ট্রিপ: INV(DIST(x)) = x
+ok 86 - রাউন্ড-ট্রিপ: INV(DIST(x)) = x
+  ---
+  duration_ms: 11.4281
+  type: 'test'
+  ...
+# Subtest: রাউন্ড-ট্রিপ: RT ও 2T উল্টো-ফাংশন
+ok 87 - রাউন্ড-ট্রিপ: RT ও 2T উল্টো-ফাংশন
+  ---
+  duration_ms: 1.2219
+  type: 'test'
+  ...
+# Subtest: BETA.DIST/BETA.INV: A, B ডিফল্ট 0 ও 1
+ok 88 - BETA.DIST/BETA.INV: A, B ডিফল্ট 0 ও 1
+  ---
+  duration_ms: 0.6404
+  type: 'test'
+  ...
+# Subtest: NORM.* (রেজিস্ট্রির সংস্করণ) = Batch 2 সংস্করণ
+ok 89 - NORM.* (রেজিস্ট্রির সংস্করণ) = Batch 2 সংস্করণ
+  ---
+  duration_ms: 0.5152
+  type: 'test'
+  ...
+# Subtest: ত্রুটি: T ফাংশন
+ok 90 - ত্রুটি: T ফাংশন
+  ---
+  duration_ms: 5.4351
+  type: 'test'
+  ...
+# Subtest: ত্রুটি: CHISQ ও F ফাংশন
+ok 91 - ত্রুটি: CHISQ ও F ফাংশন
+  ---
+  duration_ms: 5.356
+  type: 'test'
+  ...
+# Subtest: ত্রুটি: GAMMA পরিবার
+ok 92 - ত্রুটি: GAMMA পরিবার
+  ---
+  duration_ms: 5.6703
+  type: 'test'
+  ...
+# Subtest: ত্রুটি: BETA / WEIBULL / LOGNORM
+ok 93 - ত্রুটি: BETA / WEIBULL / LOGNORM
+  ---
+  duration_ms: 8.1332
+  type: 'test'
+  ...
+# Subtest: ত্রুটি: ত্রুটি-মান আর্গুমেন্ট থেকে প্রচারিত হয়
+ok 94 - ত্রুটি: ত্রুটি-মান আর্গুমেন্ট থেকে প্রচারিত হয়
+  ---
+  duration_ms: 1.5526
+  type: 'test'
+  ...
+# Subtest: ডিগ্রি-অব-ফ্রিডম দশমিক হলে ছাঁটা হয় (Excel-এর নিয়ম)
+ok 95 - ডিগ্রি-অব-ফ্রিডম দশমিক হলে ছাঁটা হয় (Excel-এর নিয়ম)
+  ---
+  duration_ms: 0.6204
+  type: 'test'
+  ...
+# Subtest: চরম মান: ক্র্যাশ নয়, সসীম বা ত্রুটি কোড
+ok 96 - চরম মান: ক্র্যাশ নয়, সসীম বা ত্রুটি কোড
+  ---
+  duration_ms: 3.6624
+  type: 'test'
+  ...
+# Subtest: কাঠামো: অ্যারে ফাংশন নাম ছাড়া অন্য ফাংশনে null
+ok 97 - কাঠামো: অ্যারে ফাংশন নাম ছাড়া অন্য ফাংশনে null
+  ---
+  duration_ms: 0.4849
+  type: 'test'
+  ...
+# Subtest: FREQUENCY (Microsoft: ডেটা {79,85,78,85,50,81,95,88,97}, বিন {70,79,89} → 1,2,4,2)
+ok 98 - FREQUENCY (Microsoft: ডেটা {79,85,78,85,50,81,95,88,97}, বিন {70,79,89} → 1,2,4,2)
+  ---
+  duration_ms: 1.3465
+  type: 'test'
+  ...
+# Subtest: FREQUENCY: ফলাফলে সারি = বিন + ১, মোট = ডেটার সংখ্যা
+ok 99 - FREQUENCY: ফলাফলে সারি = বিন + ১, মোট = ডেটার সংখ্যা
+  ---
+  duration_ms: 1.8092
+  type: 'test'
+  ...
+# Subtest: FREQUENCY: অবিন্যস্ত বিন (ফলাফল বিনের মূল ক্রম অনুসরণ করে)
+ok 100 - FREQUENCY: অবিন্যস্ত বিন (ফলাফল বিনের মূল ক্রম অনুসরণ করে)
+  ---
+  duration_ms: 0.6679
+  type: 'test'
+  ...
+# Subtest: FREQUENCY: বিনের সমান মান নিচের বিনে যায় (≤)
+ok 101 - FREQUENCY: বিনের সমান মান নিচের বিনে যায় (≤)
+  ---
+  duration_ms: 0.4473
+  type: 'test'
+  ...
+# Subtest: FREQUENCY: টেক্সট ও ফাঁকা উপেক্ষা, অনুভূমিক ইনপুট
+ok 102 - FREQUENCY: টেক্সট ও ফাঁকা উপেক্ষা, অনুভূমিক ইনপুট
+  ---
+  duration_ms: 0.2725
+  type: 'test'
+  ...
+# Subtest: FREQUENCY: কোনো সংখ্যা না থাকলে সব ০, ত্রুটি প্রচার, ভুল ইনপুট
+ok 103 - FREQUENCY: কোনো সংখ্যা না থাকলে সব ০, ত্রুটি প্রচার, ভুল ইনপুট
+  ---
+  duration_ms: 0.3672
+  type: 'test'
+  ...
+# Subtest: LINEST: একক চলক, stats=FALSE → [ঢাল, ছেদ]
+ok 104 - LINEST: একক চলক, stats=FALSE → [ঢাল, ছেদ]
+  ---
+  duration_ms: 3.1084
+  type: 'test'
+  ...
+# Subtest: LINEST: Microsoft উদাহরণ (সঠিক রৈখিক ডেটা) y=2x+1
+ok 105 - LINEST: Microsoft উদাহরণ (সঠিক রৈখিক ডেটা) y=2x+1
+  ---
+  duration_ms: 2.69
+  type: 'test'
+  ...
+# Subtest: LINEST: x বাদ দিলে x = 1,2,3… ধরা হয়
+ok 106 - LINEST: x বাদ দিলে x = 1,2,3… ধরা হয়
+  ---
+  duration_ms: 2.085
+  type: 'test'
+  ...
+# Subtest: LINEST: stats=TRUE → ৫×২ ম্যাট্রিক্স (SciPy/NumPy-এর সঙ্গে মিলিত)
+ok 107 - LINEST: stats=TRUE → ৫×২ ম্যাট্রিক্স (SciPy/NumPy-এর সঙ্গে মিলিত)
+  ---
+  duration_ms: 3.0694
+  type: 'test'
+  ...
+# Subtest: LINEST: const=FALSE (মূলবিন্দু দিয়ে), stats সহ — অ-কেন্দ্রিক R²
+ok 108 - LINEST: const=FALSE (মূলবিন্দু দিয়ে), stats সহ — অ-কেন্দ্রিক R²
+  ---
+  duration_ms: 0.4563
+  type: 'test'
+  ...
+# Subtest: LINEST: বহু-চলক — সহগ উল্টো ক্রমে [m₂, m₁, b] (Excel-এর নিয়ম)
+ok 109 - LINEST: বহু-চলক — সহগ উল্টো ক্রমে [m₂, m₁, b] (Excel-এর নিয়ম)
+  ---
+  duration_ms: 6.6348
+  type: 'test'
+  ...
+# Subtest: LINEST: অনুভূমিক (সারি) y ও x
+ok 110 - LINEST: অনুভূমিক (সারি) y ও x
+  ---
+  duration_ms: 0.5703
+  type: 'test'
+  ...
+# Subtest: LINEST: ভুল ইনপুট
+ok 111 - LINEST: ভুল ইনপুট
+  ---
+  duration_ms: 0.3466
+  type: 'test'
+  ...
+# Subtest: LOGEST: [m, b] (y = b·m^x), stats সহ — se লগ-স্কেলে (Excel-এর নিয়ম)
+ok 112 - LOGEST: [m, b] (y = b·m^x), stats সহ — se লগ-স্কেলে (Excel-এর নিয়ম)
+  ---
+  duration_ms: 1.4534
+  type: 'test'
+  ...
+# Subtest: LOGEST: সঠিক সূচকীয় ডেটা y = 3·2^x → [2, 3]
+ok 113 - LOGEST: সঠিক সূচকীয় ডেটা y = 3·2^x → [2, 3]
+  ---
+  duration_ms: 0.4193
+  type: 'test'
+  ...
+# Subtest: LOGEST: y ≤ 0 হলে \#NUM!
+ok 114 - LOGEST: y ≤ 0 হলে \#NUM!
+  ---
+  duration_ms: 0.3824
+  type: 'test'
+  ...
+# Subtest: TREND: নতুন x-এর পূর্বাভাস (x=7,8,10 → 14.12, 16.14, 20.18)
+ok 115 - TREND: নতুন x-এর পূর্বাভাস (x=7,8,10 → 14.12, 16.14, 20.18)
+  ---
+  duration_ms: 0.672
+  type: 'test'
+  ...
+# Subtest: TREND: new_x বাদ দিলে ফিটেড মান
+ok 116 - TREND: new_x বাদ দিলে ফিটেড মান
+  ---
+  duration_ms: 0.282
+  type: 'test'
+  ...
+# Subtest: TREND: const=FALSE
+ok 117 - TREND: const=FALSE
+  ---
+  duration_ms: 0.2255
+  type: 'test'
+  ...
+# Subtest: TREND: বহু-চলক (x₁,x₂) = (8,7), (9,8)
+ok 118 - TREND: বহু-চলক (x₁,x₂) = (8,7), (9,8)
+  ---
+  duration_ms: 2.9841
+  type: 'test'
+  ...
+# Subtest: TREND: সারি-ভিত্তিক y হলে ফলাফলও সারি
+ok 119 - TREND: সারি-ভিত্তিক y হলে ফলাফলও সারি
+  ---
+  duration_ms: 0.6114
+  type: 'test'
+  ...
+# Subtest: TREND: new_x-এর কলাম সংখ্যা চলকের সমান না হলে \#REF!
+ok 120 - TREND: new_x-এর কলাম সংখ্যা চলকের সমান না হলে \#REF!
+  ---
+  duration_ms: 0.3203
+  type: 'test'
+  ...
+# Subtest: GROWTH: নতুন x-এর পূর্বাভাস (x=7,8)
+ok 121 - GROWTH: নতুন x-এর পূর্বাভাস (x=7,8)
+  ---
+  duration_ms: 0.2605
+  type: 'test'
+  ...
+# Subtest: GROWTH: new_x বাদ দিলে ফিটেড মান
+ok 122 - GROWTH: new_x বাদ দিলে ফিটেড মান
+  ---
+  duration_ms: 0.2045
+  type: 'test'
+  ...
+# Subtest: GROWTH: সঠিক সূচকীয় ডেটা, y ≤ 0 হলে \#NUM!
+ok 123 - GROWTH: সঠিক সূচকীয় ডেটা, y ≤ 0 হলে \#NUM!
+  ---
+  duration_ms: 0.4986
+  type: 'test'
+  ...
+# Subtest: সামঞ্জস্য: TREND = LINEST-এর ঢাল/ছেদ দিয়ে হিসাব, GROWTH = LOGEST দিয়ে
+ok 124 - সামঞ্জস্য: TREND = LINEST-এর ঢাল/ছেদ দিয়ে হিসাব, GROWTH = LOGEST দিয়ে
+  ---
+  duration_ms: 0.8082
+  type: 'test'
+  ...
+# Subtest: অ্যারে: ফলাফলের কাঠামো আয়তাকার ও ইনপুট অপরিবর্তিত
+ok 125 - অ্যারে: ফলাফলের কাঠামো আয়তাকার ও ইনপুট অপরিবর্তিত
+  ---
+  duration_ms: 0.4202
+  type: 'test'
+  ...
+# Subtest: exports version
+ok 126 - exports version
+  ---
+  duration_ms: 1.9477
+  type: 'test'
+  ...
+# Subtest: math functions
+ok 127 - math functions
+  ---
+  duration_ms: 10.8676
+  type: 'test'
+  ...
+# Subtest: statistical functions
+ok 128 - statistical functions
+  ---
+  duration_ms: 1.6635
+  type: 'test'
+  ...
+# Subtest: conditional aggregates
+ok 129 - conditional aggregates
+  ---
+  duration_ms: 1.5593
+  type: 'test'
+  ...
+# Subtest: text functions
+ok 130 - text functions
+  ---
+  duration_ms: 80.3087
+  type: 'test'
+  ...
+# Subtest: lookup functions
+ok 131 - lookup functions
+  ---
+  duration_ms: 1.6512
+  type: 'test'
+  ...
+# Subtest: logical functions
+ok 132 - logical functions
+  ---
+  duration_ms: 0.7979
+  type: 'test'
+  ...
+# Subtest: row and column
+ok 133 - row and column
+  ---
+  duration_ms: 1.8761
+  type: 'test'
+  ...
+# Subtest: financial functions
+ok 134 - financial functions
+  ---
+  duration_ms: 1.2088
+  type: 'test'
+  ...
+# Subtest: dynamic array behavior (first value returned)
+ok 135 - dynamic array behavior (first value returned)
+  ---
+  duration_ms: 1.9709
+  type: 'test'
+  ...
+# Subtest: known limitations
+ok 136 - known limitations
+  ---
+  duration_ms: 1.1305
+  type: 'test'
+  ...
+# Subtest: non-deterministic functions return valid types
+ok 137 - non-deterministic functions return valid types
+  ---
+  duration_ms: 14.2857
+  type: 'test'
+  ...
+# Subtest: oracle: প্রতিটি কেস LibreOffice/Excel-এর সঙ্গে মেলে
+ok 138 - oracle: প্রতিটি কেস LibreOffice/Excel-এর সঙ্গে মেলে
+  ---
+  duration_ms: 215.6941
+  type: 'test'
+  ...
+# Subtest: Microsoft ডক-উদাহরণ ও হাতে-যাচাই করা কেস
+ok 139 - Microsoft ডক-উদাহরণ ও হাতে-যাচাই করা কেস
+  ---
+  duration_ms: 4.6157
+  type: 'test'
+  ...
+# Subtest: সামঞ্জস্য: STDEV.S/STDEV.P/VAR.S/VAR.P বিদ্যমান STDEV/STDEVP/VAR/VARP-এর সমান
+ok 140 - সামঞ্জস্য: STDEV.S/STDEV.P/VAR.S/VAR.P বিদ্যমান STDEV/STDEVP/VAR/VARP-এর সমান
+  ---
+  duration_ms: 4.3673
+  type: 'test'
+  ...
+# Subtest: সামঞ্জস্য: RANK.AVG ও বিদ্যমান RANK; ISNONTEXT বনাম ISTEXT
+ok 141 - সামঞ্জস্য: RANK.AVG ও বিদ্যমান RANK; ISNONTEXT বনাম ISTEXT
+  ---
+  duration_ms: 4.0205
+  type: 'test'
+  ...
+# Subtest: কাঠামো: ঠিক ৫০টি, ডুপ্লিকেট নেই, বিদ্যমান ফাংশনের সঙ্গে সংঘাত নেই
+ok 142 - কাঠামো: ঠিক ৫০টি, ডুপ্লিকেট নেই, বিদ্যমান ফাংশনের সঙ্গে সংঘাত নেই
+  ---
+  duration_ms: 22.5544
+  type: 'test'
+  ...
+# Subtest: কাঠামো: ৫০টির প্রতিটি ইঞ্জিনে স্বীকৃত (\#NAME? নয়)
+ok 143 - কাঠামো: ৫০টির প্রতিটি ইঞ্জিনে স্বীকৃত (\#NAME? নয়)
+  ---
+  duration_ms: 4.4935
+  type: 'test'
+  ...
+# Subtest: নিরাপত্তা: ভুল আর্গুমেন্ট সংখ্যা ও অদ্ভুত ইনপুটে ক্র্যাশ নয়
+ok 144 - নিরাপত্তা: ভুল আর্গুমেন্ট সংখ্যা ও অদ্ভুত ইনপুটে ক্র্যাশ নয়
+  ---
+  duration_ms: 46.4391
+  type: 'test'
+  ...
+# Subtest: কাঠামো: ঠিক ৫৮টি (৪৫ স্কেলার + ১৩ স্পিল), ডুপ্লিকেট নেই
+ok 145 - কাঠামো: ঠিক ৫৮টি (৪৫ স্কেলার + ১৩ স্পিল), ডুপ্লিকেট নেই
+  ---
+  duration_ms: 7.965
+  type: 'test'
+  ...
+# Subtest: কাঠামো: Batch 1 ও Batch 3-এর সঙ্গে নামের সংঘাত নেই
+ok 146 - কাঠামো: Batch 1 ও Batch 3-এর সঙ্গে নামের সংঘাত নেই
+  ---
+  duration_ms: 1.4121
+  type: 'test'
+  ...
+# Subtest: কাঠামো: ৪৫টি স্কেলারের প্রতিটি ইঞ্জিনে স্বীকৃত (\#NAME? নয়)
+ok 147 - কাঠামো: ৪৫টি স্কেলারের প্রতিটি ইঞ্জিনে স্বীকৃত (\#NAME? নয়)
+  ---
+  duration_ms: 39.9478
+  type: 'test'
+  ...
+# Subtest: কাঠামো: ১৩টি স্পিল ফাংশন সরাসরি কল করলে null নয়
+ok 148 - কাঠামো: ১৩টি স্পিল ফাংশন সরাসরি কল করলে null নয়
+  ---
+  duration_ms: 2.5991
+  type: 'test'
+  ...
+# Subtest: LET: মৌলিক ব্যবহার
+ok 149 - LET: মৌলিক ব্যবহার
+  ---
+  duration_ms: 3.2385
+  type: 'test'
+  ...
+# Subtest: LET: পরের নাম আগের নামের উপর নির্ভর করতে পারে
+ok 150 - LET: পরের নাম আগের নামের উপর নির্ভর করতে পারে
+  ---
+  duration_ms: 0.7732
+  type: 'test'
+  ...
+# Subtest: LET: রেফারেন্স ও টেক্সট
+ok 151 - LET: রেফারেন্স ও টেক্সট
+  ---
+  duration_ms: 0.6284
+  type: 'test'
+  ...
+# Subtest: LET: ভুল আর্গুমেন্ট সংখ্যা ও ভুল নাম
+ok 152 - LET: ভুল আর্গুমেন্ট সংখ্যা ও ভুল নাম
+  ---
+  duration_ms: 2.5299
+  type: 'test'
+  ...
+# Subtest: ISFORMULA (আসল শিট প্রসঙ্গে, ক্রস-শিট সহ)
+ok 153 - ISFORMULA (আসল শিট প্রসঙ্গে, ক্রস-শিট সহ)
+  ---
+  duration_ms: 1.3145
+  type: 'test'
+  ...
+# Subtest: NORM.DIST (Microsoft: 42, 40, 1.5)
+ok 154 - NORM.DIST (Microsoft: 42, 40, 1.5)
+  ---
+  duration_ms: 1.5833
+  type: 'test'
+  ...
+# Subtest: NORM.S.DIST
+ok 155 - NORM.S.DIST
+  ---
+  duration_ms: 0.6387
+  type: 'test'
+  ...
+# Subtest: NORM.INV (Microsoft: 0.908789, 40, 1.5 → 42)
+ok 156 - NORM.INV (Microsoft: 0.908789, 40, 1.5 → 42)
+  ---
+  duration_ms: 1.2202
+  type: 'test'
+  ...
+# Subtest: NORM.S.INV
+ok 157 - NORM.S.INV
+  ---
+  duration_ms: 0.528
+  type: 'test'
+  ...
+# Subtest: NORM.DIST ও NORM.INV পরস্পর বিপরীত (round-trip)
+ok 158 - NORM.DIST ও NORM.INV পরস্পর বিপরীত (round-trip)
+  ---
+  duration_ms: 2.576
+  type: 'test'
+  ...
+# Subtest: STANDARDIZE (Microsoft: 42, 40, 1.5 → 1.3333333)
+ok 159 - STANDARDIZE (Microsoft: 42, 40, 1.5 → 1.3333333)
+  ---
+  duration_ms: 0.3543
+  type: 'test'
+  ...
+# Subtest: SKEW (Microsoft: 0.359543)
+ok 160 - SKEW (Microsoft: 0.359543)
+  ---
+  duration_ms: 3.995
+  type: 'test'
+  ...
+# Subtest: KURT (Microsoft: -0.151799637)
+ok 161 - KURT (Microsoft: -0.151799637)
+  ---
+  duration_ms: 0.7606
+  type: 'test'
+  ...
+# Subtest: SKEW: সুষম ডেটায় ঠিক 0
+ok 162 - SKEW: সুষম ডেটায় ঠিক 0
+  ---
+  duration_ms: 0.3219
+  type: 'test'
+  ...
+# Subtest: COVARIANCE.P / COVARIANCE.S (Microsoft: 5.2 / 6.5)
+ok 163 - COVARIANCE.P / COVARIANCE.S (Microsoft: 5.2 / 6.5)
+  ---
+  duration_ms: 1.3708
+  type: 'test'
+  ...
+# Subtest: PERCENTILE.EXC (Microsoft: {1,2,3,4}, 0.25 → 1.25)
+ok 164 - PERCENTILE.EXC (Microsoft: {1,2,3,4}, 0.25 → 1.25)
+  ---
+  duration_ms: 15.5814
+  type: 'test'
+  ...
+# Subtest: QUARTILE.EXC (Microsoft: Q1=15, Q3=43)
+ok 165 - QUARTILE.EXC (Microsoft: Q1=15, Q3=43)
+  ---
+  duration_ms: 0.9876
+  type: 'test'
+  ...
+# Subtest: PERCENTRANK.EXC (ডেটা {1,2,3,6,6,6,7,8,9}; র‍্যাঙ্ক/(n+1), ৩ অঙ্কে ছাঁটা)
+ok 166 - PERCENTRANK.EXC (ডেটা {1,2,3,6,6,6,7,8,9}; র‍্যাঙ্ক/(n+1), ৩ অঙ্কে ছাঁটা)
+  ---
+  duration_ms: 0.9101
+  type: 'test'
+  ...
+# Subtest: PERCENTRANK / .INC (Microsoft ডেটা {13,12,11,8,4,3,2,1,1,1}: 2→0.333, 4→0.555, 8→0.666, 5→0.583)
+ok 167 - PERCENTRANK / .INC (Microsoft ডেটা {13,12,11,8,4,3,2,1,1,1}: 2→0.333, 4→0.555, 8→0.666, 5→0.583)
+  ---
+  duration_ms: 0.8583
+  type: 'test'
+  ...
+# Subtest: PERCENTRANK: দ্বিতীয় ডেটা {1,2,3,6,6,6,7,8,9} (র‍্যাঙ্ক/(n-1))
+ok 168 - PERCENTRANK: দ্বিতীয় ডেটা {1,2,3,6,6,6,7,8,9} (র‍্যাঙ্ক/(n-1))
+  ---
+  duration_ms: 0.7245
+  type: 'test'
+  ...
+# Subtest: PERCENTRANK ও PERCENTRANK.INC একই ফল দেয়
+ok 169 - PERCENTRANK ও PERCENTRANK.INC একই ফল দেয়
+  ---
+  duration_ms: 2.0601
+  type: 'test'
+  ...
+# Subtest: MAXA / MINA / AVERAGEA: টেক্সট 0, TRUE 1
+ok 170 - MAXA / MINA / AVERAGEA: টেক্সট 0, TRUE 1
+  ---
+  duration_ms: 0.827
+  type: 'test'
+  ...
+# Subtest: MAXA / MINA: আর্গুমেন্ট হিসেবে সরাসরি বুলিয়ান
+ok 171 - MAXA / MINA: আর্গুমেন্ট হিসেবে সরাসরি বুলিয়ান
+  ---
+  duration_ms: 0.4989
+  type: 'test'
+  ...
+# Subtest: MAXA / MINA / AVERAGEA: খালি রেঞ্জ
+ok 172 - MAXA / MINA / AVERAGEA: খালি রেঞ্জ
+  ---
+  duration_ms: 0.3131
+  type: 'test'
+  ...
+# Subtest: STDEVA / VARA
+ok 173 - STDEVA / VARA
+  ---
+  duration_ms: 0.3882
+  type: 'test'
+  ...
+# Subtest: SINH / COSH / TANH
+ok 174 - SINH / COSH / TANH
+  ---
+  duration_ms: 0.5061
+  type: 'test'
+  ...
+# Subtest: ASINH / ACOSH / ATANH
+ok 175 - ASINH / ACOSH / ATANH
+  ---
+  duration_ms: 0.4756
+  type: 'test'
+  ...
+# Subtest: হাইপারবলিক ফাংশন পরস্পর বিপরীত
+ok 176 - হাইপারবলিক ফাংশন পরস্পর বিপরীত
+  ---
+  duration_ms: 0.9931
+  type: 'test'
+  ...
+# Subtest: SEC / CSC / COT
+ok 177 - SEC / CSC / COT
+  ---
+  duration_ms: 5.5944
+  type: 'test'
+  ...
+# Subtest: SQRTPI (Microsoft: SQRTPI(2) = 2.506628)
+ok 178 - SQRTPI (Microsoft: SQRTPI(2) = 2.506628)
+  ---
+  duration_ms: 0.3186
+  type: 'test'
+  ...
+# Subtest: FACTDOUBLE (Microsoft: 6!! = 48, 7!! = 105)
+ok 179 - FACTDOUBLE (Microsoft: 6!! = 48, 7!! = 105)
+  ---
+  duration_ms: 0.3773
+  type: 'test'
+  ...
+# Subtest: BITAND / BITOR / BITXOR
+ok 180 - BITAND / BITOR / BITXOR
+  ---
+  duration_ms: 0.5198
+  type: 'test'
+  ...
+# Subtest: BITLSHIFT / BITRSHIFT (Microsoft: 4<<2 = 16, 13>>2 = 3)
+ok 181 - BITLSHIFT / BITRSHIFT (Microsoft: 4<<2 = 16, 13>>2 = 3)
+  ---
+  duration_ms: 0.4837
+  type: 'test'
+  ...
+# Subtest: DELTA / GESTEP
+ok 182 - DELTA / GESTEP
+  ---
+  duration_ms: 0.4291
+  type: 'test'
+  ...
+# Subtest: BIN2DEC / OCT2DEC / HEX2DEC
+ok 183 - BIN2DEC / OCT2DEC / HEX2DEC
+  ---
+  duration_ms: 1.1642
+  type: 'test'
+  ...
+# Subtest: DEC2BIN (Microsoft: 9,4 → 0001001? না, 1001; -100 → 1110011100)
+ok 184 - DEC2BIN (Microsoft: 9,4 → 0001001? না, 1001; -100 → 1110011100)
+  ---
+  duration_ms: 0.6516
+  type: 'test'
+  ...
+# Subtest: DEC2OCT / DEC2HEX
+ok 185 - DEC2OCT / DEC2HEX
+  ---
+  duration_ms: 0.6415
+  type: 'test'
+  ...
+# Subtest: ভিত্তি রূপান্তর: DEC2x ও x2DEC পরস্পর বিপরীত
+ok 186 - ভিত্তি রূপান্তর: DEC2x ও x2DEC পরস্পর বিপরীত
+  ---
+  duration_ms: 1.7227
+  type: 'test'
+  ...
+# Subtest: RRI (Microsoft: RRI(96,10000,11000) = 0.0009933)
+ok 187 - RRI (Microsoft: RRI(96,10000,11000) = 0.0009933)
+  ---
+  duration_ms: 0.464
+  type: 'test'
+  ...
+# Subtest: VSTACK: উল্লম্ব সংযোজন
+ok 188 - VSTACK: উল্লম্ব সংযোজন
+  ---
+  duration_ms: 1.6106
+  type: 'test'
+  ...
+# Subtest: VSTACK: কম প্রস্থের অ্যারে \#N/A দিয়ে পূর্ণ
+ok 189 - VSTACK: কম প্রস্থের অ্যারে \#N/A দিয়ে পূর্ণ
+  ---
+  duration_ms: 0.4286
+  type: 'test'
+  ...
+# Subtest: HSTACK: অনুভূমিক সংযোজন
+ok 190 - HSTACK: অনুভূমিক সংযোজন
+  ---
+  duration_ms: 0.3091
+  type: 'test'
+  ...
+# Subtest: HSTACK: কম উচ্চতার অ্যারে \#N/A দিয়ে পূর্ণ
+ok 191 - HSTACK: কম উচ্চতার অ্যারে \#N/A দিয়ে পূর্ণ
+  ---
+  duration_ms: 0.2706
+  type: 'test'
+  ...
+# Subtest: HSTACK / VSTACK: আর্গুমেন্ট ছাড়া ও ভুল ইনপুট
+ok 192 - HSTACK / VSTACK: আর্গুমেন্ট ছাড়া ও ভুল ইনপুট
+  ---
+  duration_ms: 0.1976
+  type: 'test'
+  ...
+# Subtest: SORTBY: আরোহী, অবরোহী ও একাধিক কী
+ok 193 - SORTBY: আরোহী, অবরোহী ও একাধিক কী
+  ---
+  duration_ms: 0.6521
+  type: 'test'
+  ...
+# Subtest: SORTBY: স্থিতিশীল (সমান কী-তে মূল ক্রম বজায়)
+ok 194 - SORTBY: স্থিতিশীল (সমান কী-তে মূল ক্রম বজায়)
+  ---
+  duration_ms: 1.9953
+  type: 'test'
+  ...
+# Subtest: SORTBY: অনুভূমিক ডেটা ও ভুল মাপ/ক্রম
+ok 195 - SORTBY: অনুভূমিক ডেটা ও ভুল মাপ/ক্রম
+  ---
+  duration_ms: 0.5463
+  type: 'test'
+  ...
+# Subtest: RANDARRAY: মাপ ও সীমা
+ok 196 - RANDARRAY: মাপ ও সীমা
+  ---
+  duration_ms: 1.4056
+  type: 'test'
+  ...
+# Subtest: RANDARRAY: পূর্ণসংখ্যা মোড
+ok 197 - RANDARRAY: পূর্ণসংখ্যা মোড
+  ---
+  duration_ms: 0.7881
+  type: 'test'
+  ...
+# Subtest: RANDARRAY: ডিফল্ট 1x1, 0 থেকে 1
+ok 198 - RANDARRAY: ডিফল্ট 1x1, 0 থেকে 1
+  ---
+  duration_ms: 0.2469
+  type: 'test'
+  ...
+# Subtest: RANDARRAY: ত্রুটি অবস্থা
+ok 199 - RANDARRAY: ত্রুটি অবস্থা
+  ---
+  duration_ms: 0.2648
+  type: 'test'
+  ...
+# Subtest: RANDARRAY: একই সেলে পুনরায় হিসাবে স্থিতিশীল, bump করলে নতুন মান
+ok 200 - RANDARRAY: একই সেলে পুনরায় হিসাবে স্থিতিশীল, bump করলে নতুন মান
+  ---
+  duration_ms: 0.5009
+  type: 'test'
+  ...
+# Subtest: TAKE
+ok 201 - TAKE
+  ---
+  duration_ms: 0.7192
+  type: 'test'
+  ...
+# Subtest: DROP
+ok 202 - DROP
+  ---
+  duration_ms: 0.3578
+  type: 'test'
+  ...
+# Subtest: TAKE / DROP: আর্গুমেন্ট না দিলে \#VALUE!
+ok 203 - TAKE / DROP: আর্গুমেন্ট না দিলে \#VALUE!
+  ---
+  duration_ms: 0.1837
+  type: 'test'
+  ...
+# Subtest: CHOOSECOLS / CHOOSEROWS
+ok 204 - CHOOSECOLS / CHOOSEROWS
+  ---
+  duration_ms: 0.4904
+  type: 'test'
+  ...
+# Subtest: CHOOSECOLS / CHOOSEROWS: সূচক 0 বা সীমার বাইরে \#VALUE!
+ok 205 - CHOOSECOLS / CHOOSEROWS: সূচক 0 বা সীমার বাইরে \#VALUE!
+  ---
+  duration_ms: 0.2605
+  type: 'test'
+  ...
+# Subtest: TOCOL / TOROW
+ok 206 - TOCOL / TOROW
+  ---
+  duration_ms: 0.4148
+  type: 'test'
+  ...
+# Subtest: TOCOL / TOROW: ফাঁকা ও ত্রুটি উপেক্ষা
+ok 207 - TOCOL / TOROW: ফাঁকা ও ত্রুটি উপেক্ষা
+  ---
+  duration_ms: 0.2777
+  type: 'test'
+  ...
+# Subtest: WRAPROWS / WRAPCOLS
+ok 208 - WRAPROWS / WRAPCOLS
+  ---
+  duration_ms: 0.4393
+  type: 'test'
+  ...
+# Subtest: WRAPROWS / WRAPCOLS: ভুল ইনপুট
+ok 209 - WRAPROWS / WRAPCOLS: ভুল ইনপুট
+  ---
+  duration_ms: 0.1901
+  type: 'test'
+  ...
+# Subtest: EXPAND
+ok 210 - EXPAND
+  ---
+  duration_ms: 5.0988
+  type: 'test'
+  ...
+# Subtest: EXPAND: ছোট করতে চাইলে \#VALUE!
+ok 211 - EXPAND: ছোট করতে চাইলে \#VALUE!
+  ---
+  duration_ms: 0.2186
+  type: 'test'
+  ...
+# Subtest: স্পিল: ফলাফল সব সময় আয়তাকার (সব সারির প্রস্থ সমান)
+ok 212 - স্পিল: ফলাফল সব সময় আয়তাকার (সব সারির প্রস্থ সমান)
+  ---
+  duration_ms: 0.3799
+  type: 'test'
+  ...
+# Subtest: স্পিল: মূল ইনপুট অ্যারে পরিবর্তিত হয় না
+ok 213 - স্পিল: মূল ইনপুট অ্যারে পরিবর্তিত হয় না
+  ---
+  duration_ms: 0.6208
+  type: 'test'
+  ...
+# Subtest: আন্তঃফাংশন: নেস্টেড স্পিল ফাংশন স্কেলার ইঞ্জিনে (জানা সীমাবদ্ধতা)
+not ok 214 - আন্তঃফাংশন: নেস্টেড স্পিল ফাংশন স্কেলার ইঞ্জিনে (জানা সীমাবদ্ধতা) # TODO Batch 2-এর স্পিল ফাংশন (VSTACK, SORTBY …) SUM(...)-এর ভেতরে \#NAME? দেয়। পুরোনো স্পিল ফাংশনও (SORT, SEQUENCE, UNIQUE) ভেতরে ব্যবহারে শুধু প্রথম মান দেয়, পুরো অ্যারে নয়।
+  ---
+  duration_ms: 6.3598
+  type: 'test'
+  location: 'C:\\ALIMXL\\tests\\formula-core.batch2.test.mjs:601:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    =SUM(VSTACK(D1:D2,D3:D4))
+    
+    '#NAME?' !== '10'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '10'
+  actual: '#NAME?'
+  operator: 'strictEqual'
+  stack: |-
+    eq (file:///C:/ALIMXL/tests/formula-core.batch2.test.mjs:70:36)
+    TestContext.<anonymous> (file:///C:/ALIMXL/tests/formula-core.batch2.test.mjs:602:3)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1201:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+    Test.postRun (node:internal/test_runner/test:1330:19)
+    Test.run (node:internal/test_runner/test:1258:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
+  ...
+# Subtest: exports version
+ok 215 - exports version
+  ---
+  duration_ms: 3.7974
+  type: 'test'
+  ...
+# Subtest: localization: Bengali digits normalized
+ok 216 - localization: Bengali digits normalized
+  ---
+  duration_ms: 6.6897
+  type: 'test'
+  ...
+# Subtest: localization: Arabic-Indic digits normalized
+ok 217 - localization: Arabic-Indic digits normalized
+  ---
+  duration_ms: 1.6096
+  type: 'test'
+  ...
+# Subtest: error literal passes through
+ok 218 - error literal passes through
+  ---
+  duration_ms: 0.7436
+  type: 'test'
+  ...
+# Subtest: text and number coercion
+ok 219 - text and number coercion
+  ---
+  duration_ms: 9.0555
+  type: 'test'
+  ...
+# Subtest: row and column
+ok 220 - row and column
+  ---
+  duration_ms: 0.842
+  type: 'test'
+  ...
+# Subtest: population variance and stdev
+ok 221 - population variance and stdev
+  ---
+  duration_ms: 0.9693
+  type: 'test'
+  ...
+# Subtest: CONVERT unit codes not supported (known limitation)
+ok 222 - CONVERT unit codes not supported (known limitation)
+  ---
+  duration_ms: 0.5705
+  type: 'test'
+  ...
+# Subtest: exports version
+ok 223 - exports version
+  ---
+  duration_ms: 2.7723
+  type: 'test'
+  ...
+# Subtest: sums local range
+ok 224 - sums local range
+  ---
+  duration_ms: 7.0239
+  type: 'test'
+  ...
+# Subtest: cross-sheet reference
+ok 225 - cross-sheet reference
+  ---
+  duration_ms: 2.2599
+  type: 'test'
+  ...
+# Subtest: dependent chain across sheets
+ok 226 - dependent chain across sheets
+  ---
+  duration_ms: 0.8488
+  type: 'test'
+  ...
+# Subtest: cross-sheet range sum
+ok 227 - cross-sheet range sum
+  ---
+  duration_ms: 0.5291
+  type: 'test'
+  ...
+# Subtest: self reference is circular
+ok 228 - self reference is circular
+  ---
+  duration_ms: 0.335
+  type: 'test'
+  ...
+# Subtest: error propagates through dependency
+ok 229 - error propagates through dependency
+  ---
+  duration_ms: 0.4416
+  type: 'test'
+  ...
+# Subtest: MATCH: exact, case-insensitive, wildcard, approximate
+ok 230 - MATCH: exact, case-insensitive, wildcard, approximate
+  ---
+  duration_ms: 18.6608
+  type: 'test'
+  ...
+# Subtest: MATCH: text '007' and '7' are different (like Excel)
+ok 231 - MATCH: text '007' and '7' are different (like Excel)
+  ---
+  duration_ms: 0.6574
+  type: 'test'
+  ...
+# Subtest: INDEX: basic, vectors, bounds
+ok 232 - INDEX: basic, vectors, bounds
+  ---
+  duration_ms: 1.0789
+  type: 'test'
+  ...
+# Subtest: HLOOKUP: exact and approximate
+ok 233 - HLOOKUP: exact and approximate
+  ---
+  duration_ms: 0.8272
+  type: 'test'
+  ...
+# Subtest: CHOOSE
+ok 234 - CHOOSE
+  ---
+  duration_ms: 0.549
+  type: 'test'
+  ...
+# Subtest: DATE / YEAR / MONTH / DAY
+ok 235 - DATE / YEAR / MONTH / DAY
+  ---
+  duration_ms: 3.0764
+  type: 'test'
+  ...
+# Subtest: WEEKDAY (সোমবার = ২০২৪-০১-১৫)
+ok 236 - WEEKDAY (সোমবার = ২০২৪-০১-১৫)
+  ---
+  duration_ms: 0.921
+  type: 'test'
+  ...
+# Subtest: EOMONTH / EDATE / DAYS
+ok 237 - EOMONTH / EDATE / DAYS
+  ---
+  duration_ms: 4.0098
+  type: 'test'
+  ...
+# Subtest: DATEDIF
+ok 238 - DATEDIF
+  ---
+  duration_ms: 1.7413
+  type: 'test'
+  ...
+# Subtest: COUNTBLANK
+ok 239 - COUNTBLANK
+  ---
+  duration_ms: 2.9547
+  type: 'test'
+  ...
+# Subtest: MAXIFS / MINIFS
+ok 240 - MAXIFS / MINIFS
+  ---
+  duration_ms: 2.424
+  type: 'test'
+  ...
+# Subtest: SUBTOTAL: all functions, nested SUBTOTAL ignored, hidden rows
+ok 241 - SUBTOTAL: all functions, nested SUBTOTAL ignored, hidden rows
+  ---
+  duration_ms: 3.957
+  type: 'test'
+  ...
+# Subtest: ISERROR / ISERR / ISNA / ISTEXT / IFNA
+ok 242 - ISERROR / ISERR / ISNA / ISTEXT / IFNA
+  ---
+  duration_ms: 0.9519
+  type: 'test'
+  ...
+# Subtest: LOG / LN / EXP / PI / SIGN / TRUNC
+ok 243 - LOG / LN / EXP / PI / SIGN / TRUNC
+  ---
+  duration_ms: 3.5472
+  type: 'test'
+  ...
+# Subtest: RANDBETWEEN stays in range and errors when reversed
+ok 244 - RANDBETWEEN stays in range and errors when reversed
+  ---
+  duration_ms: 11.491
+  type: 'test'
+  ...
+# Subtest: FV / PV / NPER / NPV
+ok 245 - FV / PV / NPER / NPV
+  ---
+  duration_ms: 1.098
+  type: 'test'
+  ...
+# Subtest: IRR / RATE
+ok 246 - IRR / RATE
+  ---
+  duration_ms: 15.0394
+  type: 'test'
+  ...
+# Subtest: REPLACE / REPT / EXACT
+ok 247 - REPLACE / REPT / EXACT
+  ---
+  duration_ms: 1.7295
+  type: 'test'
+  ...
+# Subtest: PERCENTILE / QUARTILE / MODE and dotted names
+ok 248 - PERCENTILE / QUARTILE / MODE and dotted names
+  ---
+  duration_ms: 6.5801
+  type: 'test'
+  ...
+# Subtest: unknown functions still give \#NAME? and old functions still work
+ok 249 - unknown functions still give \#NAME? and old functions still work
+  ---
+  duration_ms: 8.6336
+  type: 'test'
+  ...
+# Subtest: works with sheet-qualified ranges through getCellValueInSheet
+ok 250 - works with sheet-qualified ranges through getCellValueInSheet
+  ---
+  duration_ms: 0.9923
+  type: 'test'
+  ...
+# Subtest: OFFSET: single cell, inside SUM, with size
+ok 251 - OFFSET: single cell, inside SUM, with size
+  ---
+  duration_ms: 20.2675
+  type: 'test'
+  ...
+# Subtest: INDIRECT: cell, range, text-built, bad
+ok 252 - INDIRECT: cell, range, text-built, bad
+  ---
+  duration_ms: 1.8124
+  type: 'test'
+  ...
+# Subtest: OFFSET + INDIRECT nesting, VLOOKUP over dynamic range
+ok 253 - OFFSET + INDIRECT nesting, VLOOKUP over dynamic range
+  ---
+  duration_ms: 1.7269
+  type: 'test'
+  ...
+# Subtest: ROWS / COLUMNS
+ok 254 - ROWS / COLUMNS
+  ---
+  duration_ms: 3.8806
+  type: 'test'
+  ...
+# Subtest: TRANSPOSE (first value / INDEX)
+ok 255 - TRANSPOSE (first value / INDEX)
+  ---
+  duration_ms: 0.898
+  type: 'test'
+  ...
+# Subtest: TEXTSPLIT
+ok 256 - TEXTSPLIT
+  ---
+  duration_ms: 1.1184
+  type: 'test'
+  ...
+# Subtest: HOUR / MINUTE / SECOND / TIME
+ok 257 - HOUR / MINUTE / SECOND / TIME
+  ---
+  duration_ms: 4.1174
+  type: 'test'
+  ...
+# Subtest: NETWORKDAYS / WORKDAY
+ok 258 - NETWORKDAYS / WORKDAY
+  ---
+  duration_ms: 1.9949
+  type: 'test'
+  ...
+# Subtest: WEEKNUM
+ok 259 - WEEKNUM
+  ---
+  duration_ms: 1.7552
+  type: 'test'
+  ...
+# Subtest: FACT / GCD / LCM / MROUND
+ok 260 - FACT / GCD / LCM / MROUND
+  ---
+  duration_ms: 5.0076
+  type: 'test'
+  ...
+# Subtest: trigonometry
+ok 261 - trigonometry
+  ---
+  duration_ms: 0.8438
+  type: 'test'
+  ...
+# Subtest: CORREL / SLOPE / INTERCEPT / RSQ / FORECAST
+ok 262 - CORREL / SLOPE / INTERCEPT / RSQ / FORECAST
+  ---
+  duration_ms: 1.8739
+  type: 'test'
+  ...
+# Subtest: CLEAN / CHAR / CODE / UNICODE / UNICHAR
+ok 263 - CLEAN / CHAR / CODE / UNICODE / UNICHAR
+  ---
+  duration_ms: 0.8475
+  type: 'test'
+  ...
+# Subtest: IPMT / PPMT
+ok 264 - IPMT / PPMT
+  ---
+  duration_ms: 5.6678
+  type: 'test'
+  ...
+# Subtest: XNPV / XIRR
+ok 265 - XNPV / XIRR
+  ---
+  duration_ms: 1.7864
+  type: 'test'
+  ...
+# Subtest: errors propagate and old functions unchanged
+ok 266 - errors propagate and old functions unchanged
+  ---
+  duration_ms: 8.3019
+  type: 'test'
+  ...
+# Subtest: exports version
+ok 267 - exports version
+  ---
+  duration_ms: 4.2587
+  type: 'test'
+  ...
+# Subtest: math and rounding
+ok 268 - math and rounding
+  ---
+  duration_ms: 10.3235
+  type: 'test'
+  ...
+# Subtest: statistics
+ok 269 - statistics
+  ---
+  duration_ms: 1.0395
+  type: 'test'
+  ...
+# Subtest: conditional aggregates
+ok 270 - conditional aggregates
+  ---
+  duration_ms: 1.7531
+  type: 'test'
+  ...
+# Subtest: text functions
+ok 271 - text functions
+  ---
+  duration_ms: 39.4989
+  type: 'test'
+  ...
+# Subtest: lookup functions
+ok 272 - lookup functions
+  ---
+  duration_ms: 1.5315
+  type: 'test'
+  ...
+# Subtest: logical and error
+ok 273 - logical and error
+  ---
+  duration_ms: 1.0029
+  type: 'test'
+  ...
+# Subtest: financial
+ok 274 - financial
+  ---
+  duration_ms: 0.5385
+  type: 'test'
+  ...
+# Subtest: multi-sheet cross reference
+ok 275 - multi-sheet cross reference
+  ---
+  duration_ms: 1.043
+  type: 'test'
+  ...
+# Subtest: dependent cell without false circular
+ok 276 - dependent cell without false circular
+  ---
+  duration_ms: 1.061
+  type: 'test'
+  ...
+# Subtest: grant request: good input is cleaned up
+ok 277 - grant request: good input is cleaned up
+  ---
+  duration_ms: 2.1701
+  type: 'test'
+  ...
+# Subtest: grant request: bad input is rejected
+ok 278 - grant request: bad input is rejected
+  ---
+  duration_ms: 0.4598
+  type: 'test'
+  ...
+# Subtest: the longest active grant wins; expired and revoked ones are ignored
+ok 279 - the longest active grant wins; expired and revoked ones are ignored
+  ---
+  duration_ms: 1.1854
+  type: 'test'
+  ...
+# Subtest: a first purchase starts today for the requested days
+ok 280 - a first purchase starts today for the requested days
+  ---
+  duration_ms: 0.3646
+  type: 'test'
+  ...
+# Subtest: a renewal keeps the unused days of the current license
+ok 281 - a renewal keeps the unused days of the current license
+  ---
+  duration_ms: 0.35
+  type: 'test'
+  ...
+# Subtest: renewal never exceeds the maximum term
+ok 282 - renewal never exceeds the maximum term
+  ---
+  duration_ms: 0.3735
+  type: 'test'
+  ...
+# Subtest: sync decision: active, revoked, none
+ok 283 - sync decision: active, revoked, none
+  ---
+  duration_ms: 0.5212
+  type: 'test'
+  ...
+# Subtest: the server re-signs a stored grant into the identical, valid license
+ok 284 - the server re-signs a stored grant into the identical, valid license
+  ---
+  duration_ms: 28.1372
+  type: 'test'
+  ...
+# Subtest: valid license is accepted and reports days left
+ok 285 - valid license is accepted and reports days left
+  ---
+  duration_ms: 17.9767
+  type: 'test'
+  ...
+# Subtest: license works for the full term and ends automatically
+ok 286 - license works for the full term and ends automatically
+  ---
+  duration_ms: 5.778
+  type: 'test'
+  ...
+# Subtest: code signed by a different key is rejected
+ok 287 - code signed by a different key is rejected
+  ---
+  duration_ms: 2.5495
+  type: 'test'
+  ...
+# Subtest: editing the payload (longer expiry) breaks the signature
+ok 288 - editing the payload (longer expiry) breaks the signature
+  ---
+  duration_ms: 2.3691
+  type: 'test'
+  ...
+# Subtest: garbage, empty and oversized codes are invalid
+ok 289 - garbage, empty and oversized codes are invalid
+  ---
+  duration_ms: 0.6127
+  type: 'test'
+  ...
+# Subtest: whitespace and line breaks inside a pasted code are tolerated
+ok 290 - whitespace and line breaks inside a pasted code are tolerated
+  ---
+  duration_ms: 3.0225
+  type: 'test'
+  ...
+# Subtest: no public key configured
+ok 291 - no public key configured
+  ---
+  duration_ms: 2.6257
+  type: 'test'
+  ...
+# Subtest: issuing rejects bad input
+ok 292 - issuing rejects bad input
+  ---
+  duration_ms: 2.7051
+  type: 'test'
+  ...
+# Subtest: non-canonical spellings of the same signature are rejected
+ok 293 - non-canonical spellings of the same signature are rejected
+  ---
+  duration_ms: 11.5018
+  type: 'test'
+  ...
+# Subtest: old licenses without a trial flag still verify and are not trials
+ok 294 - old licenses without a trial flag still verify and are not trials
+  ---
+  duration_ms: 6.9417
+  type: 'test'
+  ...
+# Subtest: trial license is valid, flagged as a trial and ends automatically
+ok 295 - trial license is valid, flagged as a trial and ends automatically
+  ---
+  duration_ms: 3.4701
+  type: 'test'
+  ...
+# Subtest: a non-boolean trial value is rejected even when correctly signed
+ok 296 - a non-boolean trial value is rejected even when correctly signed
+  ---
+  duration_ms: 6.7904
+  type: 'test'
+  ...
+# Subtest: setting trial to true after signing breaks the signature
+ok 297 - setting trial to true after signing breaks the signature
+  ---
+  duration_ms: 5.8891
+  type: 'test'
+  ...
+# Subtest: re-signing a trial with the same start time and id restores the identical license terms
+ok 298 - re-signing a trial with the same start time and id restores the identical license terms
+  ---
+  duration_ms: 6.7071
+  type: 'test'
+  ...
+# Subtest: formula-core -> missing-features bridge
+ok 299 - formula-core -> missing-features bridge
+  ---
+  duration_ms: 35.4732
+  type: 'test'
+  ...
+# Subtest: dates are timezone independent and accept Excel serials / numeric text
+ok 300 - dates are timezone independent and accept Excel serials / numeric text
+  ---
+  duration_ms: 4.0611
+  type: 'test'
+  ...
+# Subtest: bond: Microsoft documented examples
+ok 301 - bond: Microsoft documented examples
+  ---
+  duration_ms: 2.1895
+  type: 'test'
+  ...
+# Subtest: YEARFRAC-style year length for discount securities (basis 1)
+ok 302 - YEARFRAC-style year length for discount securities (basis 1)
+  ---
+  duration_ms: 0.7026
+  type: 'test'
+  ...
+# Subtest: regex safety guards
+ok 303 - regex safety guards
+  ---
+  duration_ms: 1.227
+  type: 'test'
+  ...
+# Subtest: export: CSV quoting, tab delimiter, injection guard
+ok 304 - export: CSV quoting, tab delimiter, injection guard
+  ---
+  duration_ms: 0.9297
+  type: 'test'
+  ...
+# Subtest: flash fill refuses oversized text; tables validate names
+ok 305 - flash fill refuses oversized text; tables validate names
+  ---
+  duration_ms: 1.3014
+  type: 'test'
+  ...
+# Subtest: sheet-function bridge returns Excel error codes, never throws
+ok 306 - sheet-function bridge returns Excel error codes, never throws
+  ---
+  duration_ms: 2.3558
+  type: 'test'
+  ...
+# Subtest: spill bridge: MMULT / MINVERSE / MUNIT
+ok 307 - spill bridge: MMULT / MINVERSE / MUNIT
+  ---
+  duration_ms: 5.3491
+  type: 'test'
+  ...
+# Subtest: every registered feature id is callable (no import/syntax errors)
+ok 308 - every registered feature id is callable (no import/syntax errors)
+  ---
+  duration_ms: 1.8433
+  type: 'test'
+  ...
+# Subtest: money words (Bangla)
+ok 309 - money words (Bangla)
+  ---
+  duration_ms: 2.277
+  type: 'test'
+  ...
+# Subtest: D-functions follow Excel criteria semantics
+ok 310 - D-functions follow Excel criteria semantics
+  ---
+  duration_ms: 2.0638
+  type: 'test'
+  ...
+# Subtest: regex
+ok 311 - regex
+  ---
+  duration_ms: 0.9944
+  type: 'test'
+  ...
+# Subtest: matrix
+ok 312 - matrix
+  ---
+  duration_ms: 2.8891
+  type: 'test'
+  ...
+# Subtest: lambda family
+ok 313 - lambda family
+  ---
+  duration_ms: 1.051
+  type: 'test'
+  ...
+# Subtest: bond functions match Excel documentation examples
+ok 314 - bond functions match Excel documentation examples
+  ---
+  duration_ms: 7.3882
+  type: 'test'
+  ...
+# Subtest: Bangla calendar / text
+ok 315 - Bangla calendar / text
+  ---
+  duration_ms: 2.5912
+  type: 'test'
+  ...
+# Subtest: data tools
+ok 316 - data tools
+  ---
+  duration_ms: 136.0244
+  type: 'test'
+  ...
+# Subtest: charts
+ok 317 - charts
+  ---
+  duration_ms: 5.3451
+  type: 'test'
+  ...
+# Subtest: exports + ODS zip
+ok 318 - exports + ODS zip
+  ---
+  duration_ms: 7.612
+  type: 'test'
+  ...
+# Subtest: command palette + slicer
+ok 319 - command palette + slicer
+  ---
+  duration_ms: 1.5816
+  type: 'test'
+  ...
+# Subtest: HIJRIDATE default remains Bangla
+ok 320 - HIJRIDATE default remains Bangla
+  ---
+  duration_ms: 52.5085
+  type: 'test'
+  ...
+# Subtest: HIJRIDATE supports Arabic names and Western digits
+ok 321 - HIJRIDATE supports Arabic names and Western digits
+  ---
+  duration_ms: 0.8403
+  type: 'test'
+  ...
+# Subtest: HIJRIDATE supports Arabic-Indic digits
+ok 322 - HIJRIDATE supports Arabic-Indic digits
+  ---
+  duration_ms: 0.8893
+  type: 'test'
+  ...
+# Subtest: HIJRIDATE rejects an unknown language
+ok 323 - HIJRIDATE rejects an unknown language
+  ---
+  duration_ms: 0.255
+  type: 'test'
+  ...
+# Subtest: HIJRIDATE formula accepts date, adjust and language
+ok 324 - HIJRIDATE formula accepts date, adjust and language
+  ---
+  duration_ms: 1.0432
+  type: 'test'
+  ...
+# Subtest: HIJRIDATE formula remains Bangla when language is omitted
+ok 325 - HIJRIDATE formula remains Bangla when language is omitted
+  ---
+  duration_ms: 0.8076
+  type: 'test'
+  ...
+# Subtest: HIJRIDATE adjust shifts the Hijri date
+ok 326 - HIJRIDATE adjust shifts the Hijri date
+  ---
+  duration_ms: 3.2522
+  type: 'test'
+  ...
+# Subtest: HIJRIDATE produces all 12 Hijri months across a year
+ok 327 - HIJRIDATE produces all 12 Hijri months across a year
+  ---
+  duration_ms: 10.0612
+  type: 'test'
+  ...
+# Subtest: legacy fit-width still includes all ten columns
+ok 328 - legacy fit-width still includes all ten columns
+  ---
+  duration_ms: 31.6428
+  type: 'test'
+  ...
+# Subtest: 15 workers plus total fit on two pages with repeated heading
+ok 329 - 15 workers plus total fit on two pages with repeated heading
+  ---
+  duration_ms: 4.8325
+  type: 'test'
+  ...
+# Subtest: 10 workers plus total fit on three pages
+ok 330 - 10 workers plus total fit on three pages
+  ---
+  duration_ms: 6.6696
+  type: 'test'
+  ...
+# Subtest: final row not implicitly assumed to be a total
+ok 331 - final row not implicitly assumed to be a total
+  ---
+  duration_ms: 12.4279
+  type: 'test'
+  ...
+# Subtest: every page starts with original heading
+ok 332 - every page starts with original heading
+  ---
+  duration_ms: 2.9356
+  type: 'test'
+  ...
+# Subtest: body rows occur once and none are lost
+ok 333 - body rows occur once and none are lost
+  ---
+  duration_ms: 3.0848
+  type: 'test'
+  ...
+# Subtest: header-only print area does not duplicate header
+ok 334 - header-only print area does not duplicate header
+  ---
+  duration_ms: 0.8112
+  type: 'test'
+  ...
+# Subtest: repeat header consumes printable capacity
+ok 335 - repeat header consumes printable capacity
+  ---
+  duration_ms: 2.4419
+  type: 'test'
+  ...
+# Subtest: manual row break uses zero-based source boundary
+ok 336 - manual row break uses zero-based source boundary
+  ---
+  duration_ms: 5.1548
+  type: 'test'
+  ...
+# Subtest: moving row break changes page distribution
+ok 337 - moving row break changes page distribution
+  ---
+  duration_ms: 2.9288
+  type: 'test'
+  ...
+# Subtest: removing final manual row break merges vertical pages
+ok 338 - removing final manual row break merges vertical pages
+  ---
+  duration_ms: 2.9489
+  type: 'test'
+  ...
+# Subtest: manual column break divides at selected column
+ok 339 - manual column break divides at selected column
+  ---
+  duration_ms: 4.982
+  type: 'test'
+  ...
+# Subtest: removing final manual column break fits width
+ok 340 - removing final manual column break fits width
+  ---
+  duration_ms: 8.8756
+  type: 'test'
+  ...
+# Subtest: duplicate break indices normalize
+ok 341 - duplicate break indices normalize
+  ---
+  duration_ms: 0.2778
+  type: 'test'
+  ...
+# Subtest: out-of-range stale breaks are excluded
+ok 342 - out-of-range stale breaks are excluded
+  ---
+  duration_ms: 0.4892
+  type: 'test'
+  ...
+# Subtest: invalid break indices rejected
+ok 343 - invalid break indices rejected
+  ---
+  duration_ms: 1.6953
+  type: 'test'
+  ...
+# Subtest: negative rows per page rejected
+ok 344 - negative rows per page rejected
+  ---
+  duration_ms: 0.8484
+  type: 'test'
+  ...
+# Subtest: invalid print area rejected
+ok 345 - invalid print area rejected
+  ---
+  duration_ms: 0.4094
+  type: 'test'
+  ...
+# Subtest: prepared rows fit page capacity after forced grouping
+ok 346 - prepared rows fit page capacity after forced grouping
+  ---
+  duration_ms: 2.6432
+  type: 'test'
+  ...
+# Subtest: source workbook remains byte-equivalent after print fitting
+ok 347 - source workbook remains byte-equivalent after print fitting
+  ---
+  duration_ms: 23.2709
+  type: 'test'
+  ...
+# Subtest: auto row fit removes vertical overflow for wrapped sample
+ok 348 - auto row fit removes vertical overflow for wrapped sample
+  ---
+  duration_ms: 5.9439
+  type: 'test'
+  ...
+# Subtest: print-only wrapping does not change worksheet wrap
+ok 349 - print-only wrapping does not change worksheet wrap
+  ---
+  duration_ms: 15.8613
+  type: 'test'
+  ...
+# Subtest: formatted display values used in prepared pages
+ok 350 - formatted display values used in prepared pages
+  ---
+  duration_ms: 4.1732
+  type: 'test'
+  ...
+# Subtest: formula showing blank does not erase requested range
+ok 351 - formula showing blank does not erase requested range
+  ---
+  duration_ms: 15.8711
+  type: 'test'
+  ...
+# Subtest: small overview available for dragging
+ok 352 - small overview available for dragging
+  ---
+  duration_ms: 7.7611
+  type: 'test'
+  ...
+# Subtest: overview disabled beyond editor cap but normal printing works
+ok 353 - overview disabled beyond editor cap but normal printing works
+  ---
+  duration_ms: 20.0232
+  type: 'test'
+  ...
+# Subtest: repeated heading counted in layout budgets
+ok 354 - repeated heading counted in layout budgets
+  ---
+  duration_ms: 0.4842
+  type: 'test'
+  ...
+# Subtest: duplicate repeated rows rejected
+ok 355 - duplicate repeated rows rejected
+  ---
+  duration_ms: 0.3687
+  type: 'test'
+  ...
+# Subtest: overlapping repeated body row rejected
+ok 356 - overlapping repeated body row rejected
+  ---
+  duration_ms: 0.3543
+  type: 'test'
+  ...
+# Subtest: shared physical border deduplicated below repeated header
+ok 357 - shared physical border deduplicated below repeated header
+  ---
+  duration_ms: 6.4424
+  type: 'test'
+  ...
+# Subtest: impossible manual segment below 10 percent gives error
+ok 358 - impossible manual segment below 10 percent gives error
+  ---
+  duration_ms: 1.1885
+  type: 'test'
+  ...
+# Subtest: empty grid remains safe
+ok 359 - empty grid remains safe
+  ---
+  duration_ms: 0.2384
+  type: 'test'
+  ...
+# Subtest: all three dictionaries have complete matching placeholders
+ok 360 - all three dictionaries have complete matching placeholders
+  ---
+  duration_ms: 6.9409
+  type: 'test'
+  ...
+# Subtest: English is the default
+ok 361 - English is the default
+  ---
+  duration_ms: 0.3225
+  type: 'test'
+  ...
+# Subtest: regional language codes normalize
+ok 362 - regional language codes normalize
+  ---
+  duration_ms: 0.4878
+  type: 'test'
+  ...
+# Subtest: Arabic is RTL; English and Bengali are LTR
+ok 363 - Arabic is RTL; English and Bengali are LTR
+  ---
+  duration_ms: 0.4164
+  type: 'test'
+  ...
+# Subtest: all translations interpolate
+ok 364 - all translations interpolate
+  ---
+  duration_ms: 94.7988
+  type: 'test'
+  ...
+# Subtest: missing parameters rejected
+ok 365 - missing parameters rejected
+  ---
+  duration_ms: 1.1625
+  type: 'test'
+  ...
+# Subtest: user parameters preserved literally
+ok 366 - user parameters preserved literally
+  ---
+  duration_ms: 0.3512
+  type: 'test'
+  ...
+# Subtest: localized numbers preserve values
+ok 367 - localized numbers preserve values
+  ---
+  duration_ms: 1.1237
+  type: 'test'
+  ...
+# Subtest: structured errors follow language
+ok 368 - structured errors follow language
+  ---
+  duration_ms: 1.4598
+  type: 'test'
+  ...
+# Subtest: unknown errors do not leak mixed UI text
+ok 369 - unknown errors do not leak mixed UI text
+  ---
+  duration_ms: 2.0091
+  type: 'test'
+  ...
+# Subtest: SSR preference access safe
+ok 370 - SSR preference access safe
+  ---
+  duration_ms: 0.5587
+  type: 'test'
+  ...
+# Subtest: no browser gives structured error
+ok 371 - no browser gives structured error
+  ---
+  duration_ms: 4.7989
+  type: 'test'
+  ...
+# Subtest: iframe prints without popup and cleans up
+ok 372 - iframe prints without popup and cleans up
+  ---
+  duration_ms: 111.739
+  type: 'test'
+  ...
+# Subtest: pending dialog keeps snapshot and prevents duplicate job
+ok 373 - pending dialog keeps snapshot and prevents duplicate job
+  ---
+  duration_ms: 159.1783
+  type: 'test'
+  ...
+# Subtest: load error cleans up
+ok 374 - load error cleans up
+  ---
+  duration_ms: 0.8917
+  type: 'test'
+  ...
+# Subtest: font error cleans up
+ok 375 - font error cleans up
+  ---
+  duration_ms: 2.514
+  type: 'test'
+  ...
+# Subtest: print failure releases lock for retry
+ok 376 - print failure releases lock for retry
+  ---
+  duration_ms: 228.4979
+  type: 'test'
+  ...
+# Subtest: saved workbook uses stable key
+ok 377 - saved workbook uses stable key
+  ---
+  duration_ms: 1.3599
+  type: 'test'
+  ...
+# Subtest: different tabs do not overwrite drafts
+ok 378 - different tabs do not overwrite drafts
+  ---
+  duration_ms: 0.3708
+  type: 'test'
+  ...
+# Subtest: different workbooks have separate drafts
+ok 379 - different workbooks have separate drafts
+  ---
+  duration_ms: 1.4621
+  type: 'test'
+  ...
+# Subtest: untitled workbook uses first sheet identity
+ok 380 - untitled workbook uses first sheet identity
+  ---
+  duration_ms: 0.2995
+  type: 'test'
+  ...
+# Subtest: ambiguous delimiters do not collide
+ok 381 - ambiguous delimiters do not collide
+  ---
+  duration_ms: 0.2616
+  type: 'test'
+  ...
+# Subtest: missing session rejected
+ok 382 - missing session rejected
+  ---
+  duration_ms: 0.4704
+  type: 'test'
+  ...
+# Subtest: missing identity rejected
+ok 383 - missing identity rejected
+  ---
+  duration_ms: 0.2891
+  type: 'test'
+  ...
+# Subtest: empty store allows draft
+ok 384 - empty store allows draft
+  ---
+  duration_ms: 0.226
+  type: 'test'
+  ...
+# Subtest: full store refuses new draft
+ok 385 - full store refuses new draft
+  ---
+  duration_ms: 0.3716
+  type: 'test'
+  ...
+# Subtest: full store still updates existing draft
+ok 386 - full store still updates existing draft
+  ---
+  duration_ms: 0.4229
+  type: 'test'
+  ...
+# Subtest: record preserves backup
+ok 387 - record preserves backup
+  ---
+  duration_ms: 4.2841
+  type: 'test'
+  ...
+# Subtest: empty backup rejected
+ok 388 - empty backup rejected
+  ---
+  duration_ms: 0.7691
+  type: 'test'
+  ...
+# Subtest: removes later duplicate rows and keeps the first
+ok 389 - removes later duplicate rows and keeps the first
+  ---
+  duration_ms: 7.9655
+  type: 'test'
+  ...
+# Subtest: header row is never removed or compared
+ok 390 - header row is never removed or compared
+  ---
+  duration_ms: 0.4472
+  type: 'test'
+  ...
+# Subtest: default compare is case-insensitive and trims spaces
+ok 391 - default compare is case-insensitive and trims spaces
+  ---
+  duration_ms: 0.518
+  type: 'test'
+  ...
+# Subtest: only chosen key columns decide duplicates
+ok 392 - only chosen key columns decide duplicates
+  ---
+  duration_ms: 1.7391
+  type: 'test'
+  ...
+# Subtest: blank rows are kept and input is not mutated
+ok 393 - blank rows are kept and input is not mutated
+  ---
+  duration_ms: 0.4533
+  type: 'test'
+  ...
+# Subtest: reversed range and 30 000 rows finish quickly
+ok 394 - reversed range and 30 000 rows finish quickly
+  ---
+  duration_ms: 604.1816
+  type: 'test'
+  ...
+# Subtest: roundtrip preserves cells, formulas and metadata
+ok 395 - roundtrip preserves cells, formulas and metadata
+  ---
+  duration_ms: 24.6556
+  type: 'test'
+  ...
+# Subtest: restore removes original identity and timestamp
+ok 396 - restore removes original identity and timestamp
+  ---
+  duration_ms: 2.222
+  type: 'test'
+  ...
+# Subtest: export does not mutate source
+ok 397 - export does not mutate source
+  ---
+  duration_ms: 1.5622
+  type: 'test'
+  ...
+# Subtest: tampering rejected
+ok 398 - tampering rejected
+  ---
+  duration_ms: 1.6502
+  type: 'test'
+  ...
+# Subtest: truncated JSON rejected
+ok 399 - truncated JSON rejected
+  ---
+  duration_ms: 1.2483
+  type: 'test'
+  ...
+# Subtest: unsupported version rejected
+ok 400 - unsupported version rejected
+  ---
+  duration_ms: 1.2658
+  type: 'test'
+  ...
+# Subtest: plain legacy JSON not silently accepted
+ok 401 - plain legacy JSON not silently accepted
+  ---
+  duration_ms: 0.4424
+  type: 'test'
+  ...
+# Subtest: missing checksum rejected
+ok 402 - missing checksum rejected
+  ---
+  duration_ms: 4.3473
+  type: 'test'
+  ...
+# Subtest: UTF8 BOM accepted
+ok 403 - UTF8 BOM accepted
+  ---
+  duration_ms: 3.2996
+  type: 'test'
+  ...
+# Subtest: invalid active sheet rejected
+ok 404 - invalid active sheet rejected
+  ---
+  duration_ms: 1.045
+  type: 'test'
+  ...
+# Subtest: duplicate sheet IDs rejected
+ok 405 - duplicate sheet IDs rejected
+  ---
+  duration_ms: 0.4128
+  type: 'test'
+  ...
+# Subtest: oversized import rejected
+ok 406 - oversized import rejected
+  ---
+  duration_ms: 131.4061
+  type: 'test'
+  ...
+# Subtest: oversized export rejected
+ok 407 - oversized export rejected
+  ---
+  duration_ms: 288.2001
+  type: 'test'
+  ...
+# Subtest: bad cell address rejected
+ok 408 - bad cell address rejected
+  ---
+  duration_ms: 0.3454
+  type: 'test'
+  ...
+# Subtest: multiple sheets survive roundtrip
+ok 409 - multiple sheets survive roundtrip
+  ---
+  duration_ms: 17.1718
+  type: 'test'
+  ...
+# Subtest: nonfinite metadata fails instead of silently becoming null
+ok 410 - nonfinite metadata fails instead of silently becoming null
+  ---
+  duration_ms: 0.5863
+  type: 'test'
+  ...
+# Subtest: function metadata fails instead of silently disappearing
+ok 411 - function metadata fails instead of silently disappearing
+  ---
+  duration_ms: 0.4203
+  type: 'test'
+  ...
+# Subtest: undefined array items fail instead of becoming null
+ok 412 - undefined array items fail instead of becoming null
+  ---
+  duration_ms: 0.3283
+  type: 'test'
+  ...
+# Subtest: valid workbook accepted
+ok 413 - valid workbook accepted
+  ---
+  duration_ms: 4.5046
+  type: 'test'
+  ...
+# Subtest: empty name
+ok 414 - empty name
+  ---
+  duration_ms: 0.6144
+  type: 'test'
+  ...
+# Subtest: bad ID
+ok 415 - bad ID
+  ---
+  duration_ms: 0.3321
+  type: 'test'
+  ...
+# Subtest: empty sheets
+ok 416 - empty sheets
+  ---
+  duration_ms: 0.2072
+  type: 'test'
+  ...
+# Subtest: invalid active index
+ok 417 - invalid active index
+  ---
+  duration_ms: 5.9612
+  type: 'test'
+  ...
+# Subtest: invalid page size
+ok 418 - invalid page size
+  ---
+  duration_ms: 0.3201
+  type: 'test'
+  ...
+# Subtest: null sheet
+ok 419 - null sheet
+  ---
+  duration_ms: 0.2371
+  type: 'test'
+  ...
+# Subtest: duplicate sheet IDs
+ok 420 - duplicate sheet IDs
+  ---
+  duration_ms: 0.3536
+  type: 'test'
+  ...
+# Subtest: invalid dimensions
+ok 421 - invalid dimensions
+  ---
+  duration_ms: 0.3258
+  type: 'test'
+  ...
+# Subtest: invalid cell map
+ok 422 - invalid cell map
+  ---
+  duration_ms: 0.4548
+  type: 'test'
+  ...
+# Subtest: invalid address
+ok 423 - invalid address
+  ---
+  duration_ms: 0.9121
+  type: 'test'
+  ...
+# Subtest: invalid cell value
+ok 424 - invalid cell value
+  ---
+  duration_ms: 0.4215
+  type: 'test'
+  ...
+# Subtest: snapshot isolates nested edits
+ok 425 - snapshot isolates nested edits
+  ---
+  duration_ms: 0.5572
+  type: 'test'
+  ...
+# Subtest: unknown optional metadata preserved
+ok 426 - unknown optional metadata preserved
+  ---
+  duration_ms: 2.0892
+  type: 'test'
+  ...
+# Subtest: non-cloneable data rejected
+ok 427 - non-cloneable data rejected
+  ---
+  duration_ms: 0.2739
+  type: 'test'
+  ...
+# Subtest: null input rejected
+ok 428 - null input rejected
+  ---
+  duration_ms: 0.2113
+  type: 'test'
+  ...
+# Subtest: XLSX round-trip preserves conditional formatting
+ok 429 - XLSX round-trip preserves conditional formatting
+  ---
+  duration_ms: 2058.4771
+  type: 'test'
+  ...
+# Subtest: XLSX round-trip preserves data validations
+ok 430 - XLSX round-trip preserves data validations
+  ---
+  duration_ms: 2146.9294
+  type: 'test'
+  ...
+# Subtest: named ranges module exports required functions
+ok 431 - named ranges module exports required functions
+  ---
+  duration_ms: 1.7172
+  type: 'test'
+  ...
+# Subtest: normalizes a valid workbook-level named range
+ok 432 - normalizes a valid workbook-level named range
+  ---
+  duration_ms: 7.3759
+  type: 'test'
+  ...
+# Subtest: rejects invalid named range names
+ok 433 - rejects invalid named range names
+  ---
+  duration_ms: 1.3175
+  type: 'test'
+  ...
+# Subtest: rejects named ranges without a reference
+ok 434 - rejects named ranges without a reference
+  ---
+  duration_ms: 0.4793
+  type: 'test'
+  ...
+# Subtest: deduplicates named ranges with the same scope and name
+ok 435 - deduplicates named ranges with the same scope and name
+  ---
+  duration_ms: 1.308
+  type: 'test'
+  ...
+# Subtest: builds XML for workbook and worksheet named ranges
+ok 436 - builds XML for workbook and worksheet named ranges
+  ---
+  duration_ms: 0.6334
+  type: 'test'
+  ...
+# Subtest: returns empty XML when no named ranges exist
+ok 437 - returns empty XML when no named ranges exist
+  ---
+  duration_ms: 0.506
+  type: 'test'
+  ...
+# Subtest: escapes XML-sensitive characters in named range metadata
+ok 438 - escapes XML-sensitive characters in named range metadata
+  ---
+  duration_ms: 0.5288
+  type: 'test'
+  ...
+# Subtest: parses workbook-level named range from workbook XML
+ok 439 - parses workbook-level named range from workbook XML
+  ---
+  duration_ms: 2.3794
+  type: 'test'
+  ...
+# Subtest: parses worksheet-level named range and resolves sheet name
+ok 440 - parses worksheet-level named range and resolves sheet name
+  ---
+  duration_ms: 0.7153
+  type: 'test'
+  ...
+# Subtest: decodes XML entities in named range reference and metadata
+ok 441 - decodes XML entities in named range reference and metadata
+  ---
+  duration_ms: 0.8818
+  type: 'test'
+  ...
+# Subtest: round-trips a workbook-level named range through XLSX
+ok 442 - round-trips a workbook-level named range through XLSX
+  ---
+  duration_ms: 149.9573
+  type: 'test'
+  ...
+# Subtest: round-trips metadata through XML generation and parsing
+ok 443 - round-trips metadata through XML generation and parsing
+  ---
+  duration_ms: 1.2091
+  type: 'test'
+  ...
+# Subtest: XLSX export creates a valid Excel workbook blob
+ok 444 - XLSX export creates a valid Excel workbook blob
+  ---
+  duration_ms: 1070.5068
+  type: 'test'
+  ...
+# Subtest: XLSX round-trip preserves core formatting
+ok 445 - XLSX round-trip preserves core formatting
+  ---
+  duration_ms: 133.5755
+  type: 'test'
+  ...
+# Subtest: XLSX import rejects an invalid workbook
+ok 446 - XLSX import rejects an invalid workbook
+  ---
+  duration_ms: 1.0175
+  type: 'test'
+  ...
+1..446
+# tests 446
+# suites 0
+# pass 445
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 1
+# duration_ms 8257.3226
+
