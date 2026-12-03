@@ -1,13 +1,11 @@
 # ALIMXL — Production প্রস্তুতি রিপোর্ট
 
-- কমিট: `c3170f4` | ফল: **প্রস্তুত নয়**
-- PASS 21, FAIL 4, WARN 6, SKIP 0
+- কমিট: `7da2fd4` | ফল: **প্রস্তুত নয়**
+- PASS 23, FAIL 2, WARN 6, SKIP 0
 - এই রিপোর্ট `node scripts/production-check.mjs [--build] [--audit]` দিয়ে তৈরি; হাতে সম্পাদনা করবেন না।
 - সীমা: স্বয়ংক্রিয় গেট কোড, টেস্ট ও সাধারণ নিরাপত্তা-প্যাটার্ন যাচাই করে। "১০০% ত্রুটিহীন" কোনো কমান্ড প্রমাণ করতে পারে না; ম্যানুয়াল গেট (F) পূরণ হওয়া পর্যন্ত রিপোর্ট "প্রস্তুত নয়" বলবে।
 
 ## বাধা (blockers)
-- A5 npm audit (production নির্ভরতা): FAIL — critical 0, high 1, moderate 2, low 0
-- B1 কাজের ফোল্ডার পরিষ্কার (সব কমিট করা): FAIL — 5টি ফাইল uncommitted: ?? docs/results/log-build.txt; ?? docs/results/log-lint.txt; ?? docs/results/log-tests.txt; ?? docs/results/log-typecheck.txt; ?? scripts/production-check.mjs
 - M1 ম্যানুয়াল চেকলিস্ট (docs/manual-production-checklist.csv): FAIL — pass 0, fail 0, অপরীক্ষিত 28
 - M2 মেনু action লগ (docs/manual-test-log.csv): FAIL — pass 0, fail 0, অপরীক্ষিত 106
 
@@ -17,10 +15,10 @@
 | A1 | A. কমান্ড | TypeScript typecheck (tsc --noEmit) | ✅ PASS | ত্রুটি ০ (6s) |
 | A2 | A. কমান্ড | ESLint ত্রুটি | ✅ PASS | ত্রুটি ০ |
 | A2w | A. কমান্ড | ESLint সতর্কতা (warnings) | ⚠️ WARN | 2টি সতর্কতা (শূন্য না হওয়া পর্যন্ত WARN) |
-| A3 | A. কমান্ড | স্বয়ংক্রিয় টেস্ট | ✅ PASS | tests 446, pass 445, fail 0, todo 1 (7s) |
-| A4 | A. কমান্ড | Production build (next build) | ✅ PASS | সফল (46s) |
-| A5 | A. কমান্ড | npm audit (production নির্ভরতা) | ❌ FAIL | critical 0, high 1, moderate 2, low 0 |
-| B1 | B. রিপোজিটরি | কাজের ফোল্ডার পরিষ্কার (সব কমিট করা) | ❌ FAIL | 5টি ফাইল uncommitted: ?? docs/results/log-build.txt; ?? docs/results/log-lint.txt; ?? docs/results/log-tests.txt; ?? docs/results/log-typecheck.txt; ?? scripts/production-check.mjs |
+| A3 | A. কমান্ড | স্বয়ংক্রিয় টেস্ট | ✅ PASS | tests 446, pass 445, fail 0, todo 1 (8s) |
+| A4 | A. কমান্ড | Production build (next build) | ✅ PASS | সফল (29s) |
+| A5 | A. কমান্ড | npm audit (production নির্ভরতা) | ✅ PASS | critical 0, high 0, moderate 2, low 0 |
+| B1 | B. রিপোজিটরি | কাজের ফোল্ডার পরিষ্কার (সব কমিট করা) | ✅ PASS | uncommitted পরিবর্তন নেই |
 | B2 | B. রিপোজিটরি | অস্থায়ী স্ক্রিপ্ট রুটে নেই | ✅ PASS | নেই |
 | B3 | B. রিপোজিটরি | ব্যাকআপ/অবাঞ্ছিত ফাইল ট্র্যাক হচ্ছে না | ✅ PASS | নেই |
 | B4 | B. নিরাপত্তা | .env ফাইল git-এ ট্র্যাক হচ্ছে না | ✅ PASS | নেই |
