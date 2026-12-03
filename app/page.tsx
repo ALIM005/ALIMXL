@@ -14136,6 +14136,33 @@ export default function ExcelStudioPage() {
       case "VIEW_FREEZE_CELLS":
         toggleFreezeRowsAndColumns();
         break;
+      case "INSERT_FORM_CONTROL":
+        setShowValidity(true);
+        showToast("Form control: enter the list items to create a drop-down in the selected cells.");
+        break;
+      case "INSERT_FIELD":
+        requestPrompt("Insert Field", "Field type: date, datetime, sheet or file", (kind) => {
+          const type = kind.trim().toLowerCase();
+          const fields: Record<string, string> = {
+            date: "=TODAY()",
+            datetime: "=NOW()",
+            sheet: sheet.name,
+            file: workbookName,
+          };
+          if (!Object.prototype.hasOwnProperty.call(fields, type)) {
+            showToast("Unknown field type. Use date, datetime, sheet or file.");
+            return;
+          }
+          setCellData(activeCell, { value: fields[type] });
+          showToast("Field inserted.");
+        }, "date");
+        break;
+      case "INSERT_MEDIA":
+        showToast("Audio and video media are not supported in this version.");
+        break;
+      case "INSERT_FONTWORK":
+        showToast("Fontwork is not supported in this version. Use Text Box or Shape instead.");
+        break;
       case "INSERT_FORMATTING_MARK":
         setShowFormattingMarks((v) => !v);
         showToast("Formatting marks toggled.");
