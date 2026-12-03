@@ -281,6 +281,7 @@ interface DrawShape {
   endAttach?: ConnectorAttach;
   startPoint?: { x: number; y: number };
   endPoint?: { x: number; y: number };
+  text?: string;
 }
 
 interface NamedRangeDefinition {
@@ -14133,6 +14134,27 @@ export default function ExcelStudioPage() {
       case "VIEW_FREEZE_CELLS":
         toggleFreezeRowsAndColumns();
         break;
+      case "INSERT_TEXT_BOX":
+        requestPrompt("Insert Text Box", "Enter the text for the text box", (text) => {
+          if (!text.trim()) return;
+          const box: DrawShape = {
+            id: `draw_${readClockMs()}_textbox`,
+            type: "rectangle",
+            x: viewport.scrollLeft + ROW_HEADER_WIDTH + 40,
+            y: viewport.scrollTop + HEADER_HEIGHT + 40,
+            w: 220,
+            h: 80,
+            stroke: "#605E5C",
+            fill: "#FFFFFF",
+            strokeWidth: 1,
+            text,
+          };
+          updateSheet((s) => ({ drawings: [...(s.drawings || []), box] }));
+          setShowDrawFunctions(true);
+          setSelectedDrawId(box.id);
+          showToast("Text box added. Drag it with the Select tool.");
+        });
+        break;
       case "INSERT_SHAPE":
         setShowDrawFunctions(true);
         setActiveDrawTool("rectangle");
@@ -26112,6 +26134,13 @@ function DrawShapeRenderer({
     return (
       <g transform={shape.rotation ? `rotate(${shape.rotation} ${cx} ${cy})` : undefined}>
         <rect x={shape.x} y={shape.y} width={shape.w} height={shape.h} stroke={shape.stroke} strokeWidth={shape.strokeWidth} fill={shape.fill} strokeDasharray={selected ? "4 2" : undefined} onMouseDown={onMouseDown} />
+        {shape.text && (
+          <foreignObject x={shape.x} y={shape.y} width={shape.w} height={shape.h} style={{ pointerEvents: "none" }}>
+            <div style={{ width: "100%", height: "100%", boxSizing: "border-box", padding: 6, overflow: "hidden", fontSize: 14, color: "#000000", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+              {shape.text}
+            </div>
+          </foreignObject>
+        )}
         {selected && cornerHandles(shape.x, shape.y, shape.w, shape.h)}
         {selected && rotateHandle(shape.x, shape.y, shape.w)}
       </g>
