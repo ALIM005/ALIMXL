@@ -14396,6 +14396,61 @@ export default function ExcelStudioPage() {
         showToast("Cell style applied.");
         break;
       }
+      case "TOOLS_FORMS":
+        showToast("There is no separate form editor. Use Insert > Form Control to add drop-down lists.");
+        break;
+      case "TOOLS_SOLVER":
+        showToast("Solver is not supported in this version. Use Tools > Goal Seek for single-variable problems.");
+        break;
+      case "TOOLS_DETECTIVE":
+        showToast("Detective is not supported in this version. Use View > Show Formulas to inspect formulas.");
+        break;
+      case "TOOLS_REDACT": {
+        const redactKeys = Array.from(selectionCells);
+        requestConfirm(
+          "Redact",
+          "Replace the contents of the selected cells with [REDACTED]? Comments, links, images and sparklines in these cells are removed too.",
+          () => {
+            updateSheet((s) => {
+              const next = { ...s.cells };
+              redactKeys.forEach((k) => {
+                const cell = next[k];
+                if (cell && cell.value !== "") {
+                  next[k] = { ...cell, value: "[REDACTED]", comment: undefined, hyperlink: undefined, image: undefined, sparkline: undefined };
+                }
+              });
+              return { cells: next };
+            });
+            showToast("Selected cells redacted.");
+          }
+        );
+        break;
+      }
+      case "TOOLS_AUTO_REDACT":
+        requestPrompt("Auto-Redact", "Redact every cell in this sheet that contains this text:", (text) => {
+          const needle = text.trim().toLowerCase();
+          if (!needle) {
+            showToast("No text entered. Nothing was redacted.");
+            return;
+          }
+          const hits = Object.keys(sheet.cells).filter((k) => sheet.cells[k].value.toLowerCase().includes(needle) && sheet.cells[k].value !== "[REDACTED]");
+          if (hits.length === 0) {
+            showToast("No matching cells found.");
+            return;
+          }
+          updateSheet((s) => {
+            const next = { ...s.cells };
+            hits.forEach((k) => {
+              const cell = next[k];
+              if (cell) {
+                next[k] = { ...cell, value: "[REDACTED]", comment: undefined, hyperlink: undefined, image: undefined, sparkline: undefined };
+              }
+            });
+            return { cells: next };
+          });
+          showToast(`${hits.length} cell(s) redacted.`);
+        });
+        break;
       case "TOOLS_LANGUAGE":
       case "TOOLS_OPTIONS":
         setActiveSidebarPanel("settings");
