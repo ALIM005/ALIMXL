@@ -14596,6 +14596,41 @@ export default function ExcelStudioPage() {
       case "TOOLS_GOAL_SEEK":
         setShowGoalSeek(true);
         break;
+      case "SHEET_NAVIGATE":
+        setActiveSidebarPanel("navigator");
+        setRightSidebarOpen(true);
+        break;
+      case "SHEET_RTL": {
+        const nextRtl = !rtlEnabled;
+        setRtlEnabled(nextRtl);
+        showToast(nextRtl ? "Right-to-left layout is on." : "Right-to-left layout is off.");
+        break;
+      }
+      case "SHEET_INSERT_CELLS":
+        requestPrompt("Insert Cells", "Insert a whole row above the selection, or a whole column to its left. Type row or column:", (choice) => {
+          const kind = choice.trim().toLowerCase();
+          if (kind === "row") insertRowsAtSelection();
+          else if (kind === "column") insertColumnsAtSelection();
+          else showToast("Type row or column.");
+        }, "row");
+        break;
+      case "SHEET_DELETE_CELLS":
+        requestPrompt("Delete Cells", "Delete the selected rows, or the selected columns. Type row or column:", (choice) => {
+          const kind = choice.trim().toLowerCase();
+          if (kind === "row") removeRow();
+          else if (kind === "column") removeCol();
+          else showToast("Type row or column.");
+        }, "row");
+        break;
+      case "SHEET_EXTERNAL_LINKS":
+        showToast("External links are not supported in this version.");
+        break;
+      case "SHEET_EVENTS":
+        showToast("Sheet events are not supported in this version.");
+        break;
+      case "SHEET_INSERT_PAGE_BREAK":
+        showToast("Manual page breaks are not supported in this version.");
+        break;
       case "SHEET_INSERT_ROWS":
         insertRowsAtSelection();
         break;
