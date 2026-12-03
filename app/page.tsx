@@ -950,7 +950,7 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
       { label: "View Formulas", shortcut: "Ctrl+`", action: "VIEW_SHOW_FORMULAS" },
       { label: "Recalculate All", action: "DATA_CALCULATE" },
       { label: "", action: "", isDivider: true },
-      { label: "Export CSV", action: "FILE_EXPORT" },
+      { label: "Export CSV", action: "DEV_EXPORT_CSV" },
       { label: "Reset Template Inputs", action: "RESET_TEMPLATE_INPUTS" },
       { label: "Reload Page", action: "FILE_RELOAD" }
     ]
@@ -13980,6 +13980,9 @@ export default function ExcelStudioPage() {
       case "FILE_EXPORT":
       case "FILE_SAVE_AS":
         handleExportAlimxl();
+        break;
+      case "DEV_EXPORT_CSV":
+        void handleExportCsv();
         break;
       case "RESET_TEMPLATE_INPUTS":
         resetTemplateInputValues();
