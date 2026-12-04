@@ -174,6 +174,8 @@ interface CellData {
 }
 
 type CellMap = Record<string, CellData>;
+// style-only edits: new cells object -> previous cells object (lets the eval cache skip a full scan)
+const styleOnlyParent = new WeakMap<object, object>();
 interface WhatIfTableConfig {
   formulaCell: string;
   rowInputCell: string;
@@ -6412,6 +6414,7 @@ export default function ExcelStudioPage() {
       const ac = a.cells as unknown as Record<string, LiteCell>;
       const bc = b.cells as unknown as Record<string, LiteCell>;
       if (ac === bc) return true;
+      if (styleOnlyParent.get(bc) === ac) return true;
       let na = 0;
       for (const k in bc) {
         na += 1;
@@ -6426,9 +6429,11 @@ export default function ExcelStudioPage() {
     const prev = evalCacheRef.current;
     if (prev && prev.spill === spillKey && prev.sheets.length === sheets.length && sheets.every((sh, i) => sameValues(prev.sheets[i], sh))) {
       evalCacheRef.current = { sheets, spill: spillKey, map: prev.map };
+      console.log("[PERF] evalCache REUSED +", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
       return prev.map;
     }
     const map = new Map<string, EvalResult>();
+    console.log("[PERF] evalCache RESET (সব সূত্র আবার হিসাব) +", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
     evalCacheRef.current = { sheets, spill: spillKey, map };
     return map;
   }, [sheet, sheets, spillSettings.status, spillCalculationStatus]);
@@ -6620,14 +6625,23 @@ export default function ExcelStudioPage() {
 
   // Of the 200 columns, render only those visible on screen in the DOM;
   // this addresses the main flicker/lag cause (about 30–40 cells per row instead of 200)
+  const derivedRef = useRef(
+    new WeakMap<object, { merges?: boolean; rowMerges?: boolean; bounds?: Map<number, { headerRow: number; lastRow: number }>; boundsKey?: string }>()
+  );
   const hasColumnMerges = useMemo(
     () => {
+      if (sheet.hasColumnMerges === false) return false;
+      if (sheet.hasColumnMerges === true) return true;
+      const prevCells = styleOnlyParent.get(sheet.cells);
+      const entry = derivedRef.current.get(sheet.cells) ?? (prevCells ? derivedRef.current.get(prevCells) : undefined) ?? {};
+      derivedRef.current.set(sheet.cells, entry);
+      if (entry.merges !== undefined) return entry.merges;
+      let result = false;
       for (const key in sheet.cells) {
-        if (sheet.hasColumnMerges === false) return false;
-        if (sheet.hasColumnMerges === true) return true;
-        if ((sheet.cells[key].colSpan || 1) > 1) return true;
+        if ((sheet.cells[key].colSpan || 1) > 1) { result = true; break; }
       }
-      return false;
+      entry.merges = result;
+      return result;
     },
     [sheet.cells, sheet.hasColumnMerges]
   );
@@ -7782,6 +7796,8 @@ export default function ExcelStudioPage() {
     // Use targetKeys when provided (the explicit cell list from Macro Playback);
     // otherwise use selectionCells for normal UI interaction
     const keys = targetKeys && targetKeys.length ? targetKeys : selectionCells;
+    (window as unknown as { __t0?: number }).__t0 = performance.now();
+    console.log("[PERF] style start, keys:", keys.length);
     updateSheet((s) => {
       const next = { ...s.cells };
       keys.forEach((k) => {
@@ -7790,9 +7806,15 @@ export default function ExcelStudioPage() {
           style: { ...(next[k]?.style || {}), wrap: true, ...patch },
         };
       });
+      if (!("numberFormat" in patch)) {
+        styleOnlyParent.delete(s.cells);
+        styleOnlyParent.set(next, s.cells);
+      }
       return { cells: next };
     });
     // Record this as a formatting-change action when Macro recording is enabled
+    console.log("[PERF] handler returned +", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
+    requestAnimationFrame(() => requestAnimationFrame(() => console.log("[PERF] painted +", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms")));
     recordAction({ type: "SET_STYLE", keys, style: patch });
   }, [selectionCells, updateSheet, recordAction]);
 
@@ -9360,8 +9382,10 @@ export default function ExcelStudioPage() {
 
   const selectionStats = useMemo(() => {
     // Formula evaluation helper is render-safe; its internal cache ref is read-only during evaluation.
+    console.log("[PERF] selectionStats start, cells:", selectionCells.length, "+", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
     const nums = selectionCells.map((k) => getCellValue(k)).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
     // cleanNumber: prevent 0.1 + 0.2 from displaying as 0.30000000000000004 in the status bar
+    console.log("[PERF] selectionStats done +", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
     const sum = cleanNumber(nums.reduce((a, b) => a + b, 0));
     const avg = nums.length ? cleanNumber(sum / nums.length) : 0;
     const min = nums.length ? nums.reduce((lowest: number, v: number) => Math.min(lowest, v), Infinity) : 0;
@@ -9382,12 +9406,18 @@ export default function ExcelStudioPage() {
 
 
   const hasRowMerges = useMemo(() => {
+    if (sheet.hasRowMerges === false) return false;
+    if (sheet.hasRowMerges === true) return true;
+    const prevCells = styleOnlyParent.get(sheet.cells);
+    const entry = derivedRef.current.get(sheet.cells) ?? (prevCells ? derivedRef.current.get(prevCells) : undefined) ?? {};
+    derivedRef.current.set(sheet.cells, entry);
+    if (entry.rowMerges !== undefined) return entry.rowMerges;
+    let result = false;
     for (const key in sheet.cells) {
-      if (sheet.hasRowMerges === false) return false;
-      if (sheet.hasRowMerges === true) return true;
-      if ((sheet.cells[key].rowSpan || 1) > 1) return true;
+      if ((sheet.cells[key].rowSpan || 1) > 1) { result = true; break; }
     }
-    return false;
+    entry.rowMerges = result;
+    return result;
   }, [sheet.cells, sheet.hasRowMerges]);
   const virtualizeRows = !hasRowMerges && sheet.gridRows > 150;
   const ROW_BUFFER = Math.max(24, Math.min(48, Math.ceil(viewport.clientHeight / DEFAULT_ROW_HEIGHT) * 2));
@@ -9911,6 +9941,12 @@ export default function ExcelStudioPage() {
   );
 
   const autoFilterColumnBounds = useMemo(() => {
+    const boundsKey = sheet.gridRows + ":" + sheet.gridCols;
+    const prevCells = styleOnlyParent.get(sheet.cells);
+    const cacheEntry = derivedRef.current.get(sheet.cells) ?? (prevCells ? derivedRef.current.get(prevCells) : undefined) ?? {};
+    derivedRef.current.set(sheet.cells, cacheEntry);
+    if (cacheEntry.bounds && cacheEntry.boundsKey === boundsKey) return cacheEntry.bounds;
+    const computeBounds = () => {
     const bounds = new Map<
       number,
       { headerRow: number; lastRow: number }
@@ -9948,6 +9984,16 @@ export default function ExcelStudioPage() {
     }
 
     return bounds;
+    };
+    let computed: Map<number, { headerRow: number; lastRow: number }> | null = null;
+    const lazy = new Map<number, { headerRow: number; lastRow: number }>();
+    lazy.get = (col: number) => {
+      if (!computed) computed = computeBounds();
+      return computed.get(col);
+    };
+    cacheEntry.bounds = lazy;
+    cacheEntry.boundsKey = boundsKey;
+    return lazy;
   }, [sheet.cells, sheet.gridRows, sheet.gridCols]);
 
   const getColumnUniqueValues = useCallback(
@@ -11934,6 +11980,8 @@ export default function ExcelStudioPage() {
       setActiveCell("A1");
       setSelection({ r1: 0, c1: 0, r2: 0, c2: 0 });
       setWorkbookNamedRanges(importedNamedRanges ?? []);
+      console.log("[import] state set, waiting for paint");
+      requestAnimationFrame(() => requestAnimationFrame(() => console.log("[import] painted since import start", Math.round(performance.now() - ((globalThis as unknown as { __impT0?: number }).__impT0 ?? 0)), "ms")));
       showToast("Workbook loaded.");
 
       recordRecentFile(file.name.replace(/\.[^/.]+$/, ""));
