@@ -314,6 +314,8 @@ interface WorkbookSheet {
   drawings: DrawShape[];
   protected?: boolean;
   tabColor?: string;
+  hasRowMerges?: boolean;
+  hasColumnMerges?: boolean;
 }
 
 interface WorkbookSnapshot {
@@ -6174,9 +6176,27 @@ export default function ExcelStudioPage() {
     const nextSpillErrors: Record<string, string> = {};
     const pending = Array.from(pendingSpillWrites.values());
     pendingSpillWrites.clear();
-    const draft = structuredClone(sheets);
     const registry = spillRegistryRef.current;
     const manager = spillDependencyManagerRef.current;
+    // Fast path: no spill formula was evaluated and no spill is registered, so there is nothing to
+    // write, clear or compare. Skipping the full-workbook clone and scans keeps large sheets
+    // (hundreds of thousands of rows) responsive after every edit.
+    if (pending.length === 0 && registry.getAll().length === 0) {
+      if (spillSettings.status === "enabled") {
+        queueMicrotask(() => {
+          setSpillCalculationStatus({ sourceSheets: sheets, errors: {} });
+        });
+        setSpillRanges((current) => (current.length === 0 ? current : []));
+      } else {
+        registry.clear();
+        manager.clear();
+        queueMicrotask(() => {
+          setSpillRanges([]);
+        });
+      }
+      return;
+    }
+    const draft = structuredClone(sheets);
     const host = createSpillHost(
       { sheets: draft, cellKey },
       { spillRegistry: registry, spillDependencyManager: manager, onSpillChanged: () => { } }
@@ -6571,8 +6591,15 @@ export default function ExcelStudioPage() {
   // Of the 200 columns, render only those visible on screen in the DOM;
   // this addresses the main flicker/lag cause (about 30–40 cells per row instead of 200)
   const hasColumnMerges = useMemo(
-    () => Object.values(sheet.cells).some(cell => (cell.colSpan || 1) > 1),
-    [sheet.cells]
+    () => {
+      for (const key in sheet.cells) {
+        if (sheet.hasColumnMerges === false) return false;
+        if (sheet.hasColumnMerges === true) return true;
+        if ((sheet.cells[key].colSpan || 1) > 1) return true;
+      }
+      return false;
+    },
+    [sheet.cells, sheet.hasColumnMerges]
   );
   const virtualizeCols = !hasColumnMerges && sheet.gridCols > 40;
 
@@ -8883,7 +8910,7 @@ export default function ExcelStudioPage() {
           if (k !== anchor) next[k] = { ...(next[k] || { value: "" }), mergedInto: anchor };
         }
       }
-      return { cells: next };
+      return { cells: next, hasRowMerges: true, hasColumnMerges: true };
     });
     showToast("Cells merged.");
   };
@@ -8900,7 +8927,12 @@ export default function ExcelStudioPage() {
           next[k] = rest;
         }
       });
-      return { cells: next };
+      const vals = Object.values(next);
+      return {
+        cells: next,
+        hasRowMerges: vals.some((c) => (c?.rowSpan || 1) > 1),
+        hasColumnMerges: vals.some((c) => (c?.colSpan || 1) > 1),
+      };
     });
     showToast("Cells unmerged.");
   };
@@ -9319,9 +9351,16 @@ export default function ExcelStudioPage() {
   }, [selectionCells, getCellValue, selection]);
 
 
-  const hasRowMerges = useMemo(() => Object.values(sheet.cells).some((c) => (c.rowSpan || 1) > 1), [sheet.cells]);
+  const hasRowMerges = useMemo(() => {
+    for (const key in sheet.cells) {
+      if (sheet.hasRowMerges === false) return false;
+      if (sheet.hasRowMerges === true) return true;
+      if ((sheet.cells[key].rowSpan || 1) > 1) return true;
+    }
+    return false;
+  }, [sheet.cells, sheet.hasRowMerges]);
   const virtualizeRows = !hasRowMerges && sheet.gridRows > 150;
-  const ROW_BUFFER = Math.max(20, Math.min(64, Math.ceil(viewport.clientHeight / DEFAULT_ROW_HEIGHT)));
+  const ROW_BUFFER = Math.max(8, Math.min(16, Math.ceil(viewport.clientHeight / DEFAULT_ROW_HEIGHT)));
 
   // Cumulative top offsets for rows (hidden rows have zero height)
   const rowOffsets = useMemo(() => {
@@ -9847,7 +9886,8 @@ export default function ExcelStudioPage() {
       { headerRow: number; lastRow: number }
     >();
 
-    for (const [key, cell] of Object.entries(sheet.cells)) {
+    for (const key in sheet.cells) {
+      const cell = sheet.cells[key];
       if (String(cell.value ?? "").trim() === "") continue;
 
       const position = parseKey(key);
