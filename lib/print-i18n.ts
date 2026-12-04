@@ -136,7 +136,7 @@ const messages = {
   invalidMargins: ["মার্জিনের মান সঠিক নয় বা কাগজে জায়গা অবশিষ্ট নেই।", "Margins are invalid or leave no printable area.", "الهوامش غير صالحة أو لا تترك مساحة قابلة للطباعة."],
   invalidRowsPerPage: ["প্রতি পৃষ্ঠার সারিসংখ্যা সঠিক নয়।", "Invalid number of rows per page.", "عدد الصفوف في كل صفحة غير صالح."],
   invalidBreaks: ["পৃষ্ঠা ভাগের সারি বা কলামের নম্বর সঠিক নয়।", "Invalid page-break row or column indices.", "أرقام صفوف أو أعمدة فواصل الصفحات غير صالحة."],
-  tooManyCells: ["প্রিন্টের সেলসীমা ছাড়িয়েছে। সীমা: {limit}। পরিসর ছোট করুন।", "Print cell limit exceeded: {limit}. Reduce the print area.", "تم تجاوز حد خلايا الطباعة: {limit}. قلّص نطاق الطباعة."],
+  tooManyCells: ["শিটটি একবারে প্রিন্টের জন্য খুব বড় (সর্বোচ্চ {limit} ঘর; ৮ কলামে প্রায় ২৫,০০০ সারি)। Print area ঘরে ছোট পরিসর দিন, যেমন A1:J5000, তারপর অংশে অংশে প্রিন্ট করুন।", "This sheet is too large to print at once (limit: {limit} cells, about 25,000 rows at 8 columns). Enter a smaller range in Print area, such as A1:J5000, and print it in parts.", "تم تجاوز حد خلايا الطباعة: {limit}. قلّص نطاق الطباعة."],
   tooManyPages: ["প্রিন্টের পৃষ্ঠাসীমা ছাড়িয়েছে। সীমা: {limit}।", "Print page limit exceeded: {limit}.", "تم تجاوز حد صفحات الطباعة: {limit}."],
   belowMinimumScale: ["এই বিন্যাস সর্বনিম্ন {min}% আকারেও ফিট হচ্ছে না। পরিসর ছোট করুন।", "This layout does not fit even at the minimum scale of {min}%. Reduce the print area.", "هذا التخطيط لا يلائم الصفحة حتى عند الحد الأدنى للمقياس وهو {min}%. قلّص نطاق الطباعة."],
   headingTooTall: ["শিরোনামের সারি পুরো পৃষ্ঠা নিয়ে নিচ্ছে। আকার কমান।", "The heading row fills the printable page. Reduce the scale.", "يشغل صف العنوان كامل مساحة الطباعة. قلّل المقياس."],
@@ -360,6 +360,8 @@ export function getPrintErrorMessage(error: unknown, language: PrintLanguage): s
     return translate(language, error.key, error.parameters);
   }
   const text = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  // Size-limit errors also contain the words "print area"; they must not be reported as an invalid range.
+  if (/too large|axis scan limit|200,000|200000/i.test(text) || text.normalize("NFC").includes("অতিরিক্ত বড়")) return t("tooManyCells", { limit: 200000 });
   if (/print area|printArea/i.test(text)) return t("invalidPrintArea");
   if (/10%|10 থেকে 400/.test(text)) return t("belowMinimumScale", { min: 10 });
   if (/heading/i.test(text)) return t("headingTooTall");

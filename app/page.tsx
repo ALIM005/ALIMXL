@@ -9360,7 +9360,7 @@ export default function ExcelStudioPage() {
     return false;
   }, [sheet.cells, sheet.hasRowMerges]);
   const virtualizeRows = !hasRowMerges && sheet.gridRows > 150;
-  const ROW_BUFFER = Math.max(8, Math.min(16, Math.ceil(viewport.clientHeight / DEFAULT_ROW_HEIGHT)));
+  const ROW_BUFFER = Math.max(24, Math.min(48, Math.ceil(viewport.clientHeight / DEFAULT_ROW_HEIGHT) * 2));
 
   // Cumulative top offsets for rows (hidden rows have zero height)
   const rowOffsets = useMemo(() => {
@@ -12876,6 +12876,7 @@ export default function ExcelStudioPage() {
 
   const spellIssues = useMemo(() => {
     const issues: { key: string; word: string }[] = [];
+    if (!showSpellCheck) return issues;
     Object.entries(sheet.cells).forEach(([key, data]) => {
       if (!data.value || data.value.startsWith("=")) return;
       const words = data.value.match(/[A-Za-z]{3,}/g) || [];
@@ -12885,7 +12886,7 @@ export default function ExcelStudioPage() {
       });
     });
     return issues;
-  }, [sheet.cells]);
+  }, [sheet.cells, showSpellCheck]);
 
   const resizeColumn = (col: number, startX: number) => {
     const startWidth = sheet.colWidths[col] || DEFAULT_COL_WIDTH;

@@ -7,6 +7,15 @@ import {saveLocalWorkbook,type LocalWorkbook} from "../lib/local-workbooks";
 import {makeId} from "../lib/safe-id";
 interface Props {workbook:LocalWorkbook;enabled:boolean;onRecovered:()=>void}
 const message=(error:unknown)=>error instanceof Error?error.message:String(error);
+// createBackupText() is synchronous and fails above 25 MiB, so skip huge workbooks before any serialization.
+const MAX_AUTO_DRAFT_CELLS=250000;
+function exceedsDraftLimit(sheets:LocalWorkbook["sheets"]){
+  let count=0;
+  for(const sheet of sheets as readonly { cells: Record<string, unknown> }[]){
+    for(const key in sheet.cells){ if(key&&++count>MAX_AUTO_DRAFT_CELLS)return true; }
+  }
+  return false;
+}
 export default function RecoveryDrafts({workbook,enabled,onRecovered}:Props) {
   const {id,name,pageSize,orientation,activeSheetIndex,sheets}=workbook;
   const current=useRef<LocalWorkbook|null>(null);
@@ -30,6 +39,11 @@ export default function RecoveryDrafts({workbook,enabled,onRecovered}:Props) {
       const snapshot=current.current;
             if(typeof window!=="undefined" && window.matchMedia("(max-width: 767px)").matches)return;
       if(!snapshot || snapshot===previous.current || writing.current || lock.current)return;
+      if(exceedsDraftLimit(snapshot.sheets)){
+        previous.current=snapshot;
+        if(alive.current){setStatus("Recovery: বড় ওয়ার্কবুক — স্বয়ংক্রিয় draft বন্ধ");setError("");}
+        return;
+      }
       writing.current=true;
       try {
         if(!owner.current) owner.current=makeId();
@@ -39,7 +53,7 @@ export default function RecoveryDrafts({workbook,enabled,onRecovered}:Props) {
         await writeRecovery(record);
         previous.current=snapshot;
         if(alive.current){setStatus(`Recovery draft: ${new Date(record.capturedAt).toLocaleTimeString()}`);setError("");}
-      } catch(cause){if(alive.current){setError(message(cause));setStatus("Recovery: সেভ হয়নি");}}
+      } catch(cause){if(/25 MiB/.test(message(cause)))previous.current=snapshot;if(alive.current){setError(message(cause));setStatus("Recovery: সেভ হয়নি");}}
       finally{writing.current=false;}
     };
     const initialRefresh = window.setTimeout(() => { void refresh(); }, 0);
