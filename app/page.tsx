@@ -6403,6 +6403,35 @@ export default function ExcelStudioPage() {
 
   // Each top-level formula evaluation gets a local cache. This avoids mutating refs
   // during React render while still preventing repeated work inside nested formulas
+  const evalCacheRef = useRef<{ sheets: WorkbookSheet[]; spill: unknown; map: Map<string, EvalResult> } | null>(null);
+  const sharedEvalCache = useMemo(() => {
+    type LiteCell = { value?: unknown; style?: { numberFormat?: string } } | undefined;
+    const sameValues = (a: WorkbookSheet, b: WorkbookSheet): boolean => {
+      if (a === b) return true;
+      if (a.id !== b.id) return false;
+      const ac = a.cells as unknown as Record<string, LiteCell>;
+      const bc = b.cells as unknown as Record<string, LiteCell>;
+      if (ac === bc) return true;
+      let na = 0;
+      for (const k in bc) {
+        na += 1;
+        const x = ac[k];
+        const y = bc[k];
+        if (x === y) continue;
+        if (x?.value !== y?.value || x?.style?.numberFormat !== y?.style?.numberFormat) return false;
+      }
+      return na === Object.keys(ac).length;
+    };
+    const spillKey: unknown = spillSettings.status === "enabled" ? (Object.keys(spillCalculationStatus.errors).length === 0 ? "no-spill-errors" : spillCalculationStatus) : null;
+    const prev = evalCacheRef.current;
+    if (prev && prev.spill === spillKey && prev.sheets.length === sheets.length && sheets.every((sh, i) => sameValues(prev.sheets[i], sh))) {
+      evalCacheRef.current = { sheets, spill: spillKey, map: prev.map };
+      return prev.map;
+    }
+    const map = new Map<string, EvalResult>();
+    evalCacheRef.current = { sheets, spill: spillKey, map };
+    return map;
+  }, [sheet, sheets, spillSettings.status, spillCalculationStatus]);
   const getCellValue = useCallback(
     (
       key: string,
@@ -6410,7 +6439,7 @@ export default function ExcelStudioPage() {
       activeSheet: WorkbookSheet = sheet,
       allSheets: WorkbookSheet[] = sheets
     ): EvalResult => {
-      const evaluationCache = new Map<string, EvalResult>();
+      const evaluationCache = activeSheet === sheet && allSheets === sheets ? sharedEvalCache : new Map<string, EvalResult>();
 
       const resolveCellValue = (
         targetKey: string,
@@ -6431,7 +6460,7 @@ export default function ExcelStudioPage() {
         if (cell?.style?.numberFormat === "text") return raw;
         if (!raw.startsWith("=")) return parseNumericCell(raw);
 
-        const visitKey = `${historyVersion}:${currentSheet.id}!${targetKey}`;
+        const visitKey = `${currentSheet.id}!${targetKey}`;
         if (currentVisiting.has(visitKey)) return "#CIRCULAR!";
 
         const cached = evaluationCache.get(visitKey);
@@ -6526,6 +6555,7 @@ export default function ExcelStudioPage() {
       historyVersion,
       spillSettings.status,
       spillCalculationStatus,
+      sharedEvalCache,
     ]
   );
 
