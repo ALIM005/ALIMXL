@@ -2209,13 +2209,20 @@ function cycleReferencesInFormula(text: string, caret: number | null): { text: s
 }
 
 // Last row containing data (zero-based); -1 if no data exists
+let lastUsedRowCache: WeakMap<object, number> | null = null;
+
 function getLastUsedRow(cells: CellMap): number {
+  if (lastUsedRowCache) {
+    const cached = lastUsedRowCache.get(cells as object);
+    if (cached !== undefined) return cached;
+  }
   let last = -1;
   for (const [key, data] of Object.entries(cells)) {
     if (!data || (data.value === "" && !data.image)) continue;
     const pos = parseKey(key);
     if (pos && pos.row > last) last = pos.row;
   }
+  if (lastUsedRowCache) lastUsedRowCache.set(cells as object, last);
   return last;
 }
 
@@ -12076,6 +12083,7 @@ export default function ExcelStudioPage() {
 
   const handleExportAlimxl = async (): Promise<void> => {
     try {
+      lastUsedRowCache = new WeakMap<object, number>();
       const blob = await exportXlsxWorkbook({
         sheets,
         namedRanges: workbookNamedRanges,
@@ -12095,6 +12103,7 @@ export default function ExcelStudioPage() {
         },
       });
 
+      lastUsedRowCache = null;
       const result = await saveDeviceFile({
         suggestedName: `${workbookName.trim() || "workbook"}.xlsx`,
         blob,
@@ -12123,6 +12132,7 @@ export default function ExcelStudioPage() {
         );
       }
     } catch (error) {
+      lastUsedRowCache = null;
       console.error("ALIMXL XLSX export failed:", error);
 
       const message =
