@@ -2518,6 +2518,20 @@ function sameSheetName(a: string, b: string): boolean {
 }
 
 // Rewrite references in every formula on every workbook sheet using rewriteFor(ownerSheet)
+const formulaCellCache = new WeakMap<object, Array<{ key: string; value: string }>>();
+
+function getFormulaCells(cells: CellMap): Array<{ key: string; value: string }> {
+  let cached = formulaCellCache.get(cells as object);
+  if (cached) return cached;
+  cached = [];
+  for (const [key, cell] of Object.entries(cells)) {
+    if (!cell || typeof cell.value !== "string" || !cell.value.startsWith("=")) continue;
+    cached.push({ key, value: cell.value });
+  }
+  formulaCellCache.set(cells as object, cached);
+  return cached;
+}
+
 function rewriteWorkbookFormulas(
   allSheets: WorkbookSheet[],
   rewriteFor: (owner: WorkbookSheet) => (ref: FormulaRefInfo) => FormulaRefInfo | null
@@ -2526,12 +2540,11 @@ function rewriteWorkbookFormulas(
     const rewrite = rewriteFor(owner);
     let nextCells: CellMap | null = null;
 
-    for (const [key, cell] of Object.entries(owner.cells)) {
-      if (!cell || typeof cell.value !== "string" || !cell.value.startsWith("=")) continue;
-      const updated = "=" + rewriteFormulaReferences(cell.value.slice(1), rewrite);
-      if (updated === cell.value) continue;
+    for (const item of getFormulaCells(owner.cells)) {
+      const updated = "=" + rewriteFormulaReferences(item.value.slice(1), rewrite);
+      if (updated === item.value) continue;
       if (!nextCells) nextCells = { ...owner.cells };
-      nextCells[key] = { ...cell, value: updated };
+      nextCells[item.key] = { ...owner.cells[item.key], value: updated };
     }
 
     return nextCells ? { ...owner, cells: nextCells } : owner;
