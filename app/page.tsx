@@ -2137,18 +2137,37 @@ function parseKey(key: string): { row: number; col: number } | null {
   return { row: parseInt(m[2], 10) - 1, col: letterToCol(m[1].toUpperCase()) };
 }
 
+const autoInputColumnCache = new WeakMap<object, Map<number, Array<{ key: string; value: string }>>>();
+
+function buildAutoInputColumnIndex(cells: CellMap): Map<number, Array<{ key: string; value: string }>> {
+  let index = autoInputColumnCache.get(cells as object);
+  if (index) return index;
+  index = new Map();
+  for (const [key, data] of Object.entries(cells)) {
+    const pos = parseKey(key);
+    if (!pos) continue;
+    const v = data.value;
+    if (!v || v.startsWith("=")) continue;
+    let arr = index.get(pos.col);
+    if (!arr) { arr = []; index.set(pos.col, arr); }
+    arr.push({ key, value: v });
+  }
+  autoInputColumnCache.set(cells as object, index);
+  return index;
+}
+
 function findAutoInputSuggestion(cells: CellMap, editingKey: string, typed: string): string | null {
   if (!typed || typed.startsWith("=") || /^[\d\s.,+-]+$/.test(typed)) return null;
   const pos = parseKey(editingKey);
   if (!pos) return null;
   const needle = typed.toLowerCase();
+  const index = buildAutoInputColumnIndex(cells);
+  const candidates = index.get(pos.col) || [];
   let best: string | null = null;
-  for (const [key, data] of Object.entries(cells)) {
-    if (key === editingKey) continue;
-    const other = parseKey(key);
-    if (!other || other.col !== pos.col) continue;
-    const v = data.value;
-    if (!v || v.startsWith("=") || v.length <= typed.length) continue;
+  for (const item of candidates) {
+    if (item.key === editingKey) continue;
+    const v = item.value;
+    if (v.length <= typed.length) continue;
     if (v.toLowerCase().startsWith(needle) && (best === null || v.length < best.length)) best = v;
   }
   return best;
