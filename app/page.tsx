@@ -307,6 +307,7 @@ interface WorkbookSheet {
   hiddenRows: number[];
   hiddenCols: number[];
   filters: Record<number, string>;
+  autoFilterRange?: AutoFilterRange | null;
   colWidths: Record<number, number>;
   rowHeights: Record<number, number>;
   frozenRows: number;
@@ -2126,6 +2127,37 @@ function letterToCol(letters: string): number {
   let n = 0;
   for (let i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64);
   return n - 1;
+}
+
+interface AutoFilterRange {
+  headerRow: number;
+  lastRow: number;
+  c1: number;
+  c2: number;
+}
+
+function shiftAutoFilterRange(
+  range: AutoFilterRange | null | undefined,
+  axis: "row" | "col",
+  kind: "insert" | "delete",
+  at: number
+): AutoFilterRange | null | undefined {
+  if (!range) return range;
+  const lo = axis === "row" ? range.headerRow : range.c1;
+  const hi = axis === "row" ? range.lastRow : range.c2;
+  let nlo = lo;
+  let nhi = hi;
+  if (kind === "insert") {
+    if (lo >= at) nlo += 1;
+    if (hi >= at) nhi += 1;
+  } else {
+    if (lo > at) nlo -= 1;
+    if (hi >= at) nhi -= 1;
+  }
+  if (nhi < nlo) return null;
+  return axis === "row"
+    ? { ...range, headerRow: nlo, lastRow: nhi }
+    : { ...range, c1: nlo, c2: nhi };
 }
 
 function cellKey(row: number, col: number): string {
@@ -8738,6 +8770,7 @@ export default function ExcelStudioPage() {
         colWidths: nextColWidths,
         filters: nextFilters,
         hiddenCols: nextHiddenCols,
+        autoFilterRange: shiftAutoFilterRange(s.autoFilterRange, "col", "insert", atCol),
         gridCols: Math.min(s.gridCols + 1, MAX_COLS),
       };
     }, { axis: "col", kind: "insert", at: atCol });
@@ -8797,6 +8830,7 @@ export default function ExcelStudioPage() {
         colWidths: nextColWidths,
         filters: nextFilters,
         hiddenCols: nextHiddenCols,
+        autoFilterRange: shiftAutoFilterRange(s.autoFilterRange, "col", "delete", atCol),
         gridCols: Math.max(1, s.gridCols - 1),
       };
     }, { axis: "col", kind: "delete", at: atCol });
@@ -8894,6 +8928,7 @@ export default function ExcelStudioPage() {
         rowHeights: nextRowHeights,
         hiddenRows: nextHiddenRows,
         groups: nextGroups,
+        autoFilterRange: shiftAutoFilterRange(s.autoFilterRange, "row", "insert", atRow),
         gridRows: Math.min(s.gridRows + 1, MAX_ROWS),
       };
     }, { axis: "row", kind: "insert", at: atRow });
@@ -8954,6 +8989,7 @@ export default function ExcelStudioPage() {
         rowHeights: nextRowHeights,
         hiddenRows: nextHiddenRows,
         groups: nextGroups,
+        autoFilterRange: shiftAutoFilterRange(s.autoFilterRange, "row", "delete", atRow),
         gridRows: Math.max(1, s.gridRows - 1),
       };
     }, { axis: "row", kind: "delete", at: atRow });
@@ -10025,6 +10061,14 @@ export default function ExcelStudioPage() {
   );
 
   const autoFilterColumnBounds = useMemo(() => {
+    const afr = sheet.autoFilterRange;
+    if (afr) {
+      const rangeBounds = new Map<number, { headerRow: number; lastRow: number }>();
+      for (let c = afr.c1; c <= afr.c2; c++) {
+        rangeBounds.set(c, { headerRow: afr.headerRow, lastRow: afr.lastRow });
+      }
+      return rangeBounds;
+    }
     const boundsKey = sheet.gridRows + ":" + sheet.gridCols;
     const prevCells = styleOnlyParent.get(sheet.cells);
     const cacheEntry = derivedRef.current.get(sheet.cells) ?? (prevCells ? derivedRef.current.get(prevCells) : undefined) ?? {};
@@ -10078,7 +10122,7 @@ export default function ExcelStudioPage() {
     cacheEntry.bounds = lazy;
     cacheEntry.boundsKey = boundsKey;
     return lazy;
-  }, [sheet.cells, sheet.gridRows, sheet.gridCols]);
+  }, [sheet.cells, sheet.gridRows, sheet.gridCols, sheet.autoFilterRange]);
 
   const computeColumnUniqueValues = useCallback(
     (col: number): AutoFilterOption[] => {
@@ -10086,13 +10130,40 @@ export default function ExcelStudioPage() {
       if (!bounds) return [];
 
       const counts = new Map<string, number>();
+      const displayMemo = new Map<string, string>();
 
       for (
         let row = bounds.headerRow + 1;
         row <= bounds.lastRow;
         row++
       ) {
-        const value = getDisplayValue(cellKey(row, col));
+        const key = cellKey(row, col);
+        const cell = sheet.cells[key];
+        const stored: unknown = cell?.value;
+        let value: string;
+
+        if (typeof stored === "string" && stored.startsWith("=")) {
+          value = getDisplayValue(key);
+        } else {
+          const style = cell?.style;
+          const sig = style
+            ? [
+                style.numberFormat ?? "",
+                style.decimals ?? "",
+                style.currencyCode ?? "",
+                style.customFormat ?? "",
+                style.dateTimeFormat ? JSON.stringify(style.dateTimeFormat) : "",
+              ].join("|")
+            : "";
+          const memoKey = typeof stored + ":" + String(stored) + "\u0001" + sig;
+          const hit = displayMemo.get(memoKey);
+          if (hit !== undefined) {
+            value = hit;
+          } else {
+            value = getDisplayValue(key);
+            displayMemo.set(memoKey, value);
+          }
+        }
         counts.set(value, (counts.get(value) || 0) + 1);
       }
 
@@ -10122,7 +10193,9 @@ export default function ExcelStudioPage() {
       }
       const hit = cache.entries.get(col);
       if (hit) return hit;
+      const t0 = performance.now();
       const result = computeColumnUniqueValues(col);
+      console.log("[FILTER] unique ms", Math.round(performance.now() - t0), "distinct", result.length);
       cache.entries.set(col, result);
       return result;
     },
@@ -10346,12 +10419,24 @@ export default function ExcelStudioPage() {
   const autoFilterMenuCol = autoFilterMenu ? autoFilterMenu.col : null;
 
   const autoFilterMenuBgColors = useMemo<AutoFilterColorOption[]>(
-    () => (autoFilterMenuCol === null ? [] : getColumnColorOptions(autoFilterMenuCol, "bg")),
+    () => {
+      if (autoFilterMenuCol === null) return [];
+      const t0 = performance.now();
+      const r = getColumnColorOptions(autoFilterMenuCol, "bg");
+      console.log("[FILTER] bg colors ms", Math.round(performance.now() - t0));
+      return r;
+    },
     [autoFilterMenuCol, getColumnColorOptions]
   );
 
   const autoFilterMenuFontColors = useMemo<AutoFilterColorOption[]>(
-    () => (autoFilterMenuCol === null ? [] : getColumnColorOptions(autoFilterMenuCol, "font")),
+    () => {
+      if (autoFilterMenuCol === null) return [];
+      const t0 = performance.now();
+      const r = getColumnColorOptions(autoFilterMenuCol, "font");
+      console.log("[FILTER] font colors ms", Math.round(performance.now() - t0));
+      return r;
+    },
     [autoFilterMenuCol, getColumnColorOptions]
   );
 
@@ -10456,6 +10541,69 @@ export default function ExcelStudioPage() {
     setAutoFilterDraft,
   ]);
 
+  const computeAutoFilterRange = useCallback((): AutoFilterRange | null => {
+    const hasValue = (r: number, c: number) => {
+      const v = sheet.cells[cellKey(r, c)]?.value;
+      return v !== undefined && v !== null && String(v).trim() !== "";
+    };
+    const maxR = sheet.gridRows - 1;
+    const maxC = sheet.gridCols - 1;
+    const rLo = Math.max(0, Math.min(selection.r1, selection.r2));
+    const rHi = Math.min(maxR, Math.max(selection.r1, selection.r2));
+    const cLo = Math.max(0, Math.min(selection.c1, selection.c2));
+    const cHi = Math.min(maxC, Math.max(selection.c1, selection.c2));
+
+    if (rLo === rHi && cLo === cHi) {
+      if (!hasValue(rLo, cLo)) return null;
+      let top = rLo;
+      let bottom = rLo;
+      let left = cLo;
+      let right = cLo;
+      const rowHas = (r: number, a: number, b: number) => {
+        for (let c = a; c <= b; c++) if (hasValue(r, c)) return true;
+        return false;
+      };
+      const colHas = (c: number, a: number, b: number) => {
+        for (let r = a; r <= b; r++) if (hasValue(r, c)) return true;
+        return false;
+      };
+      let changed = true;
+      while (changed) {
+        changed = false;
+        while (top > 0 && rowHas(top - 1, Math.max(0, left - 1), Math.min(maxC, right + 1))) { top--; changed = true; }
+        while (bottom < maxR && rowHas(bottom + 1, Math.max(0, left - 1), Math.min(maxC, right + 1))) { bottom++; changed = true; }
+        while (left > 0 && colHas(left - 1, Math.max(0, top - 1), Math.min(maxR, bottom + 1))) { left--; changed = true; }
+        while (right < maxC && colHas(right + 1, Math.max(0, top - 1), Math.min(maxR, bottom + 1))) { right++; changed = true; }
+      }
+      return { headerRow: top, lastRow: bottom, c1: left, c2: right };
+    }
+
+    let minR = Infinity;
+    let maxRow = -1;
+    let minC = Infinity;
+    let maxCol = -1;
+    for (const key in sheet.cells) {
+      const pos = parseKey(key);
+      if (!pos) continue;
+      if (pos.row < rLo || pos.row > rHi || pos.col < cLo || pos.col > cHi) continue;
+      const v = sheet.cells[key]?.value;
+      if (v === undefined || v === null || String(v).trim() === "") continue;
+      if (pos.row < minR) minR = pos.row;
+      if (pos.row > maxRow) maxRow = pos.row;
+      if (pos.col < minC) minC = pos.col;
+      if (pos.col > maxCol) maxCol = pos.col;
+    }
+    if (maxRow < 0) return null;
+    const fullCols = rLo === 0 && rHi >= maxR;
+    const fullRows = cLo === 0 && cHi >= maxC;
+    return {
+      headerRow: fullCols ? minR : rLo,
+      lastRow: fullCols ? maxRow : rHi,
+      c1: fullRows ? minC : cLo,
+      c2: fullRows ? maxCol : cHi,
+    };
+  }, [sheet.cells, sheet.gridRows, sheet.gridCols, selection]);
+
   const toggleAutoFilter = useCallback(() => {
     const hasActiveFilters = Object.keys(sheet.filters || {}).length > 0;
 
@@ -10467,15 +10615,23 @@ export default function ExcelStudioPage() {
       updateSheet({
         filters: {},
         hiddenRows: [],
+        autoFilterRange: null,
       });
 
       showToast("AutoFilter turned off.");
       return;
     }
 
+    const range = computeAutoFilterRange();
+    if (!range) {
+      showToast("AutoFilter not possible. Select a cell with data, or select a range.");
+      return;
+    }
+    updateSheet({ autoFilterRange: range });
     setAutoFilterEnabled(true);
     showToast("AutoFilter turned on. Use the header dropdown arrows to filter.");
   }, [
+    computeAutoFilterRange,
     autoFilterIsEnabled,
     sheet.filters,
     updateSheet,
@@ -17719,7 +17875,7 @@ export default function ExcelStudioPage() {
 
                             {sheet.filters[c] && <Icons.Filter size={11} className="text-white" />}
 
-                            {(autoFilterIsEnabled || !!sheet.filters[c]) && (
+                            {!sheet.autoFilterRange && (autoFilterIsEnabled || !!sheet.filters[c]) && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -18026,6 +18182,38 @@ export default function ExcelStudioPage() {
                                 <span
                                   className="pointer-events-none absolute bottom-0 left-0 z-30 h-0.75 w-full bg-[#107C10]"
                                 />
+                              )}
+
+                              {sheet.autoFilterRange &&
+                                autoFilterIsEnabled &&
+                                !isEditing &&
+                                r === sheet.autoFilterRange.headerRow &&
+                                c >= sheet.autoFilterRange.c1 &&
+                                c <= sheet.autoFilterRange.c2 && (
+                                <button
+                                  type="button"
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onDoubleClick={(e) => e.stopPropagation()}
+                                  onContextMenu={(e) => e.stopPropagation()}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openAutoFilterMenu(c, e);
+                                  }}
+                                  title={"AutoFilter " + colToLetter(c)}
+                                  aria-label={"AutoFilter " + colToLetter(c)}
+                                  className={
+                                    "absolute bottom-0.5 right-0.5 z-20 flex h-4 w-4 items-center justify-center rounded-sm border border-[#7F7F7F] text-[#333] shadow-sm hover:bg-[#E5F1FB] " +
+                                    (sheet.filters[c] ? "bg-[#CCE4F7] ring-1 ring-[#0057B7]" : "bg-white")
+                                  }
+                                >
+                                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                                    <path d="M1.5 3.5 L5 7 L8.5 3.5" fill="none" stroke="#222222" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                                  </svg>
+                                </button>
                               )}
 
                               {showCommentMarkers && data?.comment && (
