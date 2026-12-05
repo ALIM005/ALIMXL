@@ -7,7 +7,7 @@ import {
   evalMoreFunction as libEvalMoreFunction,
   rewriteDynamicArgs as libRewriteDynamicArgs,
 } from "../lib/formula-core.mjs";
-import { copyCells } from "../lib/copy-cells";
+import { compareCells, copyCells, plainCells } from "../lib/copy-cells";
 import {
   evaluateSpillFunction,
   isSpillFunction,
@@ -6140,7 +6140,7 @@ export default function ExcelStudioPage() {
         throw new Error("অন্তত একটি শিট থাকতে হবে।");
       }
 
-      const isolatedSheets = structuredClone(nextSheets);
+      const isolatedSheets = structuredClone(nextSheets.map((s) => ({ ...s, cells: plainCells(s.cells) })));
 
       undoStackRef.current = [];
       redoStackRef.current = [];
@@ -6272,7 +6272,7 @@ export default function ExcelStudioPage() {
       }
       return;
     }
-    const draft = structuredClone(sheets);
+    const draft = structuredClone(sheets.map((s) => ({ ...s, cells: plainCells(s.cells) })));
     const host = createSpillHost(
       { sheets: draft, cellKey },
       { spillRegistry: registry, spillDependencyManager: manager, onSpillChanged: () => { } }
@@ -6488,7 +6488,7 @@ export default function ExcelStudioPage() {
       const ac = a.cells as unknown as Record<string, LiteCell>;
       const bc = b.cells as unknown as Record<string, LiteCell>;
       if (ac === bc) return true;
-      if (styleOnlyParent.get(bc) === ac) return true;
+      if (styleOnlyParent.get(bc) === ac) return true; const fast = compareCells(ac, bc, (x: LiteCell, y: LiteCell) => x === y || (x?.value === y?.value && x?.style?.numberFormat === y?.style?.numberFormat)); if (fast !== null) return fast;
       let na = 0;
       for (const k in bc) {
         na += 1;
