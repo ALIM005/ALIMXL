@@ -67,12 +67,24 @@ ALIMXL
 │  ├─ UpgradeDialog.tsx
 │  ├─ WelcomeGate.tsx
 │  └─ WelcomeScreen.tsx
+├─ docs
+│  ├─ manual-production-checklist.csv
+│  ├─ manual-test-log.csv
+│  ├─ PRODUCTION-READINESS.md
+│  ├─ results
+│  │  ├─ 2-function-coverage.csv
+│  │  ├─ 3-menu-actions.csv
+│  │  ├─ 4-test-raw.txt
+│  │  ├─ 4-test-run.txt
+│  │  ├─ 4-tests.csv
+│  │  ├─ ALIMXL-result-sheet.xlsx
+│  │  ├─ production-gates.csv
+│  │  └─ production-gates.xlsx
+│  └─ STATUS.md
 ├─ eslint.config.mjs
-├─ FINAL-CHECK-BN.txt
 ├─ fix-lint-all.mjs
 ├─ fix-mailto.mjs
 ├─ fix-ts-export.mjs
-├─ formula-engine-extracted.txt
 ├─ lib
 │  ├─ app-brand.ts
 │  ├─ app-settings.ts
@@ -95,6 +107,7 @@ ALIMXL
 │  ├─ formula-advanced-5.mjs
 │  ├─ formula-advanced-registry.mjs
 │  ├─ formula-core.mjs
+│  ├─ help-content.ts
 │  ├─ license-core.d.mts
 │  ├─ license-core.mjs
 │  ├─ license-grants.d.mts
@@ -355,8 +368,10 @@ ALIMXL
 │  └─ sw.js
 ├─ README.md
 ├─ scripts
+│  ├─ generate-result-sheets.mjs
 │  ├─ license-doctor.mjs
-│  └─ license-tools.mjs
+│  ├─ license-tools.mjs
+│  └─ production-check.mjs
 ├─ supabase
 │  ├─ license_grants.sql
 │  └─ license_trials.sql
@@ -390,14 +405,4 @@ ALIMXL
 │  ├─ xlsx-data-validation.test.mjs
 │  ├─ xlsx-named-ranges.test.mjs
 │  └─ xlsx-round-trip.test.mjs
-├─ tsconfig.json
-├─ UPDATE-CHANGES.patch
-├─ UPDATE-COMPARISON.txt
-├─ update-docs
-│  ├─ INSTALL-BN.txt
-│  ├─ MANIFEST.json
-│  ├─ README.txt
-│  └─ TEST-RESULTS.txt
-├─ UPDATE-NOTES.md
-├─ UPDATE-TEST-RESULTS.txt
-└─ WARNING-REMEDIATION-NOTES-BN.txt
+└─ tsconfig.json
