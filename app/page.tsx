@@ -6261,7 +6261,8 @@ export default function ExcelStudioPage() {
     const collectActiveSpillAnchors = () => {
       const anchors = new Set<string>();
       for (const currentSheet of draft) {
-        for (const [key, cell] of Object.entries(currentSheet.cells || {})) {
+        const cells = currentSheet.cells || {};
+        for (const [key, cell] of Object.entries(cells)) {
           const raw = cell?.value ?? "";
           if (!raw.startsWith("=")) continue;
           const match = /^=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\(/.exec(raw);
