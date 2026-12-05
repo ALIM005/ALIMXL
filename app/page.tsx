@@ -10080,7 +10080,7 @@ export default function ExcelStudioPage() {
     return lazy;
   }, [sheet.cells, sheet.gridRows, sheet.gridCols]);
 
-  const getColumnUniqueValues = useCallback(
+  const computeColumnUniqueValues = useCallback(
     (col: number): AutoFilterOption[] => {
       const bounds = autoFilterColumnBounds.get(col);
       if (!bounds) return [];
@@ -10102,14 +10102,31 @@ export default function ExcelStudioPage() {
           label: value === "" ? "(Empty)" : value,
           count,
         }))
-        .sort((a, b) =>
-          a.label.localeCompare(b.label, undefined, {
-            numeric: true,
-            sensitivity: "base",
-          })
-        );
+        .sort((a, b) => autoFilterCollator.compare(a.label, b.label));
     },
     [autoFilterColumnBounds, getDisplayValue]
+  );
+
+  const uniqueValuesCacheRef = useRef<{
+    display: unknown;
+    cells: unknown;
+    entries: Map<number, AutoFilterOption[]>;
+  } | null>(null);
+
+  const getColumnUniqueValues = useCallback(
+    (col: number): AutoFilterOption[] => {
+      let cache = uniqueValuesCacheRef.current;
+      if (!cache || cache.display !== getDisplayValue || cache.cells !== sheet.cells) {
+        cache = { display: getDisplayValue, cells: sheet.cells, entries: new Map() };
+        uniqueValuesCacheRef.current = cache;
+      }
+      const hit = cache.entries.get(col);
+      if (hit) return hit;
+      const result = computeColumnUniqueValues(col);
+      cache.entries.set(col, result);
+      return result;
+    },
+    [computeColumnUniqueValues, getDisplayValue, sheet.cells]
   );
 
   const getColumnColorOptions = useCallback(
@@ -10325,6 +10342,18 @@ export default function ExcelStudioPage() {
     ]
   );
 
+
+  const autoFilterMenuCol = autoFilterMenu ? autoFilterMenu.col : null;
+
+  const autoFilterMenuBgColors = useMemo<AutoFilterColorOption[]>(
+    () => (autoFilterMenuCol === null ? [] : getColumnColorOptions(autoFilterMenuCol, "bg")),
+    [autoFilterMenuCol, getColumnColorOptions]
+  );
+
+  const autoFilterMenuFontColors = useMemo<AutoFilterColorOption[]>(
+    () => (autoFilterMenuCol === null ? [] : getColumnColorOptions(autoFilterMenuCol, "font")),
+    [autoFilterMenuCol, getColumnColorOptions]
+  );
 
   const openAutoFilterMenu = useCallback(
     (col: number, e?: React.MouseEvent) => {
@@ -18766,8 +18795,8 @@ export default function ExcelStudioPage() {
           draft={autoFilterDraft}
           setDraft={setAutoFilterDraft}
           options={getColumnUniqueValues(autoFilterMenu.col)}
-          bgColors={getColumnColorOptions(autoFilterMenu.col, "bg")}
-          fontColors={getColumnColorOptions(autoFilterMenu.col, "font")}
+          bgColors={autoFilterMenuBgColors}
+          fontColors={autoFilterMenuFontColors}
           onSortAsc={() => {
             sortColumn(autoFilterMenu.col, "asc");
             setAutoFilterMenu(null);
@@ -20089,6 +20118,11 @@ interface SpreadsheetToolbarButton {
   dropdownItems?: ToolbarDropdownItem[];
   dropdownExtra?: () => React.ReactNode;
 }
+
+const autoFilterCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
 
 function AutoFilterDropdown({
   refObject,
