@@ -7,7 +7,7 @@ import {
   evalMoreFunction as libEvalMoreFunction,
   rewriteDynamicArgs as libRewriteDynamicArgs,
 } from "../lib/formula-core.mjs";
-import { compareCells, copyCells, plainCells } from "../lib/copy-cells";
+import { compareCells, copyCells, plainCells, setCell, recallMergeFlag, rememberMergeFlag } from "../lib/copy-cells";
 import {
   evaluateSpillFunction,
   isSpillFunction,
@@ -6706,6 +6706,10 @@ export default function ExcelStudioPage() {
     () => {
       if (sheet.hasColumnMerges === false) return false;
       if (sheet.hasColumnMerges === true) return true;
+    {
+      const inherited = recallMergeFlag(sheet.cells, "col");
+      if (inherited !== undefined) return inherited;
+    }
       const prevCells = styleOnlyParent.get(sheet.cells);
       const entry = derivedRef.current.get(sheet.cells) ?? (prevCells ? derivedRef.current.get(prevCells) : undefined) ?? {};
       derivedRef.current.set(sheet.cells, entry);
@@ -6715,6 +6719,7 @@ export default function ExcelStudioPage() {
         if ((sheet.cells[key].colSpan || 1) > 1) { result = true; break; }
       }
       entry.merges = result;
+    rememberMergeFlag(sheet.cells, "col", result);
       return result;
     },
     [sheet.cells, sheet.hasColumnMerges]
@@ -7103,7 +7108,7 @@ export default function ExcelStudioPage() {
   const setCellValue = useCallback(
     (key: string, value: string) => {
       updateSheet((s) => ({
-        cells: { ...s.cells, [key]: { ...(s.cells[key] || { value: "" }), value } },
+        cells: setCell(s.cells, key, { ...(s.cells[key] || { value: "" }), value }),
       }));
       // Record this cell-value change as an action when Macro recording is enabled
       recordAction({ type: "SET_VALUE", keys: [key], value });
@@ -9482,6 +9487,10 @@ export default function ExcelStudioPage() {
   const hasRowMerges = useMemo(() => {
     if (sheet.hasRowMerges === false) return false;
     if (sheet.hasRowMerges === true) return true;
+    {
+      const inherited = recallMergeFlag(sheet.cells, "row");
+      if (inherited !== undefined) return inherited;
+    }
     const prevCells = styleOnlyParent.get(sheet.cells);
     const entry = derivedRef.current.get(sheet.cells) ?? (prevCells ? derivedRef.current.get(prevCells) : undefined) ?? {};
     derivedRef.current.set(sheet.cells, entry);
@@ -9491,6 +9500,7 @@ export default function ExcelStudioPage() {
       if ((sheet.cells[key].rowSpan || 1) > 1) { result = true; break; }
     }
     entry.rowMerges = result;
+    rememberMergeFlag(sheet.cells, "row", result);
     return result;
   }, [sheet.cells, sheet.hasRowMerges]);
   const virtualizeRows = !hasRowMerges && sheet.gridRows > 150;

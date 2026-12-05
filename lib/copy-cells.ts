@@ -1,7 +1,13 @@
 const CHUNK_COUNT = 1024;
+const BASE_DIRTY_LIMIT = 2000;
 
 type AnyCells = Record<string, any>;
-type Store = { chunks: AnyCells[]; owned: Set<number> };
+type Store = {
+  chunks: AnyCells[];
+  owned: Set<number>;
+  base?: object;
+  dirty: Set<string>;
+};
 
 const stores = new WeakMap<object, Store>();
 
@@ -29,8 +35,17 @@ function ownChunk(store: Store, index: number): AnyCells {
   return store.chunks[index];
 }
 
-function createChunked(chunks: AnyCells[]): AnyCells {
-  const store: Store = { chunks, owned: new Set<number>() };
+function createChunked(
+  chunks: AnyCells[],
+  base?: object,
+  dirty?: Set<string>,
+): AnyCells {
+  const store: Store = {
+    chunks,
+    owned: new Set<number>(),
+    base,
+    dirty: dirty ?? new Set<string>(),
+  };
   const proxy = new Proxy(store, {
     get(target, key) {
       if (typeof key !== "string") return undefined;
@@ -42,11 +57,13 @@ function createChunked(chunks: AnyCells[]): AnyCells {
     },
     set(target, key, value) {
       if (typeof key !== "string") return false;
+      if (target.base) target.dirty.add(key);
       ownChunk(target, hashKey(key))[key] = value;
       return true;
     },
     deleteProperty(target, key) {
       if (typeof key !== "string") return true;
+      if (target.base) target.dirty.add(key);
       delete ownChunk(target, hashKey(key))[key];
       return true;
     },
@@ -79,7 +96,13 @@ export function copyCells<T extends object>(cells: T): T {
   const existing = stores.get(cells as object);
   if (existing) {
     existing.owned.clear();
-    return createChunked(existing.chunks.slice()) as unknown as T;
+    const keepBase =
+      existing.base !== undefined && existing.dirty.size <= BASE_DIRTY_LIMIT;
+    return createChunked(
+      existing.chunks.slice(),
+      keepBase ? existing.base : undefined,
+      keepBase ? new Set(existing.dirty) : undefined,
+    ) as unknown as T;
   }
   const source = cells as unknown as AnyCells;
   const chunks: AnyCells[] = Array.from({ length: CHUNK_COUNT }, () =>
@@ -88,7 +111,7 @@ export function copyCells<T extends object>(cells: T): T {
   for (const key of Object.keys(source)) {
     chunks[hashKey(key)][key] = source[key];
   }
-  return createChunked(chunks) as unknown as T;
+  return createChunked(chunks, source) as unknown as T;
 }
 
 export function plainCells(cells: unknown): AnyCells {
@@ -106,7 +129,21 @@ export function compareCells(
 ): boolean | null {
   const sa = stores.get(a as object);
   const sb = stores.get(b as object);
-  if (!sa || !sb) return null;
+  if (!sa || !sb) {
+    if (sb && sb.base === (a as object)) {
+      for (const k of sb.dirty) {
+        if (!same((a as AnyCells)[k], (b as AnyCells)[k])) return false;
+      }
+      return true;
+    }
+    if (sa && sa.base === (b as object)) {
+      for (const k of sa.dirty) {
+        if (!same((a as AnyCells)[k], (b as AnyCells)[k])) return false;
+      }
+      return true;
+    }
+    return null;
+  }
   for (let i = 0; i < CHUNK_COUNT; i++) {
     const ca = sa.chunks[i];
     const cb = sb.chunks[i];
@@ -121,4 +158,56 @@ export function compareCells(
     if (na !== nb) return false;
   }
   return true;
+}
+
+export function setCell<T extends object>(cells: T, key: string, cell: unknown): T {
+  const previousCell = (cells as unknown as AnyCells)[key];
+  const next = copyCells(cells);
+  (next as unknown as AnyCells)[key] = cell;
+  inheritMergeFlags(cells, next, previousCell, cell);
+  return next;
+}
+
+export function countCellsUpTo(cells: unknown, limit: number): number {
+  let n = 0;
+  const store = stores.get(cells as object);
+  if (store) {
+    for (const chunk of store.chunks) {
+      for (const key in chunk) {
+        if (key && ++n >= limit) return n;
+      }
+    }
+    return n;
+  }
+  for (const key in cells as AnyCells) {
+    if (key && ++n >= limit) return n;
+  }
+  return n;
+}
+
+type MergeFlags = { row?: boolean; col?: boolean };
+const mergeFlags = new WeakMap<object, MergeFlags>();
+
+export function rememberMergeFlag(cells: unknown, axis: "row" | "col", value: boolean): void {
+  if (typeof cells !== "object" || cells === null) return;
+  const flags = mergeFlags.get(cells) ?? {};
+  flags[axis] = value;
+  mergeFlags.set(cells, flags);
+}
+
+export function recallMergeFlag(cells: unknown, axis: "row" | "col"): boolean | undefined {
+  if (typeof cells !== "object" || cells === null) return undefined;
+  return mergeFlags.get(cells)?.[axis];
+}
+
+function spanSignature(cell: any): string {
+  if (!cell) return "";
+  return String(cell.rowSpan ?? "") + "|" + String(cell.colSpan ?? "") + "|" + String(cell.mergedInto ?? "");
+}
+
+function inheritMergeFlags(prev: object, next: object, prevCell: unknown, nextCell: unknown): void {
+  const flags = mergeFlags.get(prev);
+  if (!flags) return;
+  if (spanSignature(prevCell) !== spanSignature(nextCell)) return;
+  mergeFlags.set(next, { ...flags });
 }
