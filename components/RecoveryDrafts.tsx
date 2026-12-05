@@ -4,7 +4,7 @@ import {createBackupText,parseBackupText} from "../lib/workbook-backup.mjs";
 import {makeRecoveryKey,makeRecoveryRecord,type RecoverySummary} from "../lib/recovery-policy.mjs";
 import {getRecovery,listRecovery,removeRecovery,writeRecovery} from "../lib/recovery-store";
 import {saveLocalWorkbook,type LocalWorkbook} from "../lib/local-workbooks";
-import {makeId} from "../lib/safe-id";
+import {makeId} from "../lib/safe-id"; import {countCellsUpTo} from "../lib/copy-cells";
 interface Props {workbook:LocalWorkbook;enabled:boolean;onRecovered:()=>void}
 const message=(error:unknown)=>error instanceof Error?error.message:String(error);
 // createBackupText() is synchronous and fails above 25 MiB, so skip huge workbooks before any serialization.
@@ -12,7 +12,7 @@ const MAX_AUTO_DRAFT_CELLS=250000;
 function exceedsDraftLimit(sheets:LocalWorkbook["sheets"]){
   let count=0;
   for(const sheet of sheets as readonly { cells: Record<string, unknown> }[]){
-    for(const key in sheet.cells){ if(key&&++count>MAX_AUTO_DRAFT_CELLS)return true; }
+    count+=countCellsUpTo(sheet.cells,MAX_AUTO_DRAFT_CELLS-count+1); if(count>MAX_AUTO_DRAFT_CELLS)return true;
   }
   return false;
 }

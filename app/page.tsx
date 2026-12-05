@@ -7,6 +7,7 @@ import {
   evalMoreFunction as libEvalMoreFunction,
   rewriteDynamicArgs as libRewriteDynamicArgs,
 } from "../lib/formula-core.mjs";
+import { compareCells, copyCells, plainCells, setCell, recallMergeFlag, rememberMergeFlag } from "../lib/copy-cells";
 import {
   evaluateSpillFunction,
   isSpillFunction,
@@ -2577,7 +2578,7 @@ function rewriteWorkbookFormulas(
     for (const item of getFormulaCells(owner.cells)) {
       const updated = "=" + rewriteFormulaReferences(item.value.slice(1), rewrite);
       if (updated === item.value) continue;
-      if (!nextCells) nextCells = { ...owner.cells };
+      if (!nextCells) nextCells = copyCells(owner.cells);
       nextCells[item.key] = { ...owner.cells[item.key], value: updated };
     }
 
@@ -2615,7 +2616,7 @@ function applyStructuralChangeToWorkbook(
   return rewritten.map((item) => {
     if (item.id !== targetSheetId) return item;
 
-    const nextCells: CellMap = { ...item.cells };
+    const nextCells: CellMap = copyCells(item.cells);
     for (const [key, cell] of Object.entries(item.cells)) {
       if (cell?.sparkline) {
         const sparkline = adjustPlainRange(cell.sparkline);
@@ -6139,7 +6140,7 @@ export default function ExcelStudioPage() {
         throw new Error("অন্তত একটি শিট থাকতে হবে।");
       }
 
-      const isolatedSheets = structuredClone(nextSheets);
+      const isolatedSheets = structuredClone(nextSheets.map((s) => ({ ...s, cells: plainCells(s.cells) })));
 
       undoStackRef.current = [];
       redoStackRef.current = [];
@@ -6271,7 +6272,7 @@ export default function ExcelStudioPage() {
       }
       return;
     }
-    const draft = structuredClone(sheets);
+    const draft = structuredClone(sheets.map((s) => ({ ...s, cells: plainCells(s.cells) })));
     const host = createSpillHost(
       { sheets: draft, cellKey },
       { spillRegistry: registry, spillDependencyManager: manager, onSpillChanged: () => { } }
@@ -6487,7 +6488,7 @@ export default function ExcelStudioPage() {
       const ac = a.cells as unknown as Record<string, LiteCell>;
       const bc = b.cells as unknown as Record<string, LiteCell>;
       if (ac === bc) return true;
-      if (styleOnlyParent.get(bc) === ac) return true;
+      if (styleOnlyParent.get(bc) === ac) return true; const fast = compareCells(ac, bc, (x: LiteCell, y: LiteCell) => x === y || (x?.value === y?.value && x?.style?.numberFormat === y?.style?.numberFormat)); if (fast !== null) return fast;
       let na = 0;
       for (const k in bc) {
         na += 1;
@@ -6705,6 +6706,10 @@ export default function ExcelStudioPage() {
     () => {
       if (sheet.hasColumnMerges === false) return false;
       if (sheet.hasColumnMerges === true) return true;
+    {
+      const inherited = recallMergeFlag(sheet.cells, "col");
+      if (inherited !== undefined) return inherited;
+    }
       const prevCells = styleOnlyParent.get(sheet.cells);
       const entry = derivedRef.current.get(sheet.cells) ?? (prevCells ? derivedRef.current.get(prevCells) : undefined) ?? {};
       derivedRef.current.set(sheet.cells, entry);
@@ -6714,6 +6719,7 @@ export default function ExcelStudioPage() {
         if ((sheet.cells[key].colSpan || 1) > 1) { result = true; break; }
       }
       entry.merges = result;
+    rememberMergeFlag(sheet.cells, "col", result);
       return result;
     },
     [sheet.cells, sheet.hasColumnMerges]
@@ -7102,7 +7108,7 @@ export default function ExcelStudioPage() {
   const setCellValue = useCallback(
     (key: string, value: string) => {
       updateSheet((s) => ({
-        cells: { ...s.cells, [key]: { ...(s.cells[key] || { value: "" }), value } },
+        cells: setCell(s.cells, key, { ...(s.cells[key] || { value: "" }), value }),
       }));
       // Record this cell-value change as an action when Macro recording is enabled
       recordAction({ type: "SET_VALUE", keys: [key], value });
@@ -7531,7 +7537,7 @@ export default function ExcelStudioPage() {
     if (!direction) return;
     const seriesMode = fillSeriesMode.current;
     updateSheet((s) => {
-      const nextCells = { ...s.cells };
+      const nextCells = copyCells(s.cells);
       if (direction === "down" || direction === "up") {
         const rows: number[] = [];
         for (let r = sr1; r <= sr2; r++) rows.push(r);
@@ -7833,7 +7839,7 @@ export default function ExcelStudioPage() {
       }
 
       updateSheet((s) => {
-        const next = { ...s.cells };
+        const next = copyCells(s.cells);
         selectionCells.forEach((k) => {
           next[k] = { ...(next[k] || { value: "" }), value: "" };
         });
@@ -7872,7 +7878,7 @@ export default function ExcelStudioPage() {
     (window as unknown as { __t0?: number }).__t0 = performance.now();
     console.log("[PERF] style start, keys:", keys.length);
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       keys.forEach((k) => {
         next[k] = {
           ...(next[k] || { value: "" }),
@@ -7913,7 +7919,7 @@ export default function ExcelStudioPage() {
 
 
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       for (let r = r1; r <= r2; r++) {
         for (let c = c1; c <= c2; c++) {
           const key = cellKey(r, c);
@@ -8364,7 +8370,7 @@ export default function ExcelStudioPage() {
     }
 
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       let maxRow = s.gridRows;
       let maxCol = s.gridCols;
 
@@ -8567,7 +8573,7 @@ export default function ExcelStudioPage() {
 
     if (copied.mode === "cut") {
       const sourceSheet = nextSheets[sourceIndex];
-      const sourceCells = { ...sourceSheet.cells };
+      const sourceCells = copyCells(sourceSheet.cells);
 
       for (let row = 0; row < copied.rows; row++) {
         for (let col = 0; col < copied.cols; col++) {
@@ -8588,7 +8594,7 @@ export default function ExcelStudioPage() {
 
     // For the same sheet, start from the cells after removing the source
     const targetSheet = nextSheets[destinationIndex];
-    const targetCells = { ...targetSheet.cells };
+    const targetCells = copyCells(targetSheet.cells);
 
     for (let row = 0; row < copied.rows; row++) {
       for (let col = 0; col < copied.cols; col++) {
@@ -8800,7 +8806,7 @@ export default function ExcelStudioPage() {
   // Keep the column itself; clear only its contents
   const clearColumnContentsAtIndex = useCallback((atCol: number) => {
     updateSheet((s) => {
-      const nextCells = { ...s.cells };
+      const nextCells = copyCells(s.cells);
       for (let r = 0; r < s.gridRows; r++) {
         const key = cellKey(r, atCol);
         if (nextCells[key]) nextCells[key] = { ...nextCells[key], value: "" };
@@ -8957,7 +8963,7 @@ export default function ExcelStudioPage() {
   // Keep the row itself; clear only its contents
   const clearRowContentsAtIndex = useCallback((atRow: number) => {
     updateSheet((s) => {
-      const nextCells = { ...s.cells };
+      const nextCells = copyCells(s.cells);
       for (let c = 0; c < s.gridCols; c++) {
         const key = cellKey(atRow, c);
         if (nextCells[key]) nextCells[key] = { ...nextCells[key], value: "" };
@@ -9027,7 +9033,7 @@ export default function ExcelStudioPage() {
     }
     const anchor = cellKey(r1, c1);
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       next[anchor] = { ...(next[anchor] || { value: "" }), rowSpan: r2 - r1 + 1, colSpan: c2 - c1 + 1 };
       for (let r = r1; r <= r2; r++) {
         for (let c = c1; c <= c2; c++) {
@@ -9042,7 +9048,7 @@ export default function ExcelStudioPage() {
 
   const unmergeSelection = () => {
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       selectionCells.forEach((k) => {
         if (next[k]) {
           const rest = { ...next[k] };
@@ -9139,7 +9145,7 @@ export default function ExcelStudioPage() {
 
   const clearFormattingOnSelection = useCallback(() => {
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       selectionCells.forEach((k) => {
         if (next[k]) next[k] = { ...next[k], style: undefined };
       });
@@ -9210,7 +9216,7 @@ export default function ExcelStudioPage() {
       }
 
       updateSheet((currentSheet) => {
-        const next = { ...currentSheet.cells };
+        const next = copyCells(currentSheet.cells);
 
         for (let row = 0; row < copied.rows; row++) {
           for (let col = 0; col < copied.cols; col++) {
@@ -9481,6 +9487,10 @@ export default function ExcelStudioPage() {
   const hasRowMerges = useMemo(() => {
     if (sheet.hasRowMerges === false) return false;
     if (sheet.hasRowMerges === true) return true;
+    {
+      const inherited = recallMergeFlag(sheet.cells, "row");
+      if (inherited !== undefined) return inherited;
+    }
     const prevCells = styleOnlyParent.get(sheet.cells);
     const entry = derivedRef.current.get(sheet.cells) ?? (prevCells ? derivedRef.current.get(prevCells) : undefined) ?? {};
     derivedRef.current.set(sheet.cells, entry);
@@ -9490,6 +9500,7 @@ export default function ExcelStudioPage() {
       if ((sheet.cells[key].rowSpan || 1) > 1) { result = true; break; }
     }
     entry.rowMerges = result;
+    rememberMergeFlag(sheet.cells, "row", result);
     return result;
   }, [sheet.cells, sheet.hasRowMerges]);
   const virtualizeRows = !hasRowMerges && sheet.gridRows > 150;
@@ -9910,7 +9921,7 @@ export default function ExcelStudioPage() {
       });
 
       updateSheet((current) => {
-        const next = { ...current.cells };
+        const next = copyCells(current.cells);
 
         rows.forEach(({ row: sourceRow }, index) => {
           const targetRow = startRow + index;
@@ -9991,7 +10002,7 @@ export default function ExcelStudioPage() {
       });
 
       updateSheet((s) => {
-        const next = { ...s.cells };
+        const next = copyCells(s.cells);
 
         sorted.forEach(({ row: sourceRow }, targetRow) => {
           for (let c = 0; c < s.gridCols; c++) {
@@ -10539,7 +10550,7 @@ export default function ExcelStudioPage() {
   const applyValidity = () => {
     const options = validityInput.split(",").map((s) => s.trim()).filter(Boolean);
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       selectionCells.forEach((k) => (next[k] = { ...(next[k] || { value: "" }), validation: options.length ? options : undefined }));
       return { cells: next };
     });
@@ -11397,7 +11408,7 @@ export default function ExcelStudioPage() {
     const neededCols = Math.max(1, ...parsedRows.map((r) => r.length));
 
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
 
       parsedRows.forEach((row, r) =>
         row.forEach((val, c) => {
@@ -12772,7 +12783,7 @@ export default function ExcelStudioPage() {
     }
     const pattern = findText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const expression = new RegExp(pattern, matchCase ? "g" : "gi");
-    const nextCells = { ...target.cells };
+    const nextCells = copyCells(target.cells);
     let matchedCells = 0;
     let changedCells = 0;
     let occurrences = 0;
@@ -13025,7 +13036,7 @@ export default function ExcelStudioPage() {
   const insertPivotToSheet = () => {
     if (!pivotResult.length) return;
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       pivotResult.forEach((row, r) => row.forEach((v, c) => (next[cellKey(activePos.row + r, activePos.col + c)] = { value: v, style: { wrap: true, bold: r === 0 } })));
       return { cells: next };
     });
@@ -13153,7 +13164,7 @@ export default function ExcelStudioPage() {
 
     setSheets((prevSheets) =>
       prevSheets.map((targetSheet) => {
-        const nextCells = { ...targetSheet.cells };
+        const nextCells = copyCells(targetSheet.cells);
 
         Object.entries(nextCells).forEach(([cellKey, cellData]) => {
           const background = cellData?.style?.bg;
@@ -13182,7 +13193,7 @@ export default function ExcelStudioPage() {
 
   const clearSelection = () => {
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       selectionCells.forEach((k) => {
         next[k] = { ...(next[k] || { value: "" }), value: "" };
       });
@@ -13353,7 +13364,7 @@ export default function ExcelStudioPage() {
     let skippedOperations = 0;
 
     updateSheet((currentSheet) => {
-      const next = { ...currentSheet.cells };
+      const next = copyCells(currentSheet.cells);
       for (let r = 0; r < copied.rows; r++) {
         for (let c = 0; c < copied.cols; c++) {
           const targetRow = activePos.row + (opts.transpose ? c : r);
@@ -13742,7 +13753,7 @@ export default function ExcelStudioPage() {
     const neededCols = Math.max(labelCol, valueCol, lowCol, highCol) + 1;
 
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
 
       next[cellKey(startRow, labelCol)] = {
         value: "Forecast Period",
@@ -13995,7 +14006,7 @@ export default function ExcelStudioPage() {
     }
     if (overwrite && !window.confirm("ডানের ঘরগুলোতে ডেটা আছে। ওভাররাইট করবেন?")) return;
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       out.forEach((parts, r) => {
         for (let j = 0; j < width; j++) {
           const key = cellKey(b.r1 + r, b.c1 + j);
@@ -14052,7 +14063,7 @@ export default function ExcelStudioPage() {
       return;
     }
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       for (const [key, value] of writes) next[key] = { ...(next[key] || { value: "" }), value };
       return { cells: next };
     });
@@ -14089,7 +14100,7 @@ export default function ExcelStudioPage() {
     const overwrite = writes.some(([key]) => mfCellText(key).trim() !== "");
     if (overwrite && !window.confirm("ডানের ঘরগুলোতে ডেটা আছে। ওভাররাইট করবেন?")) return;
     updateSheet((s) => {
-      const next = { ...s.cells };
+      const next = copyCells(s.cells);
       for (const [key, value] of writes) next[key] = { ...(next[key] || { value: "" }), value };
       return { cells: next, gridCols: Math.max(s.gridCols, outCol + 1) };
     });
@@ -14757,7 +14768,7 @@ export default function ExcelStudioPage() {
           "Replace the contents of the selected cells with [REDACTED]? Comments, links, images and sparklines in these cells are removed too.",
           () => {
             updateSheet((s) => {
-              const next = { ...s.cells };
+              const next = copyCells(s.cells);
               redactKeys.forEach((k) => {
                 const cell = next[k];
                 if (cell && cell.value !== "") {
@@ -14784,7 +14795,7 @@ export default function ExcelStudioPage() {
             return;
           }
           updateSheet((s) => {
-            const next = { ...s.cells };
+            const next = copyCells(s.cells);
             hits.forEach((k) => {
               const cell = next[k];
               if (cell) {
