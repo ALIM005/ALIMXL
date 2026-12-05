@@ -47,7 +47,7 @@ import { useLayoutEffect } from 'react';
 import AlimxlHome from "../components/AlimxlHome";
 import MyFiles from "../components/MyFiles";
 import RecoveryDrafts from "../components/RecoveryDrafts";
-import { saveDeviceFile } from "../lib/device-files";
+import { saveDeviceFile, saveDeviceFileLazy } from "../lib/device-files";
 import {
   importXlsxFile,
   exportXlsxWorkbook,
@@ -12083,8 +12083,10 @@ export default function ExcelStudioPage() {
 
   const handleExportAlimxl = async (): Promise<void> => {
     try {
-      lastUsedRowCache = new WeakMap<object, number>();
-      const blob = await exportXlsxWorkbook({
+      const createBlob = async (): Promise<Blob> => {
+        lastUsedRowCache = new WeakMap<object, number>();
+        try {
+          return await exportXlsxWorkbook({
         sheets,
         namedRanges: workbookNamedRanges,
         helpers: {
@@ -12102,11 +12104,14 @@ export default function ExcelStudioPage() {
           defaultCols: DEFAULT_COLS,
         },
       });
+        } finally {
+          lastUsedRowCache = null;
+        }
+      };
 
-      lastUsedRowCache = null;
-      const result = await saveDeviceFile({
+      const result = await saveDeviceFileLazy({
         suggestedName: `${workbookName.trim() || "workbook"}.xlsx`,
-        blob,
+        createBlob,
         types: [
           {
             description: "Excel Workbook",

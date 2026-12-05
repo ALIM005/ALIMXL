@@ -176,3 +176,52 @@ export async function saveDeviceFile(
     fileName,
   };
 }
+
+export async function saveDeviceFileLazy(
+  options: Omit<SaveDeviceFileOptions, "blob"> & {
+    createBlob: () => Promise<Blob>;
+  }
+): Promise<SaveDeviceFileResult> {
+  requireBrowser();
+
+  const fileName = sanitizeFileName(options.suggestedName);
+
+  if (canUseSaveFilePicker()) {
+    const browser = window as WindowWithSavePicker;
+    let handle: SaveFileHandle;
+
+    try {
+      handle = await browser.showSaveFilePicker!({
+        suggestedName: fileName,
+        types: options.types,
+      });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return { status: "cancelled" };
+      }
+      throw error;
+    }
+
+    const blob = await options.createBlob();
+    const writable = await handle.createWritable();
+
+    try {
+      await writable.write(blob);
+      await writable.close();
+    } catch (error) {
+      try {
+        await writable.abort();
+      } catch {
+        // মূল error-ই ফেরত দেওয়া হবে।
+      }
+      throw error;
+    }
+
+    return { status: "saved", method: "picker", fileName: handle.name };
+  }
+
+  const blob = await options.createBlob();
+  startDownload(blob, fileName);
+
+  return { status: "download-started", method: "download", fileName };
+}
