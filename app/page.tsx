@@ -2532,6 +2532,21 @@ function getFormulaCells(cells: CellMap): Array<{ key: string; value: string }> 
   return cached;
 }
 
+const spillCellCache = new WeakMap<object, Array<{ key: string; value: string }>>();
+
+function getSpillCells(cells: CellMap): Array<{ key: string; value: string }> {
+  let cached = spillCellCache.get(cells as object);
+  if (cached) return cached;
+  cached = [];
+  for (const [key, cell] of Object.entries(cells)) {
+    const raw = cell?.value ?? "";
+    if (!raw.startsWith("=")) continue;
+    cached.push({ key, value: raw });
+  }
+  spillCellCache.set(cells as object, cached);
+  return cached;
+}
+
 function rewriteWorkbookFormulas(
   allSheets: WorkbookSheet[],
   rewriteFor: (owner: WorkbookSheet) => (ref: FormulaRefInfo) => FormulaRefInfo | null
@@ -6262,12 +6277,11 @@ export default function ExcelStudioPage() {
       const anchors = new Set<string>();
       for (const currentSheet of draft) {
         const cells = currentSheet.cells || {};
-        for (const [key, cell] of Object.entries(cells)) {
-          const raw = cell?.value ?? "";
-          if (!raw.startsWith("=")) continue;
-          const match = /^=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\(/.exec(raw);
+        const spillCells = getSpillCells(cells);
+        for (const item of spillCells) {
+          const match = /^=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\(/.exec(item.value);
           if (!match || !isSpillFunction(match[1].toUpperCase())) continue;
-          const position = parseKey(key);
+          const position = parseKey(item.key);
           if (!position) continue;
           anchors.add(`${currentSheet.id}!${position.row}:${position.col}`);
         }
