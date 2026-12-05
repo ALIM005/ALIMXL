@@ -2255,6 +2255,23 @@ function measureTextWidth(text: string, font: string): number {
   return ctx.measureText(text || " ").width;
 }
 
+const mergedCellCache = new WeakMap<object, Array<{ key: string; rowSpan: number; colSpan: number }>>();
+
+function getMergedCells(cells: CellMap): Array<{ key: string; rowSpan: number; colSpan: number }> {
+  let cached = mergedCellCache.get(cells as object);
+  if (cached) return cached;
+  cached = [];
+  for (const [key, cell] of Object.entries(cells)) {
+    if (!cell) continue;
+    const rowSpan = cell.rowSpan ?? 1;
+    const colSpan = cell.colSpan ?? 1;
+    if (rowSpan <= 1 && colSpan <= 1) continue;
+    cached.push({ key, rowSpan, colSpan });
+  }
+  mergedCellCache.set(cells as object, cached);
+  return cached;
+}
+
 function rangeTouchesMergedCells(
   targetSheet: WorkbookSheet,
   range: SelectionRange
@@ -2264,13 +2281,15 @@ function rangeTouchesMergedCells(
   const c1 = Math.min(range.c1, range.c2);
   const c2 = Math.max(range.c1, range.c2);
 
-  return Object.entries(targetSheet.cells).some(([key, cell]) => {
-    const position = parseKey(key);
+  const mergedCells = getMergedCells(targetSheet.cells);
+  return mergedCells.some((item) => {
+    const position = parseKey(item.key);
 
     if (!position) {
       return false;
     }
 
+    const cell = targetSheet.cells[item.key];
     const rowSpan = cell.rowSpan || 1;
     const colSpan = cell.colSpan || 1;
 
