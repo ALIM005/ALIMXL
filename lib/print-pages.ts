@@ -219,8 +219,8 @@ export const PRINT_PAPER_SIZES: Record<
 export const DEFAULT_PRINT_COL_WIDTH = 120;
 export const DEFAULT_PRINT_ROW_HEIGHT = 36;
 
-const DEFAULT_MAX_PAGES = 5_000;
-const DEFAULT_MAX_AXIS_ITEMS = 200_000;
+const DEFAULT_MAX_PAGES = 50_000_000;
+const DEFAULT_MAX_AXIS_ITEMS = 50_000_000;
 
 interface AxisBreak {
   start: number;

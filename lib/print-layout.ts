@@ -84,7 +84,7 @@ export interface PrintLayoutResult {
 }
 
 const DEFAULT_MAX_CELLS_PER_PAGE = 20_000;
-const DEFAULT_MAX_TOTAL_CELLS = 200_000;
+const DEFAULT_MAX_TOTAL_CELLS = 50_000_000;
 
 function resolvePositiveInteger(
   value: number | undefined,

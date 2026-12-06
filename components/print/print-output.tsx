@@ -19,6 +19,7 @@ import {
   getPrintablePageDimensions,
   getSafePrintMargins,
 } from "../../lib/print-pages";
+import { arePrintPagesSequential } from "../../lib/print-preparation";
 
 export type PreparedPrintSession = Pick<
   PrintPreviewModalProps,
@@ -66,10 +67,7 @@ export async function printPreparedSession(
 
   if (
     pages.length === 0 ||
-    pages.some(
-      (page, index) =>
-        page.page.pageNumber !== index + 1,
-    )
+    !arePrintPagesSequential(pages)
   ) {
     throw makePrintError("invalidPageList");
   }

@@ -17,6 +17,7 @@ import {
   getSafePrintMargins,
   PRINT_PX_PER_MM,
 } from "../../lib/print-pages";
+import { arePrintPagesSequential } from "../../lib/print-preparation";
 
 import type {
   PrintRenderCell,
@@ -474,9 +475,7 @@ export function PrintPreviewPane({
     Math.max(0, pages.length - 1),
   );
 
-  const pageNumbersValid = pages.every(
-    (page, index) => page.page.pageNumber === index + 1,
-  );
+  const pageNumbersValid = arePrintPagesSequential(pages);
 
   const printTimeValid =
     printTime instanceof Date &&
@@ -832,9 +831,7 @@ function PrintPreviewContent({
 
   const canRequestPrint =
     pages.length > 0 &&
-    pages.every(
-      (page, index) => page.page.pageNumber === index + 1,
-    ) &&
+    arePrintPagesSequential(pages) &&
     printTime instanceof Date &&
     Number.isFinite(printTime.getTime());
 

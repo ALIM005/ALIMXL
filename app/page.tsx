@@ -77,7 +77,7 @@ import { makePrintError, getPrintErrorMessage } from "../lib/print-i18n";
 import { getCurrentPrintLanguage } from "../components/print/usePrintI18n";
 // ===== NEW PRINT ENGINE IMPORTS =====
 import type { PrintSheetLike } from "../lib/print-pages";
-import { preparePrintDocument } from "../lib/print-preparation";
+import { preparePrintSnapshot, preparePrintFromSnapshot, type PrintPreparationSettings, type PrintSnapshot } from "../lib/print-preparation";
 
 import type {
   PrintPageSetup as PrintPageSetupNew,
@@ -7042,6 +7042,10 @@ export default function ExcelStudioPage() {
         },
       },
     };
+  const printSnapshotCache = useRef<{
+    cells: unknown; colWidths: unknown; rowHeights: unknown; gridRows: number; gridCols: number;
+    getDisplayValue: unknown; printArea: unknown; wrap: boolean; autoFit: boolean; value: PrintSnapshot;
+  } | null>(null);
   const preparePrintSessionNew = useCallback((
     requestedOptions?: PrintDialogOptions,
   ) => {
@@ -7086,7 +7090,28 @@ export default function ExcelStudioPage() {
       gridRows: sheet.gridRows, gridCols: sheet.gridCols,
       cells: sheet.cells, colWidths: sheet.colWidths, rowHeights: sheet.rowHeights,
     };
-    const prepared = preparePrintDocument(printSheet, requestedSettings, getDisplayValue, createPrintTextMeasurer());
+    const measureText = createPrintTextMeasurer();
+    const flags = requestedSettings as PrintPreparationSettings;
+    const wrap = !!flags.wrapTextForPrint;
+    const autoFit = !!flags.autoFitRowHeight;
+    const cache = printSnapshotCache.current;
+    let snapshotValue: PrintSnapshot;
+    if (
+      cache && cache.cells === printSheet.cells && cache.colWidths === printSheet.colWidths &&
+      cache.rowHeights === printSheet.rowHeights && cache.gridRows === printSheet.gridRows &&
+      cache.gridCols === printSheet.gridCols && cache.getDisplayValue === getDisplayValue &&
+      cache.printArea === requestedSettings.printArea && cache.wrap === wrap && cache.autoFit === autoFit
+    ) {
+      snapshotValue = cache.value;
+    } else {
+      snapshotValue = preparePrintSnapshot(printSheet, requestedSettings, getDisplayValue, measureText);
+      printSnapshotCache.current = {
+        cells: printSheet.cells, colWidths: printSheet.colWidths, rowHeights: printSheet.rowHeights,
+        gridRows: printSheet.gridRows, gridCols: printSheet.gridCols, getDisplayValue,
+        printArea: requestedSettings.printArea, wrap, autoFit, value: snapshotValue,
+      };
+    }
+    const prepared = preparePrintFromSnapshot(snapshotValue, requestedSettings, measureText, { lazy: true });
     return {
       ...prepared, headerFooter, printTime,
       sheetName: sheet.name, workbookName, showGridlines: options.showGridlines,
@@ -12843,6 +12868,7 @@ export default function ExcelStudioPage() {
     if (newPrintLock.current) return;
 
     readyPrintSession.current = null;
+    printSnapshotCache.current = null;
     setPrintTestSession(null);
 
     setPrintPreview(false);
