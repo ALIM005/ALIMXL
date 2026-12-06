@@ -1,12 +1,13 @@
 "use client";
 
 // Prepares embedded preview data after commit, never during render.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PrintDialogOptions } from "./PrintDialog";
 import type { PrintPageSetup } from "./PageSetupDialog";
 import PrintBreakEditor from "./PrintBreakEditor";
 import { usePrintI18n } from "./usePrintI18n";
 import { getPrintErrorMessage } from "../../lib/print-i18n";
+import { isPrintCancelledError, type PrintPrepareControl } from "../../lib/print-preparation-async";
 import {
   PrintPreviewPane,
   type PrintPreviewPaneProps,
@@ -19,6 +20,11 @@ interface LivePrintPreviewProps {
   prepareSession: (
     options?: PrintDialogOptions,
   ) => PrintPreviewPaneProps;
+  /** Time-sliced preparation; when given it is used instead of prepareSession. */
+  prepareSessionAsync?: (
+    options: PrintDialogOptions,
+    control: PrintPrepareControl,
+  ) => Promise<PrintPreviewPaneProps>;
 }
 
 type PreparationState = {
@@ -32,6 +38,7 @@ type PreparationState = {
 export default function LivePrintPreview({
   options,
   prepareSession,
+  prepareSessionAsync,
   onSettingsChange,
   onPrepared,
 }: LivePrintPreviewProps) {
@@ -73,6 +80,15 @@ export default function LivePrintPreview({
 
   const [result, setResult] = useState<PreparationState | null>(null);
   const [retry, setRetry] = useState(0);
+  const [progress, setProgress] = useState<number | null>(null);
+  // Becomes false when the preview is closed; stops a long preparation early.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -81,33 +97,50 @@ export default function LivePrintPreview({
     const timer = window.setTimeout(() => {
       if (!active) return;
 
-      try {
-        const session = prepareSession({
-          showGridlines: stableOptions.showGridlines,
-          headerFooter: {
-            header: { ...stableOptions.headerFooter.header },
-            footer: { ...stableOptions.headerFooter.footer },
-          },
+      const requested: PrintDialogOptions = {
+        showGridlines: stableOptions.showGridlines,
+        headerFooter: {
+          header: { ...stableOptions.headerFooter.header },
+          footer: { ...stableOptions.headerFooter.footer },
+        },
+      };
+      const finish = (session: PrintPreviewPaneProps) => {
+        if (!active) return;
+        onPrepared?.(session, stableOptions);
+        setProgress(null);
+        setResult({
+          options: stableOptions,
+          prepareSession,
+          status: "ready",
+          session,
         });
+      };
+      const fail = (error: unknown) => {
+        if (!active || isPrintCancelledError(error)) return;
+        setProgress(null);
+        setResult({
+          options: stableOptions,
+          prepareSession,
+          status: "error",
+          message: error,
+        });
+      };
 
-        if (active) {
-          onPrepared?.(session, stableOptions);
-          setResult({
-            options: stableOptions,
-            prepareSession,
-            status: "ready",
-            session,
-          });
-        }
+      if (prepareSessionAsync) {
+        // Time-sliced preparation: the browser stays responsive on very large sheets.
+        prepareSessionAsync(requested, {
+          isCancelled: () => !mounted.current,
+          onProgress: (done, total) => {
+            if (active && total > 0) setProgress(Math.min(99, Math.floor((done * 100) / total)));
+          },
+        }).then(finish, fail);
+        return;
+      }
+
+      try {
+        finish(prepareSession(requested));
       } catch (error: unknown) {
-        if (active) {
-          setResult({
-            options: stableOptions,
-            prepareSession,
-            status: "error",
-            message: error,
-          });
-        }
+        fail(error);
       }
     }, 150);
 
@@ -115,7 +148,7 @@ export default function LivePrintPreview({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [stableOptions, prepareSession, retry, onPrepared]);
+  }, [stableOptions, prepareSession, prepareSessionAsync, retry, onPrepared]);
 
   // Do not display old pages under newly edited options/settings.
   const current = result &&
@@ -131,7 +164,7 @@ export default function LivePrintPreview({
         aria-live="polite"
         className="flex h-full min-h-60 items-center justify-center p-6 text-center text-sm text-slate-600"
       >
-        {t("loadingPreview")}
+        {t("loadingPreview")}{progress !== null ? ` ${progress}%` : ""}
       </div>
     );
   }

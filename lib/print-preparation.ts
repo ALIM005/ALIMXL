@@ -21,7 +21,7 @@ export function preparePrintSnapshot(
   const range = getLayoutContentRange(source, requested.printArea);
   const limit = PRINT_CELL_LIMIT;
   if (range && (range.r2 - range.r1 + 1) > Math.floor(limit / (range.c2 - range.c1 + 1))) {
-    throw new RangeError("Print preparation-এর 200,000 cell limit ছাড়িয়েছে। Print area ছোট করুন।");
+    throw new RangeError(PRINT_LIMIT_MESSAGE);
   }
   const snapshot: PrintSheetLike = { ...source, cells: {}, colWidths: { ...source.colWidths }, rowHeights: { ...source.rowHeights } };
   if (range) {
@@ -75,7 +75,8 @@ export function preparePrintFromSnapshot<T extends PrintPreparationSettings>(
     overviewMessage: !canEdit && range ? "বড় range-এর drag editor বন্ধ (সর্বোচ্চ 5,000 cell, 500 row, 100 column)। Print area ছোট করুন; সংখ্যায় break নিয়ন্ত্রণ ব্যবহার করতে পারবেন।" : undefined };
 }
 
-const PRINT_CELL_LIMIT = 50_000_000;
+export const PRINT_CELL_LIMIT = 50_000_000;
+export const PRINT_LIMIT_MESSAGE = "Print preparation-এর 50,000,000 cell limit ছাড়িয়েছে। Print area ছোট করুন।";
 // Documents with more pages than this render each page on first access.
 export const LAZY_PAGE_THRESHOLD = 300;
 const LAZY_PAGES = Symbol.for("alimxl.lazyPrintPages");

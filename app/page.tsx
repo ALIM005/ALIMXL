@@ -78,6 +78,7 @@ import { getCurrentPrintLanguage } from "../components/print/usePrintI18n";
 // ===== NEW PRINT ENGINE IMPORTS =====
 import type { PrintSheetLike } from "../lib/print-pages";
 import { preparePrintSnapshot, preparePrintFromSnapshot, type PrintPreparationSettings, type PrintSnapshot } from "../lib/print-preparation";
+import { preparePrintSnapshotAsync, type PrintPrepareControl } from "../lib/print-preparation-async";
 
 import type {
   PrintPageSetup as PrintPageSetupNew,
@@ -7134,6 +7135,91 @@ export default function ExcelStudioPage() {
     workbookName,
     showGridLines,
   ]);
+  const printSnapshotInflight = useRef<{
+    cells: unknown; colWidths: unknown; rowHeights: unknown; gridRows: number; gridCols: number;
+    getDisplayValue: unknown; printArea: unknown; wrap: boolean; autoFit: boolean;
+    holder: { control: PrintPrepareControl }; promise: Promise<PrintSnapshot>;
+  } | null>(null);
+  // Time-sliced twin of preparePrintSessionNew: builds the heavy snapshot in small slices
+  // (the browser stays responsive on 100k rows), then reuses the cache through the sync path.
+  const preparePrintSessionAsyncNew = useCallback(async (
+    requestedOptions: PrintDialogOptions | undefined,
+    control: PrintPrepareControl,
+  ) => {
+    const requestedSettings: PrintPageSetupNew = newPageSetup ?? {
+      paperSize: pageSize,
+      orientation,
+      margins: {
+        top: printMarginTop,
+        right: printMarginRight,
+        bottom: printMarginBottom,
+        left: printMarginLeft,
+      },
+      scale: printScale,
+      printArea,
+    };
+    const printSheet: PrintSheetLike = {
+      gridRows: sheet.gridRows, gridCols: sheet.gridCols,
+      cells: sheet.cells, colWidths: sheet.colWidths, rowHeights: sheet.rowHeights,
+    };
+    const flags = requestedSettings as PrintPreparationSettings;
+    const wrap = !!flags.wrapTextForPrint;
+    const autoFit = !!flags.autoFitRowHeight;
+    const sameInputs = (c: {
+      cells: unknown; colWidths: unknown; rowHeights: unknown; gridRows: number; gridCols: number;
+      getDisplayValue: unknown; printArea: unknown; wrap: boolean; autoFit: boolean;
+    } | null): boolean => !!c && c.cells === printSheet.cells && c.colWidths === printSheet.colWidths &&
+      c.rowHeights === printSheet.rowHeights && c.gridRows === printSheet.gridRows &&
+      c.gridCols === printSheet.gridCols && c.getDisplayValue === getDisplayValue &&
+      c.printArea === requestedSettings.printArea && c.wrap === wrap && c.autoFit === autoFit;
+
+    if (!sameInputs(printSnapshotCache.current)) {
+      let pending = printSnapshotInflight.current;
+      if (pending && sameInputs(pending)) {
+        pending.holder.control = control;
+      } else {
+        const holder = { control };
+        const promise = preparePrintSnapshotAsync(
+          printSheet, requestedSettings, getDisplayValue, createPrintTextMeasurer(),
+          {
+            isCancelled: () => holder.control.isCancelled?.() ?? false,
+            onProgress: (done, total) => holder.control.onProgress?.(done, total),
+          },
+        );
+        pending = {
+          cells: printSheet.cells, colWidths: printSheet.colWidths, rowHeights: printSheet.rowHeights,
+          gridRows: printSheet.gridRows, gridCols: printSheet.gridCols, getDisplayValue,
+          printArea: requestedSettings.printArea, wrap, autoFit, holder, promise,
+        };
+        printSnapshotInflight.current = pending;
+      }
+      const owner = pending;
+      try {
+        const value = await owner.promise;
+        printSnapshotCache.current = {
+          cells: printSheet.cells, colWidths: printSheet.colWidths, rowHeights: printSheet.rowHeights,
+          gridRows: printSheet.gridRows, gridCols: printSheet.gridCols, getDisplayValue,
+          printArea: requestedSettings.printArea, wrap, autoFit, value,
+        };
+      } finally {
+        if (printSnapshotInflight.current === owner) printSnapshotInflight.current = null;
+      }
+    }
+    return preparePrintSessionNew(requestedOptions);
+  }, [
+    newPageSetup,
+    pageSize,
+    orientation,
+    printMarginTop,
+    printMarginRight,
+    printMarginBottom,
+    printMarginLeft,
+    printScale,
+    printArea,
+    sheet,
+    getDisplayValue,
+    preparePrintSessionNew,
+  ]);
   const readyPrintSession = useRef<{
     prepare: typeof preparePrintSessionNew; optionsKey: string; session: PrintPreviewPaneProps;
   } | null>(null);
@@ -12869,6 +12955,7 @@ export default function ExcelStudioPage() {
 
     readyPrintSession.current = null;
     printSnapshotCache.current = null;
+    printSnapshotInflight.current = null;
     setPrintTestSession(null);
 
     setPrintPreview(false);
@@ -12924,7 +13011,7 @@ export default function ExcelStudioPage() {
     try {
       const ready = readyPrintSession.current;
       const session = ready?.prepare === preparePrintSessionNew && ready.optionsKey === optionsKeyNew(options)
-        ? ready.session : preparePrintSessionNew(options);
+        ? ready.session : await preparePrintSessionAsyncNew(options, {});
 
       if (session.pages.length === 0) {
         throw makePrintError("noPages");
@@ -20012,6 +20099,7 @@ export default function ExcelStudioPage() {
           <LivePrintPreview
             options={options}
             prepareSession={preparePrintSessionNew}
+            prepareSessionAsync={preparePrintSessionAsyncNew}
             onPrepared={rememberPrintSession}
             onSettingsChange={(settings) => {
               if (!newPrintLock.current) setNewPageSetup(settings);
