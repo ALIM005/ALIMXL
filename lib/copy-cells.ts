@@ -20,10 +20,6 @@ function hashKey(key: string): number {
   return (hash >>> 0) & (CHUNK_COUNT - 1);
 }
 
-function isChunked(value: unknown): boolean {
-  return typeof value === "object" && value !== null && stores.has(value);
-}
-
 function cloneChunk(chunk: AnyCells): AnyCells {
   return Object.assign(Object.create(null), chunk);
 }
@@ -154,9 +150,7 @@ export function compareCells(
       nb += 1;
       if (!same(ca[k], cb[k])) return false;
     }
-    let na = 0;
-    for (const k in ca) na += 1;
-    if (na !== nb) return false;
+    if (Object.keys(ca).length !== nb) return false;
   }
   return true;
 }

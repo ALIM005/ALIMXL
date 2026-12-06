@@ -6547,7 +6547,7 @@ export default function ExcelStudioPage() {
     const map = new Map<string, EvalResult>();
     evalCacheRef.current = { sheets, spill: spillKey, map };
     return map;
-  }, [sheet, sheets, spillSettings.status, spillCalculationStatus]);
+  }, [sheets, spillSettings.status, spillCalculationStatus]);
   const getCellValue = useCallback(
     (
       key: string,
@@ -6665,6 +6665,7 @@ export default function ExcelStudioPage() {
 
       return resolveCellValue(key, visiting, activeSheet);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- historyVersion deliberately refreshes evaluation after undo/redo
     [
       sheet,
       sheets,
@@ -10288,7 +10289,7 @@ export default function ExcelStudioPage() {
         }))
         .sort((a, b) => autoFilterCollator.compare(a.label, b.label));
     },
-    [autoFilterColumnBounds, getDisplayValue]
+    [autoFilterColumnBounds, getDisplayValue, sheet.cells]
   );
 
   const uniqueValuesCacheRef = useRef<{
