@@ -2264,6 +2264,9 @@ function cycleReferencesInFormula(text: string, caret: number | null): { text: s
 
 // Last row containing data (zero-based); -1 if no data exists
 let lastUsedRowCache: WeakMap<object, number> | null = null;
+function setLastUsedRowCache(next: WeakMap<object, number> | null): void {
+  lastUsedRowCache = next;
+}
 
 function getLastUsedRow(cells: CellMap): number {
   if (lastUsedRowCache) {
@@ -6296,7 +6299,9 @@ export default function ExcelStudioPage() {
         queueMicrotask(() => {
           setSpillCalculationStatus({ sourceSheets: sheets, errors: {} });
         });
-        setSpillRanges((current) => (current.length === 0 ? current : []));
+        queueMicrotask(() => {
+          setSpillRanges((current) => (current.length === 0 ? current : []));
+        });
       } else {
         registry.clear();
         manager.clear();
@@ -6537,11 +6542,9 @@ export default function ExcelStudioPage() {
     const prev = evalCacheRef.current;
     if (prev && prev.spill === spillKey && prev.sheets.length === sheets.length && sheets.every((sh, i) => sameValues(prev.sheets[i], sh))) {
       evalCacheRef.current = { sheets, spill: spillKey, map: prev.map };
-      console.log("[PERF] evalCache REUSED +", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
       return prev.map;
     }
     const map = new Map<string, EvalResult>();
-    console.log("[PERF] evalCache RESET (সব সূত্র আবার হিসাব) +", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
     evalCacheRef.current = { sheets, spill: spillKey, map };
     return map;
   }, [sheet, sheets, spillSettings.status, spillCalculationStatus]);
@@ -9609,10 +9612,8 @@ export default function ExcelStudioPage() {
 
   const selectionStats = useMemo(() => {
     // Formula evaluation helper is render-safe; its internal cache ref is read-only during evaluation.
-    console.log("[PERF] selectionStats start, cells:", selectionCells.length, "+", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
     const nums = selectionCells.map((k) => getCellValue(k)).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
     // cleanNumber: prevent 0.1 + 0.2 from displaying as 0.30000000000000004 in the status bar
-    console.log("[PERF] selectionStats done +", Math.round(performance.now() - (typeof window === "undefined" ? 0 : ((window as unknown as { __t0?: number }).__t0 ?? 0))), "ms");
     const sum = cleanNumber(nums.reduce((a, b) => a + b, 0));
     const avg = nums.length ? cleanNumber(sum / nums.length) : 0;
     const min = nums.length ? nums.reduce((lowest: number, v: number) => Math.min(lowest, v), Infinity) : 0;
@@ -10533,10 +10534,7 @@ export default function ExcelStudioPage() {
   const autoFilterMenuBgColors = useMemo<AutoFilterColorOption[]>(
     () => {
       if (autoFilterMenuCol === null) return [];
-      const t0 = performance.now();
-      const r = getColumnColorOptions(autoFilterMenuCol, "bg");
-      console.log("[FILTER] bg colors ms", Math.round(performance.now() - t0));
-      return r;
+      return getColumnColorOptions(autoFilterMenuCol, "bg");
     },
     [autoFilterMenuCol, getColumnColorOptions]
   );
@@ -10544,10 +10542,7 @@ export default function ExcelStudioPage() {
   const autoFilterMenuFontColors = useMemo<AutoFilterColorOption[]>(
     () => {
       if (autoFilterMenuCol === null) return [];
-      const t0 = performance.now();
-      const r = getColumnColorOptions(autoFilterMenuCol, "font");
-      console.log("[FILTER] font colors ms", Math.round(performance.now() - t0));
-      return r;
+      return getColumnColorOptions(autoFilterMenuCol, "font");
     },
     [autoFilterMenuCol, getColumnColorOptions]
   );
@@ -12458,7 +12453,7 @@ export default function ExcelStudioPage() {
   const handleExportAlimxl = async (): Promise<void> => {
     try {
       const createBlob = async (): Promise<Blob> => {
-        lastUsedRowCache = new WeakMap<object, number>();
+        setLastUsedRowCache(new WeakMap<object, number>());
         try {
           return await exportXlsxWorkbook({
         sheets,
@@ -12479,7 +12474,7 @@ export default function ExcelStudioPage() {
         },
       });
         } finally {
-          lastUsedRowCache = null;
+          setLastUsedRowCache(null);
         }
       };
 
@@ -12511,7 +12506,7 @@ export default function ExcelStudioPage() {
         );
       }
     } catch (error) {
-      lastUsedRowCache = null;
+      setLastUsedRowCache(null);
       console.error("ALIMXL XLSX export failed:", error);
 
       const message =

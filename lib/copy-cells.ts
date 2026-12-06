@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- chunked proxy store keeps values untyped on purpose */
 const CHUNK_COUNT = 1024;
 const BASE_DIRTY_LIMIT = 2000;
 

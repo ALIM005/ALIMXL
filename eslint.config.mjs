@@ -17,6 +17,9 @@ const eslintConfig = defineConfig([
     // These are copied from node_modules by copy-pdf-assets.mjs.
     "public/pdf-import/**",
 
+    // Vendored HarfBuzz build (third-party, generated).
+    "public/hb/**",
+
     // Temporary third-party assets created during copying.
     ".pdf-assets-stage-*/**",
   ]),
