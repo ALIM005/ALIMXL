@@ -60,6 +60,7 @@ import {
   getLocalWorkbook,
 } from "../lib/local-workbooks";
 import { createPrintTextMeasurer } from "../lib/print-text-measure";
+import { buildDirectPdf, loadDirectPdfFonts } from "../lib/direct-pdf";
 import PrintDialogNew, {
   type PrintDialogOptions,
 } from "../components/print/PrintDialog";
@@ -12917,6 +12918,82 @@ export default function ExcelStudioPage() {
     openPrintDialogNew();
   };
 
+  // ALIMXL direct one-click PDF (toolbar only; print dialog unchanged)
+  const handleExportPdfDirect = async () => {
+    try {
+      const hiddenRowSet = new Set<number>(sheet.hiddenRows);
+      const hiddenColSet = new Set<number>(sheet.hiddenCols);
+      let maxRow = -1;
+      let maxCol = -1;
+      for (const key of Object.keys(sheet.cells)) {
+        const cell = sheet.cells[key];
+        if (!cell || (!cell.value && !cell.style?.bg)) continue;
+        const pos = parseKey(key);
+        if (!pos) continue;
+        if (pos.row > maxRow) maxRow = pos.row;
+        if (pos.col > maxCol) maxCol = pos.col;
+      }
+      if (maxRow < 0 || maxCol < 0) {
+        showToast("PDF-এর জন্য কোনো ডেটা নেই।");
+        return;
+      }
+      const rows: number[] = [];
+      for (let r = 0; r <= maxRow; r += 1) if (!hiddenRowSet.has(r)) rows.push(r);
+      const cols: number[] = [];
+      for (let c = 0; c <= maxCol; c += 1) if (!hiddenColSet.has(c)) cols.push(c);
+      const filterRange = (sheet as unknown as { autoFilterRange?: { headerRow: number } }).autoFilterRange;
+      let repeatRows: number[] = [];
+      if (sheet.frozenRows > 0) {
+        for (let r = 0; r < sheet.frozenRows; r += 1) if (!hiddenRowSet.has(r)) repeatRows.push(r);
+      } else if (filterRange && !hiddenRowSet.has(filterRange.headerRow)) {
+        repeatRows = [filterRange.headerRow];
+      }
+      showToast("PDF তৈরি হচ্ছে… অনুগ্রহ করে অপেক্ষা করুন।");
+      const fonts = await loadDirectPdfFonts();
+      let lastShown = 0;
+      const bytes = await buildDirectPdf({
+        workbookName: workbookName.trim() || "ALIMXL Workbook",
+        sheetName: sheet.name,
+        rows,
+        cols,
+        repeatRows,
+        getCell: (row, col) => {
+          const key = cellKey(row, col);
+          const cell = sheet.cells[key];
+          if (!cell) return undefined;
+          return { value: getDisplayValue(key), style: cell.style };
+        },
+        colWidth: (col) => sheet.colWidths[col] ?? 120,
+        rowHeight: (row) => sheet.rowHeights[row] ?? 36,
+        paper: pageSize,
+        orientation,
+        showGridlines: showGridLines,
+        fonts,
+        onProgress: (fraction) => {
+          const pct = Math.floor(fraction * 10) * 10;
+          if (pct >= lastShown + 10) {
+            lastShown = pct;
+            showToast("PDF তৈরি হচ্ছে… " + pct + "%");
+          }
+        },
+      });
+      const fileName = (workbookName.trim() || "workbook").replace(/[\\/:*?"<>|]/g, "_") + ".pdf";
+      const blob = new Blob([bytes as unknown as BlobPart], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      showToast("PDF প্রস্তুত: " + fileName);
+    } catch (error) {
+      console.error("ALIMXL direct PDF failed", error);
+      showToast("PDF ব্যর্থ: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
+
   const findMatches = useCallback(() => {
     if (!findText) return [];
     const needle = matchCase ? findText : findText.toLowerCase();
@@ -15503,7 +15580,7 @@ export default function ExcelStudioPage() {
         { label: "Save Remote File...", onClick: handleSaveRemoteFile },
       ],
     },
-    { label: "Export Directly as PDF", icon: Icons.FileDown, onClick: () => handleToolbarAction("Export Directly as PDF", handleExportPdf) },
+    { label: "Export Directly as PDF", icon: Icons.FileDown, onClick: () => handleToolbarAction("Export Directly as PDF", handleExportPdfDirect) },
     { label: "Refresh", icon: Icons.RefreshCw, onClick: () => handleToolbarAction("Refresh", handleRefreshPage), },
     { label: "Export CSV", icon: Icons.FileSpreadsheet, onClick: () => handleToolbarAction("Export CSV", handleExportCsv) },
     {

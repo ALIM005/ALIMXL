@@ -91,13 +91,16 @@ ALIMXL
 │  ├─ auth-db.ts
 │  ├─ auth-session.ts
 │  ├─ batch1-functions.mjs
+│  ├─ bn-shaping.ts
 │  ├─ built-in-templates.ts
 │  ├─ chart-geometry.d.mts
 │  ├─ chart-geometry.mjs
+│  ├─ copy-cells.ts
 │  ├─ copy-pdf-assets.mjs
 │  ├─ currency.ts
 │  ├─ date-time-engine.ts
 │  ├─ device-files.ts
+│  ├─ direct-pdf.ts
 │  ├─ extra-functions-3.mjs
 │  ├─ extra-functions.mjs
 │  ├─ formula-advanced-1.mjs
@@ -154,6 +157,19 @@ ALIMXL
 ├─ package-lock.json
 ├─ package.json
 ├─ public
+│  ├─ fonts
+│  │  ├─ noto-bn-400.ttf
+│  │  ├─ noto-bn-400.woff
+│  │  ├─ noto-bn-700.ttf
+│  │  ├─ noto-bn-700.woff
+│  │  ├─ noto-lat-400.ttf
+│  │  ├─ noto-lat-400.woff
+│  │  ├─ noto-lat-700.ttf
+│  │  └─ noto-lat-700.woff
+│  ├─ hb
+│  │  ├─ harfbuzz.js
+│  │  ├─ harfbuzz.wasm
+│  │  └─ index.mjs
 │  ├─ icons
 │  │  ├─ banner.png
 │  │  ├─ icon-192.png
@@ -371,7 +387,10 @@ ALIMXL
 │  ├─ generate-result-sheets.mjs
 │  ├─ license-doctor.mjs
 │  ├─ license-tools.mjs
-│  └─ production-check.mjs
+│  ├─ production-check.mjs
+│  ├─ shape-test.mjs
+│  └─ woff-to-ttf.mjs
+├─ setup-pdf-fonts.cjs
 ├─ supabase
 │  ├─ license_grants.sql
 │  └─ license_trials.sql
