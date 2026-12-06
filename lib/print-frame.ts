@@ -2,11 +2,13 @@
 import { makePrintError } from "./print-i18n";
 let active = false;
 const LOAD_TIMEOUT_MS = 15000;
-export interface PrintFrameOptions { title: string; fontCss?: string; }
+export interface PrintFrameOptions { title: string; fontCss?: string; loadTimeoutMs?: number; }
 /** Resolves when the print dialog closes, not confirmation that paper was printed. */
-export async function runPrintFrame(html: string, options: PrintFrameOptions): Promise<void> {
+export async function runPrintFrame(html: string | Blob, options: PrintFrameOptions): Promise<void> {
   if (typeof window === "undefined" || typeof document === "undefined" || !document.body) throw makePrintError("printUnavailable");
   if (active) throw makePrintError("printInProgress");
+  const loadTimeout = options.loadTimeoutMs ?? LOAD_TIMEOUT_MS;
+  let blobUrl: string | undefined;
   const frame = document.createElement("iframe");
   const previousFocus = document.activeElement;
   frame.setAttribute("data-alimxl-print-frame", ""); frame.setAttribute("aria-hidden", "true");
@@ -18,11 +20,11 @@ export async function runPrintFrame(html: string, options: PrintFrameOptions): P
   active = true;
   try {
     await new Promise<void>((resolve, reject) => {
-      const timer = window.setTimeout(() => { clear(); reject(makePrintError("printTimedOut")); }, LOAD_TIMEOUT_MS);
+      const timer = window.setTimeout(() => { clear(); reject(makePrintError("printTimedOut")); }, loadTimeout);
       const clear = () => { window.clearTimeout(timer); frame.removeEventListener("load", loaded); frame.removeEventListener("error", failed); };
       const loaded = () => { clear(); resolve(); };
       const failed = () => { clear(); reject(makePrintError("printFrameFailed")); };
-      frame.addEventListener("load", loaded); frame.addEventListener("error", failed); frame.srcdoc = html;
+      frame.addEventListener("load", loaded); frame.addEventListener("error", failed); if (typeof html === "string") frame.srcdoc = html; else { blobUrl = URL.createObjectURL(html); frame.src = blobUrl; }
       try { document.body.appendChild(frame); } catch (error) { clear(); reject(error); }
     });
     const win = frame.contentWindow, doc = frame.contentDocument;
@@ -32,7 +34,7 @@ export async function runPrintFrame(html: string, options: PrintFrameOptions): P
     if (options.fontCss) { const style = doc.createElement("style"); style.textContent = options.fontCss; doc.head.appendChild(style); }
     void doc.body.getBoundingClientRect();
     if (doc.fonts) await new Promise<void>((resolve, reject) => {
-      const timer = window.setTimeout(() => reject(makePrintError("printTimedOut")), LOAD_TIMEOUT_MS);
+      const timer = window.setTimeout(() => reject(makePrintError("printTimedOut")), loadTimeout);
       doc.fonts.ready.then(() => { window.clearTimeout(timer); resolve(); }, () => { window.clearTimeout(timer); reject(makePrintError("fontsFailed")); });
     });
     await new Promise<void>(resolve => window.setTimeout(resolve, 100));
@@ -63,6 +65,7 @@ export async function runPrintFrame(html: string, options: PrintFrameOptions): P
     });
   } finally {
     detachPrintListeners?.(); frame.remove(); active = false;
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
     if (restoreFocus && previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
   }
 }

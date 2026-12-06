@@ -118,9 +118,17 @@ export async function printPreparedSession(
   }
 
   const language = getCurrentPrintLanguage();
-    const markup = renderToStaticMarkup(
-      <>
-        {pages.map((page) => (
+    const PAGES_TOKEN = "<!--ALIMXL-PAGES-->";
+    const markup = PAGES_TOKEN;
+    // Render in small slices and yield to the browser so 100k-row prints never freeze the tab
+    // and never build one giant string.
+    const markupParts: string[] = [];
+    const CHUNK_PAGES = 25;
+    let sliceStart = performance.now();
+    for (let start = 0; start < pages.length; start += CHUNK_PAGES) {
+      markupParts.push(renderToStaticMarkup(
+        <>
+          {pages.slice(start, start + CHUNK_PAGES).map((page) => (
           <PagePreview
             key={page.page.pageNumber}
             page={page}
@@ -134,9 +142,14 @@ export async function printPreparedSession(
             zoom={1}
             language={language}
           />
-        ))}
-      </>,
-    );
+          ))}
+        </>,
+      ));
+      if (performance.now() - sliceStart >= 12) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+        sliceStart = performance.now();
+      }
+    }
 
     const html = `<!doctype html>
 <html lang="${language}">
@@ -229,7 +242,15 @@ export async function printPreparedSession(
 </head>
 <body>${markup}</body>
 </html>`;
-    await runPrintFrame(html, {
+    const htmlSplit = html.split(PAGES_TOKEN);
+    if (htmlSplit.length !== 2) throw makePrintError("printFrameFailed");
+    const htmlSegments = [htmlSplit[0], ...markupParts, htmlSplit[1]];
+    const isLargePrint = pages.length > 200;
+    const payload: string | Blob = isLargePrint
+      ? new Blob(htmlSegments, { type: "text/html;charset=utf-8" })
+      : htmlSegments.join("");
+    await runPrintFrame(payload, {
+      loadTimeoutMs: isLargePrint ? 600_000 : undefined,
       title: session.workbookName?.trim() || session.sheetName?.trim() || translatePrint(language, "print"),
       fontCss: collectPrintFontFaces(),
     });
