@@ -593,6 +593,68 @@ function evaluateSpillFormula(functionName: string, args: string[], bridge: Spil
   }
 }
 
+/* Floating status bar shown while recording or playing a macro */
+function MacroStatusBar({
+  isRecording,
+  isPaused,
+  recordedCount,
+  onTogglePause,
+  onStopRecording,
+  isPlaying,
+  progress,
+  onCancelPlayback,
+}: {
+  isRecording: boolean;
+  isPaused: boolean;
+  recordedCount: number;
+  onTogglePause: () => void;
+  onStopRecording: () => void;
+  isPlaying: boolean;
+  progress: { current: number; total: number; name: string } | null;
+  onCancelPlayback: () => void;
+}) {
+  if (!isRecording && !isPlaying) return null;
+  const pct = progress && progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
+  const whiteText = { color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" } as const;
+  const btnClass = "rounded-full bg-white/20 px-3 py-0.5 text-xs font-bold hover:bg-white/30";
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed left-1/2 top-14 z-[1100] flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/30 px-4 py-1.5 text-xs font-bold shadow-xl"
+      style={{ backgroundColor: isRecording ? "#A80000" : "#106EBE", ...whiteText }}
+    >
+      {isRecording ? (
+        <>
+          <span className={`h-2.5 w-2.5 rounded-full bg-white ${isPaused ? "" : "animate-pulse"}`} />
+          <span style={whiteText}>
+            {isPaused ? "Recording paused" : "Recording"} - {recordedCount} {recordedCount === 1 ? "step" : "steps"}
+          </span>
+          <button type="button" onClick={onTogglePause} className={btnClass} style={whiteText}>
+            {isPaused ? "Resume" : "Pause"}
+          </button>
+          <button type="button" onClick={onStopRecording} className={btnClass} style={whiteText}>
+            Stop and save
+          </button>
+        </>
+      ) : (
+        <>
+          <span style={whiteText}>
+            Running {progress ? `"${progress.name}" ` : ""}
+            {progress ? `${progress.current}/${progress.total}` : ""}
+          </span>
+          <span className="h-1.5 w-28 overflow-hidden rounded-full bg-white/30">
+            <span className="block h-full bg-white transition-all" style={{ width: `${pct}%` }} />
+          </span>
+          <button type="button" onClick={onCancelPlayback} className={btnClass} style={whiteText}>
+            Stop
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 function loadMacrosFromStorage(): SavedMacro[] {
   try {
     if (typeof window === "undefined") return [];
@@ -6055,25 +6117,33 @@ export default function ExcelStudioPage() {
   const macroCancelRef = useRef(false);
 
   const [savedMacros, setSavedMacros] = useState<SavedMacro[]>([]);
+  const [recordedCount, setRecordedCount] = useState(0);
+  const [isRecordingPaused, setIsRecordingPaused] = useState(false);
+  const isRecordingPausedRef = useRef(false);
+  const [playProgress, setPlayProgress] = useState<{ current: number; total: number; name: string } | null>(null);
 
   // Called from setCellValue/applyStyleToSelection/handleMouseDown
   // Nothing is recorded when recording is off or when this is an internal Macro Playback
   // call (prevents recursion and duplicate recording)
   const recordAction = useCallback((action: MacroAction) => {
-    if (!isRecordingRef.current || isPlayingMacroRef.current) return;
+    if (!isRecordingRef.current || isRecordingPausedRef.current || isPlayingMacroRef.current) return;
     recordedActionsRef.current.push(action);
+    setRecordedCount(recordedActionsRef.current.length);
   }, []);
 
   const startMacroRecording = useCallback(() => {
     if (isPlayingMacroRef.current) {
-      showToast("Macro playback চলাকালীন recording শুরু করা যাবে না।");
+      showToast("Cannot start recording while a macro is playing.");
       return;
     }
     // Reset the previous unfinished action buffer before starting a new recording
     recordedActionsRef.current = [];
     isRecordingRef.current = true;
+    isRecordingPausedRef.current = false;
+    setIsRecordingPaused(false);
+    setRecordedCount(0);
     setIsRecording(true);
-    showToast("Macro recording শুরু হয়েছে।");
+    showToast("Macro recording started.");
   }, [showToast]);
 
   const stopMacroRecording = useCallback(() => {
@@ -6082,17 +6152,17 @@ export default function ExcelStudioPage() {
 
     const actions = recordedActionsRef.current;
     if (actions.length === 0) {
-      showToast("কোনো action রেকর্ড হয়নি, macro save করা হলো না।");
+      showToast("No actions were recorded. Macro not saved.");
       recordedActionsRef.current = [];
       return;
     }
 
     requestPrompt(
-      "Macro সংরক্ষণ",
-      "Macro-র নাম দিন:",
+      "Save Macro",
+      "Enter a name for the macro:",
       (name) => {
         if (!name || !name.trim()) {
-          showToast("নাম দেওয়া হয়নি, macro save বাতিল করা হলো।");
+          showToast("No name entered. Save cancelled.");
           recordedActionsRef.current = [];
           return;
         }
@@ -6105,7 +6175,7 @@ export default function ExcelStudioPage() {
         if (existing) {
           requestConfirm(
             "Macro Overwrite",
-            `"${trimmedName}" নামে ইতিমধ্যে একটি macro আছে। এটি overwrite করবেন?`,
+            `A macro named "${trimmedName}" already exists. Overwrite it?`,
             () => {
               const updated = savedMacros.map((m) =>
                 m.id === existing.id
@@ -6115,7 +6185,7 @@ export default function ExcelStudioPage() {
               setSavedMacros(updated);
               saveMacrosToStorage(updated);
               recordedActionsRef.current = [];
-              showToast(`Macro "${trimmedName}" সংরক্ষণ করা হয়েছে।`);
+              showToast(`Macro "${trimmedName}" saved.`);
             }
           );
           return;
@@ -6132,7 +6202,7 @@ export default function ExcelStudioPage() {
         setSavedMacros(next);
         saveMacrosToStorage(next);
         recordedActionsRef.current = [];
-        showToast(`Macro "${trimmedName}" সংরক্ষণ করা হয়েছে।`);
+        showToast(`Macro "${trimmedName}" saved.`);
       },
       ""
     );
@@ -6151,7 +6221,7 @@ export default function ExcelStudioPage() {
       saveMacrosToStorage(next);
       return next;
     });
-    showToast("Macro delete করা হয়েছে।");
+    showToast("Macro deleted.");
   }, [showToast]);
 
   const renameMacro = useCallback((id: string) => {
@@ -6160,7 +6230,7 @@ export default function ExcelStudioPage() {
 
     requestPrompt(
       "Macro Rename",
-      "নতুন নাম দিন:",
+      "Enter a new name:",
       (newName) => {
         if (!newName || !newName.trim()) return;
         const trimmed = newName.trim();
@@ -6168,7 +6238,7 @@ export default function ExcelStudioPage() {
           (m) => m.id !== id && m.name.toLowerCase() === trimmed.toLowerCase()
         );
         if (duplicate) {
-          showToast("এই নামে ইতিমধ্যে একটি macro আছে।");
+          showToast("A macro with this name already exists.");
           return;
         }
         const next = savedMacros.map((m) =>
@@ -8182,15 +8252,15 @@ export default function ExcelStudioPage() {
   // Play back the macro according to the recorded action sequence
   const runMacro = useCallback(async (macro: SavedMacro) => {
     if (isPlayingMacroRef.current) {
-      showToast("ইতিমধ্যে একটি macro চলছে।");
+      showToast("A macro is already running.");
       return;
     }
     if (isRecordingRef.current) {
-      showToast("Recording চলাকালীন macro run করা যাবে না।");
+      showToast("Stop recording before running a macro.");
       return;
     }
     if (!macro.actions.length) {
-      showToast("এই macro-তে কোনো action নেই।");
+      showToast("This macro has no actions.");
       return;
     }
 
@@ -8198,12 +8268,13 @@ export default function ExcelStudioPage() {
     isPlayingMacroRef.current = true;
     macroCancelRef.current = false;
     setIsPlayingMacro(true);
-    showToast(`Macro "${macro.name}" চলছে...`);
+    showToast(`Running macro "${macro.name}"...`);
 
     try {
-      for (const action of macro.actions) {
+      for (const [stepIndex, action] of macro.actions.entries()) {
+        setPlayProgress({ current: stepIndex + 1, total: macro.actions.length, name: macro.name });
         if (macroCancelRef.current) {
-          showToast("Macro playback বাতিল করা হয়েছে।");
+          showToast("Macro playback cancelled.");
           break;
         }
         if (!action.keys || action.keys.length === 0) continue;
@@ -8223,15 +8294,16 @@ export default function ExcelStudioPage() {
           }
         } catch {
           // A failed step does not stop the entire playback
-          showToast("একটি macro step execute করা যায়নি, পরবর্তী step-এ এগিয়ে যাওয়া হচ্ছে।");
+          showToast("A macro step failed; continuing with the next step.");
         }
 
         await macroSleep(120);
       }
-      if (!macroCancelRef.current) showToast(`Macro "${macro.name}" সম্পন্ন হয়েছে।`);
+      if (!macroCancelRef.current) showToast(`Macro "${macro.name}" finished.`);
     } finally {
       isPlayingMacroRef.current = false;
       setIsPlayingMacro(false);
+      setPlayProgress(null);
     }
   }, [showToast, setCellValue, applyStyleToSelection]);
 
@@ -16975,6 +17047,20 @@ export default function ExcelStudioPage() {
             )}
           </div>
         </div>
+
+        <MacroStatusBar
+          isRecording={isRecording}
+          isPaused={isRecordingPaused}
+          recordedCount={recordedCount}
+          onTogglePause={() => {
+            isRecordingPausedRef.current = !isRecordingPausedRef.current;
+            setIsRecordingPaused(isRecordingPausedRef.current);
+          }}
+          onStopRecording={toggleMacroRecording}
+          isPlaying={isPlayingMacro}
+          progress={playProgress}
+          onCancelPlayback={cancelMacroPlayback}
+        />
 
         {mobileMenuOpen && (
           <div className="md:hidden absolute top-full left-0 right-0 z-50 max-h-[70vh] overflow-y-auto border-t border-[#E3A200] bg-[#013706] text-[#F8D150]">
