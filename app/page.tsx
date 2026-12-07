@@ -656,6 +656,11 @@ function MacroStatusBar({
   );
 }
 
+/* Format a relative offset like R+1C-2 */
+function formatRelKey(dRow: number, dCol: number): string {
+  return `R${dRow >= 0 ? "+" : ""}${dRow}C${dCol >= 0 ? "+" : ""}${dCol}`;
+}
+
 /* Parse a relative cell reference like R+1C-2 into an offset */
 function parseRelKey(ref: string): { row: number; col: number } | null {
   const m = /^R([+-]?\d+)C([+-]?\d+)$/.exec(ref);
@@ -6158,6 +6163,20 @@ export default function ExcelStudioPage() {
         };
       }
     }
+    if (useRelativeRefsRef.current && (action.type === "SET_VALUE" || action.type === "SET_STYLE") && action.keys && action.keys.length > 0) {
+      const anchorPos = activeCellRef.current ? parseKey(activeCellRef.current) : null;
+      if (anchorPos) {
+        const relKeys: string[] = [];
+        for (const k of action.keys) {
+          const pos = parseKey(k);
+          if (!pos) break;
+          relKeys.push(formatRelKey(pos.row - anchorPos.row, pos.col - anchorPos.col));
+        }
+        if (relKeys.length === action.keys.length) {
+          finalAction = { ...action, keys: relKeys, relative: true };
+        }
+      }
+    }
     recordedActionsRef.current.push(finalAction);
     setRecordedCount(recordedActionsRef.current.length);
   }, []);
@@ -8295,6 +8314,7 @@ export default function ExcelStudioPage() {
       return;
     }
 
+    const undoBase = undoStackRef.current.length;
     // Prevent recording from starting again during playback (recursion prevention)
     isPlayingMacroRef.current = true;
     macroCancelRef.current = false;
@@ -8309,6 +8329,13 @@ export default function ExcelStudioPage() {
           break;
         }
         if (!action.keys || action.keys.length === 0) continue;
+        const resolveKey = (ref: string): string => {
+          if (!action.relative) return ref;
+          const anchor = activeCellRef.current ? parseKey(activeCellRef.current) : null;
+          const rel = parseRelKey(ref);
+          if (!anchor || !rel) return ref;
+          return cellKey(anchor.row + rel.row, anchor.col + rel.col);
+        };
 
         try {
           if (action.type === "SELECT") {
@@ -8327,12 +8354,19 @@ export default function ExcelStudioPage() {
             }
             if (first && last) {
               setSelection({ r1: first.row, c1: first.col, r2: last.row, c2: last.col });
-              if (action.activeCell) setActiveCell(action.activeCell);
+              if (action.relative) {
+                const newActive = cellKey(first.row, first.col);
+                activeCellRef.current = newActive;
+                setActiveCell(newActive);
+              } else if (action.activeCell) {
+                activeCellRef.current = action.activeCell;
+                setActiveCell(action.activeCell);
+              }
             }
           } else if (action.type === "SET_VALUE") {
-            setCellValue(action.keys[0], action.value ?? "");
+            setCellValue(resolveKey(action.keys[0]), action.value ?? "");
           } else if (action.type === "SET_STYLE" && action.style) {
-            applyStyleToSelection(action.style, action.keys);
+            applyStyleToSelection(action.style, action.keys.map(resolveKey));
           }
         } catch {
           // A failed step does not stop the entire playback
@@ -8346,6 +8380,11 @@ export default function ExcelStudioPage() {
       isPlayingMacroRef.current = false;
       setIsPlayingMacro(false);
       setPlayProgress(null);
+      window.setTimeout(() => {
+        if (undoStackRef.current.length > undoBase + 1) {
+          undoStackRef.current.splice(undoBase + 1);
+        }
+      }, 200);
     }
   }, [showToast, setCellValue, applyStyleToSelection]);
 
