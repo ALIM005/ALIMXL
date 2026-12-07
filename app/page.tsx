@@ -16950,6 +16950,7 @@ export default function ExcelStudioPage() {
                     type="button"
                     role="menuitem"
                     className="flex w-full items-center px-4 py-1.5 text-left text-[13px] text-black hover:bg-[#F3F2F1]"
+                    style={{ color: "#000000", WebkitTextFillColor: "#000000" }}
                     onClick={() => {
                       setShowShareMenu(false);
                       void handleShareWorkbook();
@@ -16961,6 +16962,7 @@ export default function ExcelStudioPage() {
                     type="button"
                     role="menuitem"
                     className="flex w-full items-center px-4 py-1.5 text-left text-[13px] text-black hover:bg-[#F3F2F1]"
+                    style={{ color: "#000000", WebkitTextFillColor: "#000000" }}
                     onClick={() => {
                       setShowShareMenu(false);
                       void handleExportPdfDirect(true);
