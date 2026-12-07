@@ -9,7 +9,7 @@ import {
 } from "../lib/formula-core.mjs";
 import { compareCells, copyCells, countCellsUpTo, plainCells, setCell, recallMergeFlag, rememberMergeFlag } from "../lib/copy-cells";
 import { bigCellsInfo, createBigCellsBuilder, isBigCells } from "../lib/big-cells.mjs";
-import { createProgressOverlay, parseCsvChunked } from "../lib/csv-chunked.mjs";
+import { createProgressOverlay, detectDelimiter, parseCsvChunked, parseDelimitedText } from "../lib/csv-chunked.mjs";
 import {
   evaluateSpillFunction,
   isSpillFunction,
@@ -8496,15 +8496,12 @@ export default function ExcelStudioPage() {
   // Data copied from Excel/Google Sheets usually separates columns with tabs and
   // rows with newlines (TSV format); parse that format here
   const pasteExternalText = (text: string) => {
-    const cleaned = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-    const lines = cleaned.split("\n");
-    // Remove a trailing blank line, which is common in copied data
-    const rows = lines[lines.length - 1] === "" ? lines.slice(0, -1) : lines;
+    const rows = parseDelimitedText(text, "\t");
     if (rows.length === 0) return;
 
     const pastedColumnCount = rows.reduce(
-      (maximum, rowText) =>
-        Math.max(maximum, rowText.split("\t").length),
+      (maximum, rowCells) =>
+        Math.max(maximum, rowCells.length),
       1
     );
 
@@ -8527,8 +8524,7 @@ export default function ExcelStudioPage() {
       let maxRow = s.gridRows;
       let maxCol = s.gridCols;
 
-      rows.forEach((rowText, r) => {
-        const cols = rowText.split("\t");
+      rows.forEach((cols, r) => {
         cols.forEach((val, c) => {
           const targetRow = activePos.row + r;
           const targetCol = activePos.col + c;
@@ -11660,7 +11656,7 @@ export default function ExcelStudioPage() {
 
 
 
-  const importCsvText = useCallback(async (source: string | File) => {
+  const importCsvText = useCallback(async (source: string | File, delimiterHint: string = ",") => {
     if (csvImportRunning) {
       showToast("একটি CSV ইম্পোর্ট ইতিমধ্যে চলছে। শেষ হওয়া পর্যন্ত অপেক্ষা করুন।");
       return;
@@ -11676,6 +11672,8 @@ export default function ExcelStudioPage() {
       overlay?.update("ফাইল পড়া হচ্ছে…", 0);
       await pause();
       const text = typeof source === "string" ? source : await source.text();
+      const delimiter =
+        typeof delimiterHint !== "string" ? "," : delimiterHint === "auto" ? detectDelimiter(text) : delimiterHint;
       const readMs = Math.round(performance.now() - startedAt);
 
       const big = text.length > BIG_CSV_MIN_CHARS;
@@ -11693,6 +11691,7 @@ export default function ExcelStudioPage() {
           else plainRows.push(row);
         },
         {
+          delimiter,
           onProgress: (fraction: number) => {
             overlay?.update(
               `CSV লোড হচ্ছে… ${Math.floor(fraction * 100)}% · ${elapsed()} সেকেন্ড`,
@@ -12364,10 +12363,17 @@ export default function ExcelStudioPage() {
       showToast("ব্যাকআপ খোলা হয়েছে। অ্যাপের ভেতরে রাখতে Save করুন।");
       return;
     }
-    const isCsv = file.name.toLowerCase().endsWith(".csv");
+    const lowerFileName = file.name.toLowerCase();
+    const delimitedKind = lowerFileName.endsWith(".csv")
+      ? ","
+      : lowerFileName.endsWith(".tsv") || lowerFileName.endsWith(".tab")
+        ? "\t"
+        : lowerFileName.endsWith(".txt")
+          ? "auto"
+          : null;
 
-    if (isCsv) {
-      importCsvText(file);
+    if (delimitedKind !== null) {
+      importCsvText(file, delimitedKind);
       return;
     }
 
@@ -16183,7 +16189,7 @@ export default function ExcelStudioPage() {
     input.accept =
       mode === "restore"
         ? ".json"
-        : ".xlsx,.xls,.csv,.json,.pdf";
+        : ".xlsx,.xls,.csv,.tsv,.tab,.txt,.json,.pdf";
     input.value = "";
     input.click();
   }
@@ -16322,7 +16328,7 @@ export default function ExcelStudioPage() {
         </div>
       )}
 
-      <input ref={homeDataInput} type="file" accept=".xlsx,.xls,.csv,.json,.pdf" className="hidden" aria-label="Import data or restore workbook backup"
+      <input ref={homeDataInput} type="file" accept=".xlsx,.xls,.csv,.tsv,.tab,.txt,.json,.pdf" className="hidden" aria-label="Import data or restore workbook backup"
         onChange={async e => {
           const input = e.currentTarget, file = input.files?.[0], mode = homeDataMode.current;
           if (!file) return;
@@ -16488,7 +16494,7 @@ export default function ExcelStudioPage() {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".xlsx,.xls,.csv,.json,.pdf"
+        accept=".xlsx,.xls,.csv,.tsv,.tab,.txt,.json,.pdf"
         className="hidden"
         onChange={async (e) => {
           const input = e.currentTarget;
