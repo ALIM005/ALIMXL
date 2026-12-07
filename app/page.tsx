@@ -25529,6 +25529,172 @@ const THEME_COLOR_COLUMNS: string[][] = [
   ["#0F172A", "#E2E8F0", "#CBD5E1", "#94A3B8", "#1E293B", "#020617"],
 ];
 
+/* VIP Color Mixer: 56 curated colors (14 hues x 4 tones), mix up to 8 into one fill color */
+function mixerRgbToHex(r: number, g: number, b: number): string {
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${c(r)}${c(g)}${c(b)}`.toUpperCase();
+}
+
+function mixerHslToHex(h: number, s: number, l: number): string {
+  const sat = s / 100;
+  const lig = l / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sat * Math.min(lig, 1 - lig);
+  const f = (n: number) => lig - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return mixerRgbToHex(f(0) * 255, f(8) * 255, f(4) * 255);
+}
+
+const MIXER_HUES: [number, string][] = [
+  [350, "Ruby"], [14, "Coral"], [28, "Copper"], [42, "Gold"], [56, "Citrine"], [90, "Lime"], [140, "Emerald"],
+  [168, "Teal"], [190, "Cyan"], [212, "Azure"], [232, "Sapphire"], [262, "Violet"], [290, "Orchid"], [320, "Magenta"],
+];
+const MIXER_TONES: [string, number, number][] = [
+  ["Deep", 75, 22], ["Rich", 70, 38], ["Vivid", 80, 52], ["Soft", 75, 76],
+];
+const MIXER_COLORS: { hex: string; name: string }[] = MIXER_TONES.flatMap(([tone, sat, lig]) =>
+  MIXER_HUES.map(([hue, name]) => ({ hex: mixerHslToHex(hue, sat, lig), name: `${name} ${tone}` }))
+);
+const MIXER_MAX_PICKS = 8;
+
+function mixHexColors(hexes: string[], tone: number): string | null {
+  if (hexes.length === 0) return null;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  for (const hex of hexes) {
+    const n = parseInt(hex.slice(1), 16);
+    r += (n >> 16) & 255;
+    g += (n >> 8) & 255;
+    b += n & 255;
+  }
+  const count = hexes.length;
+  const target = tone > 0 ? 255 : 0;
+  const t = Math.abs(tone) / 100;
+  const blend = (v: number) => v + (target - v) * t;
+  return mixerRgbToHex(blend(r / count), blend(g / count), blend(b / count));
+}
+
+function ColorMixerPanel({ onApply }: { onApply: (hex: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [tone, setTone] = useState(0);
+  const mixed = mixHexColors(picked, tone);
+  const textFix = { color: "#605E5C", WebkitTextFillColor: "#605E5C" } as const;
+
+  const addColor = (hex: string) => setPicked((prev) => [...prev.slice(-(MIXER_MAX_PICKS - 1)), hex]);
+  const removeAt = (index: number) => setPicked((prev) => prev.filter((_, i) => i !== index));
+  const surprise = () => {
+    const pool = [...MIXER_COLORS].sort(() => Math.random() - 0.5).slice(0, 3);
+    setPicked(pool.map((c) => c.hex));
+    setTone(0);
+  };
+
+  return (
+    <div className="mb-3 rounded-md border border-[#E1DFDD]">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between px-2 py-1.5 text-left text-[10px] font-black uppercase tracking-wide"
+        style={textFix}
+      >
+        <span>VIP Color Mixer ({MIXER_COLORS.length} colors)</span>
+        <span aria-hidden="true">{open ? "\u25B2" : "\u25BC"}</span>
+      </button>
+      {open && (
+        <div className="border-t border-[#E1DFDD] p-2">
+          <div className="grid gap-0.5" style={{ gridTemplateColumns: "repeat(14, minmax(0, 1fr))" }}>
+            {MIXER_COLORS.map((c, i) => (
+              <button
+                key={`mix-${i}-${c.hex}`}
+                type="button"
+                title={`${c.name} ${c.hex}`}
+                aria-label={`Add ${c.name}`}
+                onClick={() => addColor(c.hex)}
+                className="h-4 w-full rounded-sm border border-black/10 transition-transform duration-150 hover:z-10 hover:scale-125"
+                style={{ backgroundColor: c.hex }}
+              />
+            ))}
+          </div>
+
+          <p className="mb-1 mt-2 text-[10px] font-black uppercase tracking-wide text-[#8A8886]">
+            Mix tray ({picked.length}/{MIXER_MAX_PICKS})
+          </p>
+          <div className="mb-2 flex min-h-[24px] flex-wrap items-center gap-1">
+            {picked.length === 0 && <span className="text-[11px] text-[#8A8886]">Click colors above to mix them.</span>}
+            {picked.map((hex, i) => (
+              <button
+                key={`tray-${i}-${hex}`}
+                type="button"
+                title={`Remove ${hex}`}
+                aria-label={`Remove ${hex}`}
+                onClick={() => removeAt(i)}
+                className="h-6 w-6 rounded-md border border-black/20 shadow-sm hover:ring-2 hover:ring-[#D13438]/50"
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div
+              className="h-9 w-14 rounded-md border border-black/20 shadow-inner"
+              style={{ backgroundColor: mixed ?? "#FFFFFF" }}
+              aria-label="Mixed color preview"
+            />
+            <span className="w-16 font-mono text-xs text-[#323130]" style={{ color: "#323130", WebkitTextFillColor: "#323130" }}>
+              {mixed ?? "--"}
+            </span>
+            <label className="flex flex-1 items-center gap-1 text-[10px] text-[#605E5C]" style={textFix}>
+              Dark
+              <input
+                type="range"
+                min={-50}
+                max={50}
+                value={tone}
+                onChange={(e) => setTone(Number(e.target.value))}
+                className="w-full"
+                aria-label="Darker or lighter"
+              />
+              Light
+            </label>
+          </div>
+
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              disabled={!mixed}
+              onClick={() => mixed && onApply(mixed)}
+              className="rounded-md bg-[#107C41] px-3 py-1 text-xs font-bold disabled:opacity-40"
+              style={{ color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" }}
+            >
+              Apply
+            </button>
+            <button
+              type="button"
+              onClick={surprise}
+              className="rounded-md border border-[#D2D0CE] px-3 py-1 text-xs font-bold"
+              style={textFix}
+            >
+              Surprise me
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPicked([]);
+                setTone(0);
+              }}
+              className="rounded-md border border-[#D2D0CE] px-3 py-1 text-xs font-bold"
+              style={textFix}
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AdvancedColorDropdown({
   label,
   icon: Icon,
@@ -25876,6 +26042,8 @@ function AdvancedColorDropdown({
                 />
               ))}
             </div>
+
+            <ColorMixerPanel onApply={commitColor} />
 
             {recentColors.length > 0 && (
               <>
