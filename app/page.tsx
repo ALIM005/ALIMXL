@@ -407,6 +407,7 @@ interface SavedMacro {
   createdAt: string;
   updatedAt: string;
   actions: MacroAction[];
+  shortcut?: string;
 }
 
 
@@ -6298,6 +6299,73 @@ export default function ExcelStudioPage() {
         saveMacrosToStorage(next);
       },
       target.name
+    );
+  }, [showToast, savedMacros, requestPrompt]);
+
+  const duplicateMacro = useCallback((id: string) => {
+    const target = savedMacros.find((m) => m.id === id);
+    if (!target) return;
+    let n = 1;
+    let name = `${target.name} (copy)`;
+    while (savedMacros.some((m) => m.name.toLowerCase() === name.toLowerCase())) {
+      n += 1;
+      name = `${target.name} (copy ${n})`;
+    }
+    const now = new Date().toISOString();
+    const copy: SavedMacro = {
+      id: `macro_${Date.now()}`,
+      name,
+      createdAt: now,
+      updatedAt: now,
+      actions: JSON.parse(JSON.stringify(target.actions)) as MacroAction[],
+    };
+    const next = [...savedMacros, copy];
+    setSavedMacros(next);
+    saveMacrosToStorage(next);
+    showToast(`Macro duplicated as "${name}".`);
+  }, [showToast, savedMacros]);
+
+  const setMacroShortcut = useCallback((id: string) => {
+    const target = savedMacros.find((m) => m.id === id);
+    if (!target) return;
+    requestPrompt(
+      "Macro Shortcut",
+      "Enter one letter or digit for Ctrl+Shift+<key>. Leave empty to remove the shortcut.",
+      (value) => {
+        const key = (value ?? "").trim().toUpperCase();
+        const apply = (shortcut: string | undefined) => {
+          const next = savedMacros.map((m) =>
+            m.id === id ? { ...m, shortcut, updatedAt: new Date().toISOString() } : m
+          );
+          setSavedMacros(next);
+          saveMacrosToStorage(next);
+        };
+        if (!key) {
+          apply(undefined);
+          showToast("Macro shortcut removed.");
+          return;
+        }
+        if (!/^[A-Z0-9]$/.test(key)) {
+          showToast("Use a single letter or digit.");
+          return;
+        }
+        const wanted = `Ctrl+Shift+${key}`;
+        const menuConflict = EXCEL_MENU_DATA.some((category) =>
+          category.items.some((item) => item.shortcut && item.shortcut.toUpperCase() === wanted.toUpperCase())
+        );
+        if (menuConflict) {
+          showToast(`${wanted} is already used by a menu command.`);
+          return;
+        }
+        const other = savedMacros.find((m) => m.id !== id && m.shortcut === wanted);
+        if (other) {
+          showToast(`${wanted} is already assigned to "${other.name}".`);
+          return;
+        }
+        apply(wanted);
+        showToast(`Shortcut ${wanted} assigned.`);
+      },
+      target.shortcut ? target.shortcut.slice(-1) : ""
     );
   }, [showToast, savedMacros, requestPrompt]);
 
@@ -15882,6 +15950,24 @@ export default function ExcelStudioPage() {
     setSavedMacros(loadMacrosFromStorage());
   }, [refreshRecentFromDevice]);
 
+  // Run a saved macro with its Ctrl+Shift+<key> shortcut
+  useEffect(() => {
+    const onMacroShortcut = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || showHomeScreen) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey) return;
+      const k = e.code.startsWith("Digit") ? e.code.slice(5) : e.code.startsWith("Key") ? e.code.slice(3) : "";
+      if (!k) return;
+      const macro = savedMacros.find((m) => m.shortcut === `Ctrl+Shift+${k}`);
+      if (!macro) return;
+      e.preventDefault();
+      void runMacro(macro);
+    };
+    window.addEventListener("keydown", onMacroShortcut);
+    return () => window.removeEventListener("keydown", onMacroShortcut);
+  }, [savedMacros, runMacro, showHomeScreen]);
+
   // Used only by the listener installed in the Effect below. Menu/UI events
   // continue calling dispatchMenuAction directly.
   const dispatchShortcutAction = useEffectEvent((action: string) => {
@@ -17017,6 +17103,8 @@ export default function ExcelStudioPage() {
                   onRunMacro={(m) => { runMacro(m); closeMenu(); }}
                   onRenameMacro={renameMacro}
                   onDeleteMacro={deleteMacro}
+                  onDuplicateMacro={duplicateMacro}
+                  onSetMacroShortcut={setMacroShortcut}
                   onCancelPlayback={cancelMacroPlayback}
                   onExtraItemClick={(action) => { dispatchMenuAction(action); closeMenu(); }}
                 />
@@ -26485,6 +26573,8 @@ function DeveloperMacroMenu({
   onRunMacro,
   onRenameMacro,
   onDeleteMacro,
+  onDuplicateMacro,
+  onSetMacroShortcut,
   onCancelPlayback,
   onExtraItemClick,
 }: {
@@ -26498,6 +26588,8 @@ function DeveloperMacroMenu({
   onRunMacro: (macro: SavedMacro) => void;
   onRenameMacro: (id: string) => void;
   onDeleteMacro: (id: string) => void;
+  onDuplicateMacro: (id: string) => void;
+  onSetMacroShortcut: (id: string) => void;
   onCancelPlayback: () => void;
   onExtraItemClick: (action: string) => void;
 }) {
@@ -26583,6 +26675,25 @@ function DeveloperMacroMenu({
                   title={m.name}
                 >
                   {m.name}
+                  <span className="ml-1 text-[10px] text-[#605E5C]">{m.shortcut ? `${m.shortcut} · ` : ""}{m.actions.length} steps</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSetMacroShortcut(m.id)}
+                  title="Set shortcut"
+                  aria-label={`Set shortcut for ${m.name}`}
+                  className="rounded p-1 text-[10px] font-semibold text-[#605E5C] hover:bg-[#E5F1FB] hover:text-[#106EBE]"
+                >
+                  Key
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDuplicateMacro(m.id)}
+                  title="Duplicate"
+                  aria-label={`Duplicate ${m.name}`}
+                  className="rounded p-1 text-[#605E5C] hover:bg-[#E5F1FB] hover:text-[#106EBE]"
+                >
+                  <Icons.Copy size={12} />
                 </button>
                 <button
                   type="button"
