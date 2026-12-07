@@ -6031,6 +6031,7 @@ export default function ExcelStudioPage() {
   const [activeMenuIndex, setActiveMenuIndex] = useState<number | null>(null);
   const [focusedMenuItemIndex, setFocusedMenuItemIndex] = useState<number | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showShareMenu, setShowShareMenu] = useState(false);
   const [mobileRibbonOpen, setMobileRibbonOpen] = useState(false);
   const [mobileOpenCategory, setMobileOpenCategory] = useState<number | null>(null);
 
@@ -16915,6 +16916,62 @@ export default function ExcelStudioPage() {
           {saveState === "saving" && <span className="text-xs text-[#106EBE] font-bold whitespace-nowrap">Saving...</span>}
           {saveState === "saved" && <span className="text-xs text-green-600 font-bold whitespace-nowrap">Saved</span>}
           {saveState === "error" && <span className="text-xs text-red-600 font-bold whitespace-nowrap">Save failed</span>}
+          <div className="relative hidden md:block">
+            <button
+              type="button"
+              onClick={() => setShowShareMenu((open) => !open)}
+              aria-haspopup="menu"
+              aria-expanded={showShareMenu}
+              title="Share workbook"
+              className="flex h-7 items-center gap-1.5 rounded-md bg-[#107C41] px-3 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#0B6A37] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
+                <line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />
+              </svg>
+              Share
+            </button>
+            {showShareMenu && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Close share menu"
+                  className="fixed inset-0 z-40 cursor-default bg-transparent"
+                  onClick={() => setShowShareMenu(false)}
+                />
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-50 mt-1 w-56 overflow-hidden rounded-md border border-[#C8C6C4] bg-white py-1 shadow-lg"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center px-4 py-1.5 text-left text-[13px] text-black hover:bg-[#F3F2F1]"
+                    onClick={() => {
+                      setShowShareMenu(false);
+                      void handleShareWorkbook();
+                    }}
+                  >
+                    Workbook (.xlsx)
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center px-4 py-1.5 text-left text-[13px] text-black hover:bg-[#F3F2F1]"
+                    onClick={() => {
+                      setShowShareMenu(false);
+                      void handleExportPdfDirect(true);
+                    }}
+                  >
+                    PDF
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {mobileMenuOpen && (
