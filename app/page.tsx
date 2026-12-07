@@ -657,6 +657,16 @@ function MacroStatusBar({
   );
 }
 
+/* Short human-readable description of a macro step */
+function describeMacroAction(a: MacroAction): string {
+  const first = a.keys[0] ?? "";
+  const last = a.keys[a.keys.length - 1] ?? "";
+  const range = a.keys.length > 1 ? `${first}:${last}` : first;
+  const where = a.relative ? `${range} (relative)` : range;
+  if (a.type === "SET_STYLE") return `${where} - ${Object.keys(a.style ?? {}).join(", ") || "style"}`;
+  return where;
+}
+
 /* Format a relative offset like R+1C-2 */
 function formatRelKey(dRow: number, dCol: number): string {
   return `R${dRow >= 0 ? "+" : ""}${dRow}C${dCol >= 0 ? "+" : ""}${dCol}`;
@@ -5849,6 +5859,7 @@ export default function ExcelStudioPage() {
     onConfirm: (value: string) => void;
   } | null>(null);
   const [promptValue, setPromptValue] = useState("");
+  const [macroEditor, setMacroEditor] = useState<{ id: string; name: string; actions: MacroAction[] } | null>(null);
   const [showWhatIfTable, setShowWhatIfTable] = useState(false);
   const [showScenarioManager, setShowScenarioManager] = useState(false);
   const [scenarios, setScenarios] = useState<ScenarioItem[]>([]);
@@ -6257,7 +6268,7 @@ export default function ExcelStudioPage() {
       },
       ""
     );
-  }, [showToast, savedMacros, requestPrompt, requestConfirm]);
+  }, [showToast, savedMacros, requestPrompt, requestConfirm, setSavedMacros]);
 
 
 
@@ -6273,7 +6284,7 @@ export default function ExcelStudioPage() {
       return next;
     });
     showToast("Macro deleted.");
-  }, [showToast]);
+  }, [showToast, setSavedMacros]);
 
   const renameMacro = useCallback((id: string) => {
     const target = savedMacros.find((m) => m.id === id);
@@ -6300,7 +6311,7 @@ export default function ExcelStudioPage() {
       },
       target.name
     );
-  }, [showToast, savedMacros, requestPrompt]);
+  }, [showToast, savedMacros, requestPrompt, setSavedMacros]);
 
   const duplicateMacro = useCallback((id: string) => {
     const target = savedMacros.find((m) => m.id === id);
@@ -6323,7 +6334,7 @@ export default function ExcelStudioPage() {
     setSavedMacros(next);
     saveMacrosToStorage(next);
     showToast(`Macro duplicated as "${name}".`);
-  }, [showToast, savedMacros]);
+  }, [showToast, savedMacros, setSavedMacros]);
 
   const setMacroShortcut = useCallback((id: string) => {
     const target = savedMacros.find((m) => m.id === id);
@@ -6367,7 +6378,17 @@ export default function ExcelStudioPage() {
       },
       target.shortcut ? target.shortcut.slice(-1) : ""
     );
-  }, [showToast, savedMacros, requestPrompt]);
+  }, [showToast, savedMacros, requestPrompt, setSavedMacros]);
+
+  const openMacroEditor = useCallback((id: string) => {
+    const target = savedMacros.find((m) => m.id === id);
+    if (!target) return;
+    setMacroEditor({
+      id,
+      name: target.name,
+      actions: JSON.parse(JSON.stringify(target.actions)) as MacroAction[],
+    });
+  }, [savedMacros]);
 
   const cancelMacroPlayback = useCallback(() => {
     macroCancelRef.current = true;
@@ -17105,6 +17126,7 @@ export default function ExcelStudioPage() {
                   onDeleteMacro={deleteMacro}
                   onDuplicateMacro={duplicateMacro}
                   onSetMacroShortcut={setMacroShortcut}
+                  onEditMacroSteps={(id) => { openMacroEditor(id); closeMenu(); }}
                   onCancelPlayback={cancelMacroPlayback}
                   onExtraItemClick={(action) => { dispatchMenuAction(action); closeMenu(); }}
                 />
@@ -20745,6 +20767,99 @@ export default function ExcelStudioPage() {
             >
               Confirm
             </button>
+          </div>
+        </Modal>
+      )}
+
+      {macroEditor && (
+        <Modal title={`Edit Macro Steps: ${macroEditor.name}`} onClose={() => setMacroEditor(null)}>
+          <div className="w-[560px] max-w-full">
+            <div className="max-h-80 overflow-y-auto text-sm">
+              {macroEditor.actions.length === 0 ? (
+                <p className="py-3 text-xs text-gray-500">This macro has no steps.</p>
+              ) : (
+                macroEditor.actions.map((a, i) => (
+                  <div key={i} className="flex items-center gap-2 border-b border-gray-200 py-1.5">
+                    <span className="w-6 shrink-0 text-right text-xs text-gray-500">{i + 1}</span>
+                    <span className="w-20 shrink-0 text-xs font-semibold">{a.type}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs" title={describeMacroAction(a)}>{describeMacroAction(a)}</span>
+                    {a.type === "SET_VALUE" && (
+                      <input
+                        type="text"
+                        value={a.value ?? ""}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setMacroEditor((prev) => prev ? { ...prev, actions: prev.actions.map((x, j) => (j === i ? { ...x, value: v } : x)) } : prev);
+                        }}
+                        className="w-32 rounded-md border border-gray-300 px-2 py-0.5 text-xs"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      disabled={i === 0}
+                      onClick={() => setMacroEditor((prev) => {
+                        if (!prev || i === 0) return prev;
+                        const next = [...prev.actions];
+                        [next[i - 1], next[i]] = [next[i], next[i - 1]];
+                        return { ...prev, actions: next };
+                      })}
+                      className="rounded border border-gray-300 px-1.5 py-0.5 text-xs disabled:opacity-40"
+                      title="Move up"
+                    >
+                      Up
+                    </button>
+                    <button
+                      type="button"
+                      disabled={i === macroEditor.actions.length - 1}
+                      onClick={() => setMacroEditor((prev) => {
+                        if (!prev || i >= prev.actions.length - 1) return prev;
+                        const next = [...prev.actions];
+                        [next[i + 1], next[i]] = [next[i], next[i + 1]];
+                        return { ...prev, actions: next };
+                      })}
+                      className="rounded border border-gray-300 px-1.5 py-0.5 text-xs disabled:opacity-40"
+                      title="Move down"
+                    >
+                      Down
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMacroEditor((prev) => prev ? { ...prev, actions: prev.actions.filter((_, j) => j !== i) } : prev)}
+                      className="rounded border border-red-300 px-1.5 py-0.5 text-xs text-red-600"
+                      title="Delete step"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <button
+                type="button"
+                onClick={() => setMacroEditor(null)}
+                className="rounded-md border border-gray-300 px-3 py-1 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = savedMacros.map((m) =>
+                    m.id === macroEditor.id
+                      ? { ...m, actions: macroEditor.actions, updatedAt: new Date().toISOString() }
+                      : m
+                  );
+                  setSavedMacros(next);
+                  saveMacrosToStorage(next);
+                  showToast(`Macro "${macroEditor.name}" updated.`);
+                  setMacroEditor(null);
+                }}
+                className="rounded-md bg-blue-600 px-3 py-1 text-sm text-white"
+              >
+                Save
+              </button>
+            </div>
           </div>
         </Modal>
       )}
@@ -26575,6 +26690,7 @@ function DeveloperMacroMenu({
   onDeleteMacro,
   onDuplicateMacro,
   onSetMacroShortcut,
+  onEditMacroSteps,
   onCancelPlayback,
   onExtraItemClick,
 }: {
@@ -26590,6 +26706,7 @@ function DeveloperMacroMenu({
   onDeleteMacro: (id: string) => void;
   onDuplicateMacro: (id: string) => void;
   onSetMacroShortcut: (id: string) => void;
+  onEditMacroSteps: (id: string) => void;
   onCancelPlayback: () => void;
   onExtraItemClick: (action: string) => void;
 }) {
@@ -26676,6 +26793,15 @@ function DeveloperMacroMenu({
                 >
                   {m.name}
                   <span className="ml-1 text-[10px] text-[#605E5C]">{m.shortcut ? `${m.shortcut} · ` : ""}{m.actions.length} steps</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onEditMacroSteps(m.id)}
+                  title="Edit steps"
+                  aria-label={`Edit steps of ${m.name}`}
+                  className="rounded p-1 text-[10px] font-semibold text-[#605E5C] hover:bg-[#E5F1FB] hover:text-[#106EBE]"
+                >
+                  Steps
                 </button>
                 <button
                   type="button"
