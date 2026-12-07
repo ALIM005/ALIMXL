@@ -25492,6 +25492,22 @@ const STANDARD_COLORS = [
   "#A855F7", "#D946EF", "#EC4899", "#64748B", "#0F172A",
 ];
 
+// Premium header-grade solid fills (name, hex)
+const PREMIUM_COLORS: { name: string; hex: string }[] = [
+  { name: "Royal Navy", hex: "#0B1F4B" },
+  { name: "Imperial Purple", hex: "#4B1D7A" },
+  { name: "Emerald", hex: "#046C4E" },
+  { name: "Royal Gold", hex: "#C9A227" },
+  { name: "Burgundy", hex: "#7A1230" },
+  { name: "Deep Teal", hex: "#0F766E" },
+  { name: "Rose Gold", hex: "#B76E79" },
+  { name: "Charcoal", hex: "#1F2933" },
+  { name: "Sapphire", hex: "#1D4ED8" },
+  { name: "Copper", hex: "#B45309" },
+  { name: "Midnight", hex: "#0F172A" },
+  { name: "Ruby", hex: "#BE123C" },
+];
+
 // Each column: [base color, light 80%, light 60%, light 40%, dark 25%, dark 50%]
 const THEME_COLOR_COLUMNS: string[][] = [
   ["#FFFFFF", "#F2F2F2", "#D9D9D9", "#BFBFBF", "#A6A6A6", "#808080"],
@@ -25842,6 +25858,21 @@ function AdvancedColorDropdown({
                   onClick={() => commitColor(c)}
                   className="h-5 w-5 rounded-md border border-black/10 shadow-sm transition-all duration-150 hover:z-10 hover:scale-110 hover:border-transparent hover:ring-2 hover:ring-[#106EBE]/40"
                   style={{ backgroundColor: c }}
+                />
+              ))}
+            </div>
+
+            <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-[#8A8886]">Premium Colors</p>
+            <div className="mb-3 grid grid-cols-6 gap-1.5">
+              {PREMIUM_COLORS.map((c) => (
+                <button
+                  key={`premium-${c.hex}`}
+                  type="button"
+                  title={`${c.name} ${c.hex}`}
+                  aria-label={c.name}
+                  onClick={() => commitColor(c.hex)}
+                  className="h-6 w-full rounded-md border border-black/10 shadow-sm transition-all duration-150 hover:z-10 hover:scale-110 hover:border-transparent hover:ring-2 hover:ring-[#106EBE]/40"
+                  style={{ backgroundColor: c.hex }}
                 />
               ))}
             </div>
