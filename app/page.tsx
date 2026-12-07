@@ -13022,13 +13022,20 @@ export default function ExcelStudioPage() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // ব্রাউজার ট্যাবের শিরোনামে ওয়ার্কবুকের নাম
+  // ব্রাউজার ট্যাবের শিরোনামে ওয়ার্কবুকের নাম (Next.js শিরোনাম রিসেট করলে আবার বসায়)
   useEffect(() => {
     const el = document.documentElement;
     if (!el.dataset.baseTitle) el.dataset.baseTitle = document.title;
     const base = el.dataset.baseTitle;
-    document.title =
+    const wanted =
       workbookName && workbookName !== "ALIMXL Workbook" ? `${workbookName} – ${base}` : base;
+    const apply = () => {
+      if (document.title !== wanted) document.title = wanted;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
   }, [workbookName]);
 
   // মোবাইল: রিফ্রেশের পর শেষ ওয়ার্কবুক নিজে থেকে খোলা
