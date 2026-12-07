@@ -393,6 +393,7 @@ const MACROS_KEY = "awm_excel_macros";
 type MacroActionType = "SELECT" | "SET_VALUE" | "SET_STYLE";
 
 interface MacroAction {
+  relative?: boolean;
   type: MacroActionType;
   keys: string[];           // Cells affected by this action (explicit; independent of live selection for reliable playback)
   value?: string;           // For SET_VALUE
@@ -653,6 +654,13 @@ function MacroStatusBar({
       )}
     </div>
   );
+}
+
+/* Parse a relative cell reference like R+1C-2 into an offset */
+function parseRelKey(ref: string): { row: number; col: number } | null {
+  const m = /^R([+-]?\d+)C([+-]?\d+)$/.exec(ref);
+  if (!m) return null;
+  return { row: parseInt(m[1], 10), col: parseInt(m[2], 10) };
 }
 
 function loadMacrosFromStorage(): SavedMacro[] {
@@ -5872,6 +5880,7 @@ export default function ExcelStudioPage() {
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("landscape");
 
   const [activeCell, setActiveCell] = useState("A1");
+  useEffect(() => { activeCellRef.current = activeCell; }, [activeCell]);
   const [selection, setSelection] = useState<SelectionRange>({ r1: 0, c1: 0, r2: 0, c2: 0 });
   const ctrlARegionRef = useRef<string | null>(null);
   const [ctrlSelectedRows, setCtrlSelectedRows] = useState<number[]>([]);
@@ -6118,6 +6127,9 @@ export default function ExcelStudioPage() {
 
   const [savedMacros, setSavedMacros] = useState<SavedMacro[]>([]);
   const [recordedCount, setRecordedCount] = useState(0);
+  const [useRelativeRefs, setUseRelativeRefs] = useState(false);
+  const useRelativeRefsRef = useRef(false);
+  const activeCellRef = useRef<string>("");
   const [isRecordingPaused, setIsRecordingPaused] = useState(false);
   const isRecordingPausedRef = useRef(false);
   const [playProgress, setPlayProgress] = useState<{ current: number; total: number; name: string } | null>(null);
@@ -6127,7 +6139,26 @@ export default function ExcelStudioPage() {
   // call (prevents recursion and duplicate recording)
   const recordAction = useCallback((action: MacroAction) => {
     if (!isRecordingRef.current || isRecordingPausedRef.current || isPlayingMacroRef.current) return;
-    recordedActionsRef.current.push(action);
+    let finalAction = action;
+    if (useRelativeRefsRef.current && action.type === "SELECT" && action.keys && action.keys.length > 0) {
+      const anchor = activeCellRef.current;
+      const anchorPos = anchor ? parseKey(anchor) : null;
+      const first = parseKey(action.keys[0]);
+      const last = parseKey(action.keys[action.keys.length - 1]);
+      if (anchorPos && first && last) {
+        const relFirst = { row: first.row - anchorPos.row, col: first.col - anchorPos.col };
+        const relLast = { row: last.row - anchorPos.row, col: last.col - anchorPos.col };
+        finalAction = {
+          ...action,
+          keys: [
+            `R${relFirst.row >= 0 ? "+" : ""}${relFirst.row}C${relFirst.col >= 0 ? "+" : ""}${relFirst.col}`,
+            `R${relLast.row >= 0 ? "+" : ""}${relLast.row}C${relLast.col >= 0 ? "+" : ""}${relLast.col}`,
+          ],
+          relative: true,
+        };
+      }
+    }
+    recordedActionsRef.current.push(finalAction);
     setRecordedCount(recordedActionsRef.current.length);
   }, []);
 
@@ -8281,8 +8312,19 @@ export default function ExcelStudioPage() {
 
         try {
           if (action.type === "SELECT") {
-            const first = parseKey(action.keys[0]);
-            const last = parseKey(action.keys[action.keys.length - 1]);
+            let first = parseKey(action.keys[0]);
+            let last = parseKey(action.keys[action.keys.length - 1]);
+            if (action.relative && activeCellRef.current) {
+              const anchor = parseKey(activeCellRef.current);
+              if (anchor) {
+                const relFirst = parseRelKey(action.keys[0]);
+                const relLast = parseRelKey(action.keys[action.keys.length - 1]);
+                if (relFirst && relLast) {
+                  first = { row: anchor.row + relFirst.row, col: anchor.col + relFirst.col };
+                  last = { row: anchor.row + relLast.row, col: anchor.col + relLast.col };
+                }
+              }
+            }
             if (first && last) {
               setSelection({ r1: first.row, c1: first.col, r2: last.row, c2: last.col });
               if (action.activeCell) setActiveCell(action.activeCell);
@@ -16931,6 +16973,8 @@ export default function ExcelStudioPage() {
                   savedMacros={savedMacros}
                   extraItems={category.items}
                   onToggleRecording={() => { toggleMacroRecording(); closeMenu(); }}
+                  useRelativeRefs={useRelativeRefs}
+                  onToggleRelativeRefs={() => { useRelativeRefsRef.current = !useRelativeRefsRef.current; setUseRelativeRefs(useRelativeRefsRef.current); }}
                   onRunMacro={(m) => { runMacro(m); closeMenu(); }}
                   onRenameMacro={renameMacro}
                   onDeleteMacro={deleteMacro}
@@ -26397,6 +26441,8 @@ function DeveloperMacroMenu({
   savedMacros,
   extraItems,
   onToggleRecording,
+  useRelativeRefs,
+  onToggleRelativeRefs,
   onRunMacro,
   onRenameMacro,
   onDeleteMacro,
@@ -26408,6 +26454,8 @@ function DeveloperMacroMenu({
   savedMacros: SavedMacro[];
   extraItems: MenuItemDefinition[];
   onToggleRecording: () => void;
+  useRelativeRefs: boolean;
+  onToggleRelativeRefs: () => void;
   onRunMacro: (macro: SavedMacro) => void;
   onRenameMacro: (id: string) => void;
   onDeleteMacro: (id: string) => void;
@@ -26422,6 +26470,25 @@ function DeveloperMacroMenu({
       className="absolute top-full left-0 min-w-68 bg-white border border-[#D2D0CE] shadow-[0_14px_34px_rgba(0,0,0,0.18)] py-1 m-0 z-1000 rounded-b-xl overflow-hidden animate-[awmFadeIn_0.1s_ease-out]"
       role="menu"
     >
+      {/* Use Relative References toggle */}
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onToggleRelativeRefs}
+        className="flex w-full items-center justify-between px-4 py-2 text-left text-[13px] text-[#000000] hover:bg-[#F3F2F1]"
+      >
+        <span>Use Relative References</span>
+        <span
+          className={`inline-block h-4 w-8 rounded-full transition-colors ${useRelativeRefs ? "bg-[#107C10]" : "bg-[#D2D0CE]"}`}
+        >
+          <span
+            className={`block h-4 w-4 rounded-full bg-white transition-transform ${useRelativeRefs ? "translate-x-4" : "translate-x-0"}`}
+          />
+        </span>
+      </button>
+
+      <div className="my-1 h-px bg-[#E1DFDD]" />
+
       {/* Record / Stop Recording — labels and icons change with state */}
       <button
         type="button"
