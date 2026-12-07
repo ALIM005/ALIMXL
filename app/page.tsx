@@ -12602,29 +12602,33 @@ export default function ExcelStudioPage() {
     const result = await tryShareFile(blob, fileName, mime);
     if (result === "shared") return;
     if (result === "cancelled") {
-      showToast("শেয়ার বাতিল করা হয়েছে।");
+      showToast("Share cancelled.");
       return;
     }
     if (result === "blocked") {
-      requestConfirm("Share", `"${fileName}" প্রস্তুত। এখন শেয়ার করবেন?`, () => {
+      requestConfirm("Share", `"${fileName}" is ready. Share it now?`, () => {
         void tryShareFile(blob, fileName, mime).then((again) => {
           if (again === "blocked" || again === "unsupported") {
             downloadBlobFile(blob, fileName);
-            showToast(`"${fileName}" ডাউনলোড হয়েছে। WhatsApp/Messenger-এ নিজে সংযুক্ত করুন।`);
+            showToast(`"${fileName}" downloaded. Attach it in WhatsApp or Messenger.`);
           }
         });
       });
       return;
     }
     downloadBlobFile(blob, fileName);
-    showToast(
-      `এই ব্রাউজারে সরাসরি শেয়ার সম্ভব নয়। "${fileName}" ডাউনলোড হয়েছে; WhatsApp/Messenger-এ নিজে সংযুক্ত করুন।`
+    requestConfirm(
+      "File downloaded",
+      `Browsers cannot share this file type directly. "${fileName}" was downloaded to your device. In WhatsApp or Messenger, tap the attach (paperclip) button, choose Document, and select the file. Open WhatsApp Web now?`,
+      () => {
+        window.open("https://web.whatsapp.com/", "_blank", "noopener,noreferrer");
+      }
     );
   };
 
   const handleShareWorkbook = async (): Promise<void> => {
     try {
-      showToast("ওয়ার্কবুক প্রস্তুত হচ্ছে…");
+      showToast("Preparing workbook…");
       setLastUsedRowCache(new WeakMap<object, number>());
       let blob: Blob;
       try {
@@ -12657,7 +12661,7 @@ export default function ExcelStudioPage() {
       );
     } catch (error) {
       console.error("ALIMXL share workbook failed:", error);
-      showToast(`শেয়ার ব্যর্থ: ${error instanceof Error ? error.message : String(error)}`);
+      showToast(`Share failed: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
 
