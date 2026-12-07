@@ -7,7 +7,9 @@ import {
   evalMoreFunction as libEvalMoreFunction,
   rewriteDynamicArgs as libRewriteDynamicArgs,
 } from "../lib/formula-core.mjs";
-import { compareCells, copyCells, plainCells, setCell, recallMergeFlag, rememberMergeFlag } from "../lib/copy-cells";
+import { compareCells, copyCells, countCellsUpTo, plainCells, setCell, recallMergeFlag, rememberMergeFlag } from "../lib/copy-cells";
+import { bigCellsInfo, createBigCellsBuilder, isBigCells } from "../lib/big-cells.mjs";
+import { createProgressOverlay, parseCsvChunked } from "../lib/csv-chunked.mjs";
 import {
   evaluateSpillFunction,
   isSpillFunction,
@@ -983,7 +985,10 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
 
 const DEFAULT_ROWS = 2000000;
 const DEFAULT_COLS = 100000;
-const MAX_ROWS = 2000000;
+const MAX_ROWS = 2000020;
+const CSV_SPARE_ROWS = 10;
+const BIG_CSV_MIN_CHARS = 64000000;
+let csvImportRunning = false;
 const MAX_COLS = 100000;
 const DEFAULT_COL_WIDTH = 120;
 const DEFAULT_ROW_HEIGHT = 36;
@@ -11111,7 +11116,11 @@ export default function ExcelStudioPage() {
         let lastRow = 0;
         let lastCol = 0;
 
-        if (event.key === "End") {
+        if (event.key === "End" && isBigCells(sheet.cells)) {
+          const bigInfo = bigCellsInfo(sheet.cells);
+          lastRow = Math.max(0, Math.min(sheet.gridRows, bigInfo.rows) - 1);
+          lastCol = Math.max(0, Math.min(sheet.gridCols, bigInfo.cols) - 1);
+        } else if (event.key === "End") {
           for (
             const [reference, cell] of
             Object.entries(sheet.cells)
@@ -11651,76 +11660,100 @@ export default function ExcelStudioPage() {
 
 
 
-  const importCsvText = useCallback((text: string) => {
-    const parseCsv = (input: string) => {
-      const rows: string[][] = [];
-      let row: string[] = [];
-      let cell = "";
-      let inQuotes = false;
+  const importCsvText = useCallback(async (source: string | File) => {
+    if (csvImportRunning) {
+      showToast("একটি CSV ইম্পোর্ট ইতিমধ্যে চলছে। শেষ হওয়া পর্যন্ত অপেক্ষা করুন।");
+      return;
+    }
+    csvImportRunning = true;
+    const startedAt = performance.now();
+    const elapsed = () => Math.round((performance.now() - startedAt) / 1000);
+    const sizeHint = typeof source === "string" ? source.length : source.size;
+    const overlay = sizeHint > 2000000 ? createProgressOverlay() : null;
+    const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0));
 
-      for (let i = 0; i < input.length; i++) {
-        const ch = input[i];
-        const next = input[i + 1];
+    try {
+      overlay?.update("ফাইল পড়া হচ্ছে…", 0);
+      await pause();
+      const text = typeof source === "string" ? source : await source.text();
+      const readMs = Math.round(performance.now() - startedAt);
 
-        if (ch === '"') {
-          if (inQuotes && next === '"') {
-            cell += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-          continue;
-        }
+      const big = text.length > BIG_CSV_MIN_CHARS;
+      const builder = big ? createBigCellsBuilder() : null;
+      const plainRows: string[][] = [];
+      let neededRows = 0;
+      let neededCols = 1;
 
-        if (ch === "," && !inQuotes) {
-          row.push(cell);
-          cell = "";
-          continue;
-        }
-
-        if ((ch === "\n" || ch === "\r") && !inQuotes) {
-          if (ch === "\r" && next === "\n") i++;
-          row.push(cell);
-          if (row.length > 1 || row[0] !== "") rows.push(row);
-          row = [];
-          cell = "";
-          continue;
-        }
-
-        cell += ch;
-      }
-
-      row.push(cell);
-      if (row.length > 1 || row[0] !== "") rows.push(row);
-
-      return rows;
-    };
-
-    const parsedRows = parseCsv(text);
-    const neededRows = parsedRows.length;
-    const neededCols = Math.max(1, ...parsedRows.map((r) => r.length));
-
-    updateSheet((s) => {
-      const next = copyCells(s.cells);
-
-      parsedRows.forEach((row, r) =>
-        row.forEach((val, c) => {
-          next[cellKey(r, c)] = {
-            value: val.trim(),
-            style: { wrap: true },
-          };
-        })
+      await parseCsvChunked(
+        text,
+        (row: string[]) => {
+          neededRows += 1;
+          if (row.length > neededCols) neededCols = row.length;
+          if (builder) builder.addRow(row);
+          else plainRows.push(row);
+        },
+        {
+          onProgress: (fraction: number) => {
+            overlay?.update(
+              `CSV লোড হচ্ছে… ${Math.floor(fraction * 100)}% · ${elapsed()} সেকেন্ড`,
+              fraction * 100,
+            );
+          },
+        },
       );
+      const parseMs = Math.round(performance.now() - startedAt) - readMs;
 
-      return {
-        cells: next,
-        gridRows: Math.max(s.gridRows, Math.min(neededRows, MAX_ROWS)),
-        gridCols: Math.max(s.gridCols, Math.min(neededCols, MAX_COLS)),
-      };
-    });
+      overlay?.update(`গ্রিড তৈরি হচ্ছে… ${elapsed()} সেকেন্ড`, 100);
+      await pause();
 
-    setShowDataSource(false);
-    showToast("CSV data imported.");
+      updateSheet((s) => {
+        if (builder) {
+          if (countCellsUpTo(s.cells, 1) !== 0) {
+            window.setTimeout(
+              () => showToast("বড় CSV (৬৪ MB+) শুধু ফাঁকা শিটে খোলা যায়। ফাঁকা শিটে খুলুন।"),
+              0,
+            );
+            return {};
+          }
+          return {
+            cells: builder.build() as unknown as CellMap,
+            gridRows: Math.max(s.gridRows, Math.min(neededRows + CSV_SPARE_ROWS, MAX_ROWS)),
+            gridCols: Math.max(s.gridCols, Math.min(neededCols, MAX_COLS)),
+          };
+        }
+        const next = copyCells(s.cells);
+        plainRows.forEach((row, r) =>
+          row.forEach((val, c) => {
+            next[cellKey(r, c)] = {
+              value: val.trim(),
+              style: { wrap: true },
+            };
+          })
+        );
+        return {
+          cells: next,
+          gridRows: Math.max(s.gridRows, Math.min(neededRows + CSV_SPARE_ROWS, MAX_ROWS)),
+          gridCols: Math.max(s.gridCols, Math.min(neededCols, MAX_COLS)),
+        };
+      });
+
+      await new Promise<void>((resolve) =>
+        window.requestAnimationFrame(() => window.setTimeout(resolve, 0)),
+      );
+      const totalSec = elapsed();
+      overlay?.update(`সম্পূর্ণ 100% · ${totalSec} সেকেন্ড`, 100);
+      overlay?.close(2500);
+      console.info(
+        `[CSV] rows=${neededRows} cols=${neededCols} read=${readMs}ms parse=${parseMs}ms total=${Math.round(performance.now() - startedAt)}ms big=${big}`,
+      );
+      setShowDataSource(false);
+      showToast(`CSV data imported (${neededRows.toLocaleString()} rows, ${totalSec}s).`);
+    } catch (error) {
+      overlay?.close(0);
+      showToast(error instanceof Error ? error.message : "CSV import failed.");
+    } finally {
+      csvImportRunning = false;
+    }
   }, [updateSheet, showToast]);
 
 
@@ -12334,7 +12367,7 @@ export default function ExcelStudioPage() {
     const isCsv = file.name.toLowerCase().endsWith(".csv");
 
     if (isCsv) {
-      importCsvText(await file.text());
+      importCsvText(file);
       return;
     }
 
@@ -28434,3 +28467,8 @@ function ScenarioManagerModal({ scenarios, summary, onAdd, onApply, onDelete, on
 function readClockMs() {
   return Date.now();
 }
+// BIG_WIRING_DONE
+
+// BIG_CTRL_END_DONE
+
+// CSV_PROGRESS_DONE

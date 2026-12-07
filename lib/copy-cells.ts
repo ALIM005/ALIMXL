@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- chunked proxy store keeps values untyped on purpose */
+import { bigCellsInfo, copyBigCells, isBigCells } from "./big-cells.mjs";
+
 const CHUNK_COUNT = 1024;
 const BASE_DIRTY_LIMIT = 2000;
 
@@ -32,6 +34,16 @@ function ownChunk(store: Store, index: number): AnyCells {
   return store.chunks[index];
 }
 
+function markDirty(store: Store, key: string): void {
+  if (!store.base || store.dirty.has(key)) return;
+  if (store.dirty.size >= BASE_DIRTY_LIMIT) {
+    store.base = undefined;
+    store.dirty.clear();
+    return;
+  }
+  store.dirty.add(key);
+}
+
 function createChunked(
   chunks: AnyCells[],
   base?: object,
@@ -54,13 +66,13 @@ function createChunked(
     },
     set(target, key, value) {
       if (typeof key !== "string") return false;
-      if (target.base) target.dirty.add(key);
+      markDirty(target, key);
       ownChunk(target, hashKey(key))[key] = value;
       return true;
     },
     deleteProperty(target, key) {
       if (typeof key !== "string") return true;
-      if (target.base) target.dirty.add(key);
+      markDirty(target, key);
       delete ownChunk(target, hashKey(key))[key];
       return true;
     },
@@ -90,6 +102,7 @@ function createChunked(
 }
 
 export function copyCells<T extends object>(cells: T): T {
+  if (isBigCells(cells)) return copyBigCells(cells) as unknown as T;
   const existing = stores.get(cells as object);
   if (existing) {
     existing.owned.clear();
@@ -164,6 +177,10 @@ export function setCell<T extends object>(cells: T, key: string, cell: unknown):
 }
 
 export function countCellsUpTo(cells: unknown, limit: number): number {
+  if (isBigCells(cells)) {
+    const info = bigCellsInfo(cells);
+    return Math.min(limit, info.rows * info.cols + info.edits);
+  }
   let n = 0;
   const store = stores.get(cells as object);
   if (store) {
@@ -206,3 +223,5 @@ function inheritMergeFlags(prev: object, next: object, prevCell: unknown, nextCe
   if (spanSignature(prevCell) !== spanSignature(nextCell)) return;
   mergeFlags.set(next, { ...flags });
 }
+
+// BIG_WIRING_DONE
