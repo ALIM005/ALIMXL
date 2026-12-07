@@ -18588,13 +18588,14 @@ export default function ExcelStudioPage() {
                               ) : (
                                 <span
                                   dir={style?.textDirection || "ltr"}
-                                  className={`block h-full overflow-hidden wrap-break-word leading-snug ${style?.wrap === false ? "whitespace-nowrap" : "whitespace-pre-wrap"
+                                  className={`flex flex-col h-full overflow-hidden wrap-break-word leading-snug ${style?.wrap === false ? "whitespace-nowrap" : "whitespace-pre-wrap"
                                     }`}
                                   style={{
                                     direction: style?.textDirection || "ltr",
                                     unicodeBidi: "plaintext",
                                     textAlign: style?.align || (style?.textDirection === "rtl" ? "right" : "left"),
                                     maxHeight: virtualizeRows ? rowH - 10 : undefined,
+                                    justifyContent: style?.verticalAlign === "middle" ? "center" : style?.verticalAlign === "bottom" ? "flex-end" : "flex-start",
                                   }}
                                 >
                                   {displayText}
