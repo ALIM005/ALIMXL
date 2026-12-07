@@ -734,6 +734,8 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
       { label: "Save All", action: "FILE_SAVE_ALL" },
       { label: "Export...", action: "FILE_EXPORT" },
       { label: "Export as PDF...", action: "FILE_EXPORT_PDF" },
+      { label: "Share Workbook (.xlsx)...", action: "FILE_SHARE_XLSX" },
+      { label: "Share as PDF...", action: "FILE_SHARE_PDF" },
       { label: "Send", action: "FILE_SEND" },
       { label: "Preview in Web Browser", action: "FILE_PREVIEW_WEB" },
       { label: "Print Preview", shortcut: "Ctrl+Shift+O", action: "FILE_PRINT_PREVIEW" },
@@ -998,6 +1000,40 @@ let importProgressSink: ImportProgressSink | null = null;
 
 const getTabKey = () =>
   `alimxl-tab-workbook-id:${new URLSearchParams(window.location.search).get("new") ?? "main"}`;
+
+type ShareFileResult = "shared" | "cancelled" | "blocked" | "unsupported";
+
+async function tryShareFile(blob: Blob, fileName: string, mime: string): Promise<ShareFileResult> {
+  if (
+    typeof navigator === "undefined" ||
+    typeof navigator.share !== "function" ||
+    typeof navigator.canShare !== "function"
+  ) {
+    return "unsupported";
+  }
+  const file = new File([blob], fileName, { type: mime });
+  if (!navigator.canShare({ files: [file] })) return "unsupported";
+  try {
+    await navigator.share({ files: [file], title: fileName });
+    return "shared";
+  } catch (error) {
+    const name = (error as { name?: string } | null)?.name;
+    if (name === "AbortError") return "cancelled";
+    if (name === "NotAllowedError") return "blocked";
+    return "unsupported";
+  }
+}
+
+function downloadBlobFile(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
 const MAX_COLS = 100000;
 const DEFAULT_COL_WIDTH = 120;
 const DEFAULT_ROW_HEIGHT = 36;
@@ -12562,6 +12598,69 @@ export default function ExcelStudioPage() {
   };
 
 
+  const deliverShare = async (blob: Blob, fileName: string, mime: string) => {
+    const result = await tryShareFile(blob, fileName, mime);
+    if (result === "shared") return;
+    if (result === "cancelled") {
+      showToast("শেয়ার বাতিল করা হয়েছে।");
+      return;
+    }
+    if (result === "blocked") {
+      requestConfirm("Share", `"${fileName}" প্রস্তুত। এখন শেয়ার করবেন?`, () => {
+        void tryShareFile(blob, fileName, mime).then((again) => {
+          if (again === "blocked" || again === "unsupported") {
+            downloadBlobFile(blob, fileName);
+            showToast(`"${fileName}" ডাউনলোড হয়েছে। WhatsApp/Messenger-এ নিজে সংযুক্ত করুন।`);
+          }
+        });
+      });
+      return;
+    }
+    downloadBlobFile(blob, fileName);
+    showToast(
+      `এই ব্রাউজারে সরাসরি শেয়ার সম্ভব নয়। "${fileName}" ডাউনলোড হয়েছে; WhatsApp/Messenger-এ নিজে সংযুক্ত করুন।`
+    );
+  };
+
+  const handleShareWorkbook = async (): Promise<void> => {
+    try {
+      showToast("ওয়ার্কবুক প্রস্তুত হচ্ছে…");
+      setLastUsedRowCache(new WeakMap<object, number>());
+      let blob: Blob;
+      try {
+        blob = await exportXlsxWorkbook({
+          sheets,
+          namedRanges: workbookNamedRanges,
+          helpers: {
+            getCellValueInSheet,
+            normalizeDigitsOutsideQuotes,
+            parseDateTextToSerial,
+            strictNumber,
+            findCurrency,
+            FORMULA_ERRORS,
+          },
+          options: {
+            maxRows: MAX_ROWS,
+            maxCols: MAX_COLS,
+            defaultRows: DEFAULT_ROWS,
+            defaultCols: DEFAULT_COLS,
+          },
+        });
+      } finally {
+        setLastUsedRowCache(null);
+      }
+      const fileName = (workbookName.trim() || "workbook").replace(/[\\/:*?"<>|]/g, "_") + ".xlsx";
+      await deliverShare(
+        blob,
+        fileName,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
+    } catch (error) {
+      console.error("ALIMXL share workbook failed:", error);
+      showToast(`শেয়ার ব্যর্থ: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+
   const handleExportAlimxl = async (): Promise<void> => {
     try {
       const createBlob = async (): Promise<Blob> => {
@@ -13171,7 +13270,7 @@ export default function ExcelStudioPage() {
   };
 
   // ALIMXL direct one-click PDF (toolbar only; print dialog unchanged)
-  const handleExportPdfDirect = async () => {
+  const handleExportPdfDirect = async (shareMode?: boolean) => {
     try {
       const hiddenRowSet = new Set<number>(sheet.hiddenRows);
       const hiddenColSet = new Set<number>(sheet.hiddenCols);
@@ -13231,6 +13330,10 @@ export default function ExcelStudioPage() {
       });
       const fileName = (workbookName.trim() || "workbook").replace(/[\\/:*?"<>|]/g, "_") + ".pdf";
       const blob = new Blob([bytes as unknown as BlobPart], { type: "application/pdf" });
+      if (shareMode === true) {
+        await deliverShare(blob, fileName, "application/pdf");
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -14722,6 +14825,12 @@ export default function ExcelStudioPage() {
         break;
       case "FILE_SAVE_AS_TEMPLATE":
         handleSaveAsTemplate();
+        break;
+      case "FILE_SHARE_XLSX":
+        void handleShareWorkbook();
+        break;
+      case "FILE_SHARE_PDF":
+        void handleExportPdfDirect(true);
         break;
       case "FILE_EXPORT_PDF":
         handleExportPdf();
