@@ -989,6 +989,12 @@ const MAX_ROWS = 2000020;
 const CSV_SPARE_ROWS = 10;
 const BIG_CSV_MIN_CHARS = 64000000;
 let csvImportRunning = false;
+
+type ImportProgressSink = {
+  update: (text: string, percent: number) => void;
+  close: (delayMs?: number) => void;
+};
+let importProgressSink: ImportProgressSink | null = null;
 const MAX_COLS = 100000;
 const DEFAULT_COL_WIDTH = 120;
 const DEFAULT_ROW_HEIGHT = 36;
@@ -11665,7 +11671,7 @@ export default function ExcelStudioPage() {
     const startedAt = performance.now();
     const elapsed = () => Math.round((performance.now() - startedAt) / 1000);
     const sizeHint = typeof source === "string" ? source.length : source.size;
-    const overlay = sizeHint > 2000000 ? createProgressOverlay() : null;
+    const overlay = importProgressSink ?? (sizeHint > 2000000 ? createProgressOverlay() : null);
     const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve, 0));
 
     try {
@@ -12186,6 +12192,56 @@ export default function ExcelStudioPage() {
   // ===== PDF IMPORT: STATE AND COMMIT HANDLER END =====
 
   const onFileSelected = async (file: File) => {
+    const startedAt = performance.now();
+    const shortName =
+      file.name.length > 44 ? `${file.name.slice(0, 22)}…${file.name.slice(-20)}` : file.name;
+    const st = {
+      real: null as ReturnType<typeof createProgressOverlay> | null,
+      tick: null as number | null,
+      delay: null as number | null,
+      stage: "ফাইল পড়া হচ্ছে…",
+      percent: null as number | null,
+    };
+    const render = () => {
+      if (!st.real) return;
+      const secs = Math.round((performance.now() - startedAt) / 1000);
+      const text = `ফাইল খোলা হচ্ছে: ${shortName}\n${st.stage} · ${secs} সেকেন্ড`;
+      if (st.percent === null) st.real.busy(text);
+      else st.real.update(text, st.percent);
+    };
+    const ensure = () => {
+      if (st.real) return;
+      st.real = createProgressOverlay();
+      render();
+      if (st.real) st.tick = window.setInterval(render, 500);
+    };
+    importProgressSink = {
+      update: (text: string, percent: number) => {
+        st.stage = text.replace(/(?:\s*·)?\s*\d+ সেকেন্ড$/, "");
+        st.percent = percent;
+        render();
+      },
+      close: () => {},
+    };
+    if (file.size >= 200000) {
+      ensure();
+      await new Promise<void>((resolve) =>
+        window.requestAnimationFrame(() => window.setTimeout(resolve, 0))
+      );
+    } else {
+      st.delay = window.setTimeout(ensure, 150);
+    }
+    try {
+      await onFileSelectedCore(file);
+    } finally {
+      if (st.delay !== null) window.clearTimeout(st.delay);
+      if (st.tick !== null) window.clearInterval(st.tick);
+      importProgressSink = null;
+      st.real?.close(0);
+    }
+  };
+
+  const onFileSelectedCore = async (file: File) => {
     if (file.name.toLowerCase().endsWith(".pdf")) {
       if (!file.size || file.size > 50 * 1024 * 1024) {
         throw new Error("খালি PDF নয়; সর্বোচ্চ 50 MB PDF ব্যবহার করুন।");
@@ -12373,7 +12429,7 @@ export default function ExcelStudioPage() {
           : null;
 
     if (delimitedKind !== null) {
-      importCsvText(file, delimitedKind);
+      await importCsvText(file, delimitedKind);
       return;
     }
 
