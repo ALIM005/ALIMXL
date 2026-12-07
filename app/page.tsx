@@ -995,6 +995,9 @@ type ImportProgressSink = {
   close: (delayMs?: number) => void;
 };
 let importProgressSink: ImportProgressSink | null = null;
+
+const getTabKey = () =>
+  `alimxl-tab-workbook-id:${new URLSearchParams(window.location.search).get("new") ?? "main"}`;
 const MAX_COLS = 100000;
 const DEFAULT_COL_WIDTH = 120;
 const DEFAULT_ROW_HEIGHT = 36;
@@ -11810,6 +11813,19 @@ export default function ExcelStudioPage() {
 
 
   const handleNewFile = () => {
+    try {
+      const counterKey = "alimxl-untitled-counter";
+      const n = (Number(window.localStorage.getItem(counterKey)) || 0) + 1;
+      window.localStorage.setItem(counterKey, String(n));
+      const opened = window.open(`/?new=${n}`, "_blank");
+      if (opened) {
+        showToast(`Untitled ${n} opened in a new tab.`);
+        return;
+      }
+    } catch {
+      // popup/storage blocked: fall back to in-place new workbook below
+    }
+
     requestConfirm(
       "New Workbook",
       "Create a new workbook? Unsaved changes will be lost.",
@@ -12972,6 +12988,7 @@ export default function ExcelStudioPage() {
           });
           if (!workbookId) setWorkbookId(saved.id);
           window.localStorage.setItem("alimxl-last-workbook-id", saved.id);
+          window.sessionStorage.setItem(getTabKey(), saved.id);
         } catch (error) {
           console.error("ALIMXL auto-save failed:", error);
         } finally {
@@ -12993,6 +13010,27 @@ export default function ExcelStudioPage() {
     buildWorkbookSnapshot,
   ]);
 
+  // নতুন ট্যাব (?new=N): ফাঁকা "Untitled N" ওয়ার্কবুক
+  useEffect(() => {
+    const n = new URLSearchParams(window.location.search).get("new");
+    if (!n) return;
+    if (window.sessionStorage.getItem(getTabKey())) return;
+    const timer = window.setTimeout(() => {
+      setWorkbookName(`Untitled ${n}`);
+      setShowHomeScreen(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // ব্রাউজার ট্যাবের শিরোনামে ওয়ার্কবুকের নাম
+  useEffect(() => {
+    const el = document.documentElement;
+    if (!el.dataset.baseTitle) el.dataset.baseTitle = document.title;
+    const base = el.dataset.baseTitle;
+    document.title =
+      workbookName && workbookName !== "ALIMXL Workbook" ? `${workbookName} – ${base}` : base;
+  }, [workbookName]);
+
   // মোবাইল: রিফ্রেশের পর শেষ ওয়ার্কবুক নিজে থেকে খোলা
   useEffect(() => {
     if (
@@ -13002,7 +13040,10 @@ export default function ExcelStudioPage() {
       return;
     }
 
-    const lastId = window.localStorage.getItem("alimxl-last-workbook-id");
+    const isNewTab = new URLSearchParams(window.location.search).has("new");
+    const tabId = window.sessionStorage.getItem(getTabKey());
+    const lastId =
+      tabId ?? (isNewTab ? null : window.localStorage.getItem("alimxl-last-workbook-id"));
     if (!lastId) return;
 
     let cancelled = false;
