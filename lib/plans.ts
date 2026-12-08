@@ -152,6 +152,32 @@ export const PRO_FEATURES: Record<string, ProFeature> = {
   },
 
   // =========================================================
+  // ALIMXL Write
+  // =========================================================
+
+  "write-docx-export": {
+    id: "write-docx-export",
+    title: "Write — Word (.docx) ডাউনলোড",
+    description: "ALIMXL Write থেকে Word (.docx) ফাইল ডাউনলোড করুন।",
+    category: "export",
+    ready: true,
+    lockTitle: "Write — Word (.docx) ডাউনলোড Pro ফিচার",
+    lockMessage:
+      "Write থেকে Word (.docx) ডাউনলোড Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
+  },
+
+  "write-image-insert": {
+    id: "write-image-insert",
+    title: "Write — ছবি যোগ",
+    description: "ALIMXL Write-এ ছবি যোগ ও সাইজ বদলান।",
+    category: "export",
+    ready: true,
+    lockTitle: "Write — ছবি যোগ Pro ফিচার",
+    lockMessage:
+      "Write-এ ছবি যোগ Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
+  },
+
+  // =========================================================
   // উন্নত বিশ্লেষণ
   // =========================================================
 
