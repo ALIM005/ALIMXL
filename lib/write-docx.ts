@@ -6,6 +6,21 @@ type Docx = typeof import("docx");
 const toHex = (c: unknown): string | undefined =>
   typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.slice(1).toUpperCase() : undefined;
 
+const toFont = (v: unknown): string | undefined => {
+  if (typeof v !== "string") return undefined;
+  const f = v.split(",")[0].replace(/["']/g, "").trim();
+  return f || undefined;
+};
+
+const toHalfPoints = (v: unknown): number | undefined => {
+  if (typeof v !== "string") return undefined;
+  const m = /^([\d.]+)\s*(pt|px)?$/i.exec(v.trim());
+  if (!m) return undefined;
+  const n = parseFloat(m[1]);
+  const pt = (m[2] ?? "pt").toLowerCase() === "px" ? n * 0.75 : n;
+  return Math.max(2, Math.round(pt * 2));
+};
+
 export type DocxPage = { widthMm: number; heightMm: number; landscape: boolean; marginVMm: number; marginHMm: number };
 
 export async function buildDocxBlob(title: string, doc: JSONContent, page?: DocxPage): Promise<Blob> {
@@ -13,6 +28,7 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
   const {
     Document, Packer, Paragraph: P, TextRun, HeadingLevel, AlignmentType, Table: T, TableRow,
     TableCell, WidthType, ShadingType, LevelFormat, BorderStyle, PageOrientation,
+    ExternalHyperlink, PageBreak, LineRuleType,
   } = d;
 
   const headingLevels = [
@@ -27,27 +43,45 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
     : AlignmentType.LEFT;
 
   const inline = (nodes: JSONContent[] | undefined, font?: string) => {
-    const out: InstanceType<typeof TextRun>[] = [];
+    const out: (InstanceType<typeof TextRun> | InstanceType<typeof ExternalHyperlink>)[] = [];
     for (const n of nodes ?? []) {
       if (n.type === "hardBreak") { out.push(new TextRun({ break: 1 })); continue; }
       if (n.type !== "text" || !n.text) continue;
       const marks = n.marks ?? [];
       const has = (t: string) => marks.some((m) => m.type === t);
-      const color = toHex(marks.find((m) => m.type === "textStyle")?.attrs?.color);
+      const ts = (marks.find((m) => m.type === "textStyle")?.attrs ?? {}) as Record<string, unknown>;
+      const link = marks.find((m) => m.type === "link");
+      const href = typeof link?.attrs?.href === "string" ? (link.attrs.href as string) : undefined;
+      const color = toHex(ts.color);
+      const fontName = toFont(ts.fontFamily);
+      const sizeHp = toHalfPoints(ts.fontSize);
       const hl = marks.find((m) => m.type === "highlight");
       const fill = hl ? (toHex(hl.attrs?.color) ?? "FFF3A3") : undefined;
-      out.push(new TextRun({
+      const run = new TextRun({
         text: n.text,
         bold: has("bold"),
         italics: has("italic"),
-        underline: has("underline") ? {} : undefined,
+        underline: has("underline") || href ? {} : undefined,
         strike: has("strike"),
-        color,
-        font,
+        color: color ?? (href ? "1D4ED8" : undefined),
+        font: font ?? fontName,
+        size: sizeHp,
+        subScript: has("subscript"),
+        superScript: has("superscript"),
         shading: fill ? { type: ShadingType.CLEAR, fill, color: "auto" } : undefined,
-      }));
+      });
+      out.push(href ? new ExternalHyperlink({ link: href, children: [run] }) : run);
     }
     return out;
+  };
+
+  const lineSpacing = (nodes: JSONContent[] | undefined) => {
+    for (const n of nodes ?? []) {
+      const ts = n.marks?.find((m) => m.type === "textStyle")?.attrs;
+      const v = parseFloat(String(ts?.lineHeight ?? ""));
+      if (v > 0) return { line: Math.round(v * 240), lineRule: LineRuleType.AUTO };
+    }
+    return {};
   };
 
   let olInstance = 0;
@@ -74,10 +108,34 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
     return out;
   };
 
+  const taskBlocks = (list: JSONContent, level: number): Paragraph[] => {
+    const out: Paragraph[] = [];
+    for (const item of list.content ?? []) {
+      let first = true;
+      for (const child of item.content ?? []) {
+        if (child.type === "taskList") {
+          out.push(...taskBlocks(child, level + 1));
+        } else if (child.type === "bulletList" || child.type === "orderedList") {
+          out.push(...listBlocks(child, level + 1, child.type === "orderedList" ? ++olInstance : 0));
+        } else {
+          const box = new TextRun({ text: item.attrs?.checked ? "\u2611 " : "\u2610 ", font: "Segoe UI Symbol" });
+          out.push(new P({
+            children: first ? [box, ...inline(child.content)] : inline(child.content),
+            indent: { left: 360 * (Math.min(level, 6) + 1) },
+            alignment: align(child.attrs?.textAlign),
+            spacing: { after: 60 },
+          }));
+          first = false;
+        }
+      }
+    }
+    return out;
+  };
+
   const block = (n: JSONContent): (Paragraph | Table)[] => {
     switch (n.type) {
       case "paragraph":
-        return [new P({ children: inline(n.content), alignment: align(n.attrs?.textAlign), spacing: { after: 120 } })];
+        return [new P({ children: inline(n.content), alignment: align(n.attrs?.textAlign), spacing: { after: 120, ...lineSpacing(n.content) } })];
       case "heading": {
         const lv = Math.min(Math.max(Number(n.attrs?.level ?? 1), 1), 6);
         return [new P({
@@ -107,6 +165,10 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
         })];
       case "horizontalRule":
         return [new P({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "999999", space: 1 } } })];
+      case "taskList":
+        return taskBlocks(n, 0);
+      case "pageBreak":
+        return [new P({ children: [new PageBreak()] })];
       case "table":
         return [table(n)];
       default:
@@ -145,7 +207,7 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
   const file = new Document({
     creator: "ALIMXL Write",
     title,
-    styles: { default: { document: { run: { font: "Calibri", size: 24 } } } },
+    styles: { default: { document: { run: { font: { ascii: "Calibri", hAnsi: "Calibri", eastAsia: "Calibri", cs: "Nirmala UI" }, size: 24 } } } },
     numbering: { config: [{ reference: "ol", levels }] },
     sections: [{
       properties: page
