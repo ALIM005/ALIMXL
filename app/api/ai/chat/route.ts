@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { readSession } from "../../../../lib/auth-session";
-import { HELP_COPY, HELP_FACTS } from "../../../../lib/help-content";
+import { HELP_COPY, HELP_FACTS, HELP_TEAM } from "../../../../lib/help-content";
 import { verifyLicense } from "../../../../lib/license-core.mjs";
 import { LICENSE_PUBLIC_KEY_JWK } from "../../../../lib/license-public-key";
 
@@ -190,6 +190,11 @@ function buildSystemPrompt(): string {
     `- Company website: ${f.companySite}. App website: ${f.appSite}.`,
     `- Address: ${f.address}.`,
     `- Support hours: ${contact.hoursValue}. Support languages: ${contact.languagesValue}.`,
+    "- ALIMXL is a Bangla-friendly, enterprise-grade web spreadsheet.",
+    "- Its aim is to be useful worldwide and to benefit the people of Bangladesh. Its priorities are user experience, data security and system stability.",
+    "- In the developer's test, printing the same 100,000-row sheet as HTML took about 13 minutes.",
+    "- Leadership team (position, name):",
+    ...HELP_TEAM.map((m) => `  ${m.no}. ${m.role}: ${m.name ?? "name to be announced"}`),
     ...HELP_COPY.en.data.items.map((item) => `- ${item}`),
   ].join("\n");
 }

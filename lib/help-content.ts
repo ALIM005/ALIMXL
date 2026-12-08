@@ -30,6 +30,19 @@ export const HELP_FACTS = {
   termsUrl: null as string | null,
 } as const;
 
+// Leadership list as provided by the founder. name: null means the name is not announced yet.
+// TODO: confirm spelling of entries 3 and 7 and fill entry 8.
+export const HELP_TEAM: ReadonlyArray<{ no: number; name: string | null; role: string }> = [
+  { no: 1, name: "H. M. Alim Uddin", role: "Founder & CEO" },
+  { no: 2, name: "Md. Hafiz Shamsudduha", role: "Chairman" },
+  { no: 3, name: "Monoara Aktet", role: "Director" },
+  { no: 4, name: "Md. Balal Hossain", role: "Director" },
+  { no: 5, name: "Md. Islam Uddin", role: "Director" },
+  { no: 6, name: "Najmin Akter Sharmin", role: "Director" },
+  { no: 7, name: "Suhada Begum", role: "Executive Director" },
+  { no: 8, name: null, role: "Honorary Advisor" },
+];
+
 export type HelpCopy = {
   title: string;
   languageLabel: string;
