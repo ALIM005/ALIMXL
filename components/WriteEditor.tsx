@@ -1524,6 +1524,8 @@ select.aw-cta option{color:#10231a;background:#fff}
 .aw-saveas-actions{display:flex;flex-wrap:wrap;gap:8px}
 .aw-sa-btn{border:1px solid #cfd8d1;background:#fff;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;color:#10231a}
 .aw-sa-btn.primary{background:linear-gradient(135deg,#ffe066,#e0a800);border-color:transparent;color:#1d2b00}
+.aw-cta{font-size:13.5px!important;padding:8px 12px!important;gap:6px!important;white-space:nowrap!important;min-height:0!important;height:auto!important;line-height:1.2!important}
+.aw-cta svg{width:15px!important;height:15px!important}
 .aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
 .aw-cta.gold:hover{filter:brightness(1.05)}
 .aw-cta:disabled{opacity:.6;cursor:wait}
