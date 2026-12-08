@@ -392,7 +392,7 @@ type MacroTrigger = "none" | "onOpen" | "onCellChange";
 const MACROS_KEY = "awm_excel_macros";
 
 // Macro action types: cell selection, value changes, or style/formatting changes
-type MacroActionType = "SELECT" | "SET_VALUE" | "SET_STYLE";
+type MacroActionType = "SELECT" | "SET_VALUE" | "SET_STYLE" | "MESSAGE" | "INPUT";
 
 interface MacroAction {
   relative?: boolean;
@@ -401,6 +401,7 @@ interface MacroAction {
   value?: string;           // For SET_VALUE
   style?: Partial<CellStyle>; // For SET_STYLE
   activeCell?: string;      // For SELECT
+  message?: string;         // For MESSAGE (text shown) and INPUT (question asked)
 }
 
 interface SavedMacro {
@@ -665,6 +666,8 @@ function describeMacroAction(a: MacroAction): string {
   const last = a.keys[a.keys.length - 1] ?? "";
   const range = a.keys.length > 1 ? `${first}:${last}` : first;
   const where = a.relative ? `${range} (relative)` : range;
+  if (a.type === "MESSAGE") return a.message || "(empty message)";
+  if (a.type === "INPUT") return `${a.keys[0] ?? "?"} <- ${a.message || "(no question)"}`;
   if (a.type === "SET_STYLE") return `${where} - ${Object.keys(a.style ?? {}).join(", ") || "style"}`;
   return where;
 }
@@ -5862,6 +5865,8 @@ export default function ExcelStudioPage() {
   } | null>(null);
   const [promptValue, setPromptValue] = useState("");
   const [macroEditor, setMacroEditor] = useState<{ id: string; name: string; actions: MacroAction[] } | null>(null);
+  const [macroDialog, setMacroDialog] = useState<{ kind: "message" | "input"; message: string; value: string } | null>(null);
+  const macroDialogResolveRef = useRef<((r: { ok: boolean; value: string }) => void) | null>(null);
   const [showWhatIfTable, setShowWhatIfTable] = useState(false);
   const [showScenarioManager, setShowScenarioManager] = useState(false);
   const [scenarios, setScenarios] = useState<ScenarioItem[]>([]);
@@ -8462,6 +8467,21 @@ export default function ExcelStudioPage() {
   const macroSleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
   // Play back the macro according to the recorded action sequence
+  const askMacroDialog = useCallback((kind: "message" | "input", message: string, defaultValue: string) => {
+    return new Promise<{ ok: boolean; value: string }>((resolve) => {
+      macroDialogResolveRef.current?.({ ok: false, value: "" });
+      macroDialogResolveRef.current = resolve;
+      setMacroDialog({ kind, message, value: defaultValue });
+    });
+  }, []);
+
+  const closeMacroDialog = useCallback((ok: boolean, value: string) => {
+    const resolve = macroDialogResolveRef.current;
+    macroDialogResolveRef.current = null;
+    setMacroDialog(null);
+    resolve?.({ ok, value });
+  }, []);
+
   const runMacro = useCallback(async (macro: SavedMacro) => {
     if (isPlayingMacroRef.current) {
       showToast("A macro is already running.");
@@ -8490,7 +8510,7 @@ export default function ExcelStudioPage() {
           showToast("Macro playback cancelled.");
           break;
         }
-        if (!action.keys || action.keys.length === 0) continue;
+        if (action.type !== "MESSAGE" && (!action.keys || action.keys.length === 0)) continue;
         const resolveKey = (ref: string): string => {
           if (!action.relative) return ref;
           const anchor = activeCellRef.current ? parseKey(activeCellRef.current) : null;
@@ -8500,6 +8520,30 @@ export default function ExcelStudioPage() {
         };
 
         try {
+          if (action.type === "MESSAGE") {
+            const res = await askMacroDialog("message", action.message ?? "", "");
+            if (!res.ok) {
+              macroCancelRef.current = true;
+              showToast("Macro playback cancelled.");
+              break;
+            }
+            continue;
+          }
+          if (action.type === "INPUT") {
+            const res = await askMacroDialog("input", action.message ?? "", action.value ?? "");
+            if (!res.ok) {
+              macroCancelRef.current = true;
+              showToast("Macro playback cancelled.");
+              break;
+            }
+            const target = action.keys[0] ?? "";
+            if (!parseKey(target)) {
+              showToast("Input step has an invalid target cell.");
+              continue;
+            }
+            setCellValue(target, res.value);
+            continue;
+          }
           if (action.type === "SELECT") {
             let first = parseKey(action.keys[0]);
             let last = parseKey(action.keys[action.keys.length - 1]);
@@ -8548,7 +8592,7 @@ export default function ExcelStudioPage() {
         }
       }, 200);
     }
-  }, [showToast, setCellValue, applyStyleToSelection]);
+  }, [showToast, setCellValue, applyStyleToSelection, askMacroDialog]);
 
   const grabFormat = () => {
     setFormatPainter(sheet.cells[activeCell]?.style ? { ...sheet.cells[activeCell]!.style } : { wrap: true });
@@ -20896,6 +20940,31 @@ export default function ExcelStudioPage() {
                     <span className="w-6 shrink-0 text-right text-xs text-gray-500">{i + 1}</span>
                     <span className="w-20 shrink-0 text-xs font-semibold">{a.type}</span>
                     <span className="min-w-0 flex-1 truncate text-xs" title={describeMacroAction(a)}>{describeMacroAction(a)}</span>
+                    {(a.type === "MESSAGE" || a.type === "INPUT") && (
+                      <input
+                        type="text"
+                        value={a.message ?? ""}
+                        placeholder={a.type === "INPUT" ? "Question" : "Message"}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setMacroEditor((prev) => prev ? { ...prev, actions: prev.actions.map((x, j) => (j === i ? { ...x, message: v } : x)) } : prev);
+                        }}
+                        className="w-40 rounded-md border border-gray-300 px-2 py-0.5 text-xs"
+                      />
+                    )}
+                    {a.type === "INPUT" && (
+                      <input
+                        type="text"
+                        value={a.keys[0] ?? ""}
+                        placeholder="Cell"
+                        title="Target cell for the answer"
+                        onChange={(e) => {
+                          const v = e.target.value.toUpperCase();
+                          setMacroEditor((prev) => prev ? { ...prev, actions: prev.actions.map((x, j) => (j === i ? { ...x, keys: [v] } : x)) } : prev);
+                        }}
+                        className="w-14 rounded-md border border-gray-300 px-2 py-0.5 text-xs"
+                      />
+                    )}
                     {a.type === "SET_VALUE" && (
                       <input
                         type="text"
@@ -20947,6 +21016,22 @@ export default function ExcelStudioPage() {
                 ))
               )}
             </div>
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setMacroEditor((prev) => prev ? { ...prev, actions: [...prev.actions, { type: "MESSAGE", keys: [], message: "Message" }] } : prev)}
+                className="rounded border border-gray-300 px-2 py-0.5 text-xs"
+              >
+                + Message
+              </button>
+              <button
+                type="button"
+                onClick={() => setMacroEditor((prev) => prev ? { ...prev, actions: [...prev.actions, { type: "INPUT", keys: [activeCell], message: "Enter a value:" }] } : prev)}
+                className="rounded border border-gray-300 px-2 py-0.5 text-xs"
+              >
+                + Input
+              </button>
+            </div>
             <div className="flex justify-end gap-2 mt-4">
               <button
                 type="button"
@@ -20973,6 +21058,43 @@ export default function ExcelStudioPage() {
                 Save
               </button>
             </div>
+          </div>
+        </Modal>
+      )}
+
+      {macroDialog && (
+        <Modal title={macroDialog.kind === "input" ? "Macro Input" : "Macro Message"} onClose={() => closeMacroDialog(false, "")}>
+          <p className="text-sm">{macroDialog.message}</p>
+          {macroDialog.kind === "input" && (
+            <input
+              type="text"
+              autoFocus
+              value={macroDialog.value}
+              onChange={(e) => {
+                const v = e.target.value;
+                setMacroDialog((prev) => (prev ? { ...prev, value: v } : prev));
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") closeMacroDialog(true, macroDialog.value);
+              }}
+              className="mt-2 w-full rounded-md border border-gray-300 px-2 py-1 text-sm"
+            />
+          )}
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => closeMacroDialog(false, "")}
+              className="rounded-md border border-gray-300 px-3 py-1 text-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => closeMacroDialog(true, macroDialog.value)}
+              className="rounded-md bg-blue-600 px-3 py-1 text-sm text-white"
+            >
+              OK
+            </button>
           </div>
         </Modal>
       )}
