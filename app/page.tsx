@@ -6180,6 +6180,8 @@ export default function ExcelStudioPage() {
           existingNames.add(name);
           next.push({
             ...m,
+            shortcut: undefined,
+            trigger: undefined,
             id: typeof crypto !== "undefined" && crypto.randomUUID
               ? crypto.randomUUID()
               : `${Date.now()}-${Math.random()}`,
@@ -6188,6 +6190,7 @@ export default function ExcelStudioPage() {
             updatedAt: new Date().toISOString(),
           });
         }
+        saveMacrosToStorage(next);
         return next;
       });
       showToast(`${valid.length} টি ম্যাক্রো ইমপোর্ট হয়েছে`);
@@ -6386,6 +6389,23 @@ export default function ExcelStudioPage() {
     setSavedMacros(next);
     saveMacrosToStorage(next);
     showToast(`Macro duplicated as "${name}".`);
+  }, [showToast, savedMacros, setSavedMacros]);
+
+  const setMacroTrigger = useCallback((id: string, trigger: MacroTrigger) => {
+    const next = savedMacros.map((m) =>
+      m.id === id
+        ? { ...m, trigger: trigger === "none" ? undefined : trigger, updatedAt: new Date().toISOString() }
+        : m
+    );
+    setSavedMacros(next);
+    saveMacrosToStorage(next);
+    showToast(
+      trigger === "onOpen"
+        ? "Macro will run automatically when a workbook opens."
+        : trigger === "onCellChange"
+          ? "Macro will run automatically after each cell edit."
+          : "Macro set to manual run."
+    );
   }, [showToast, savedMacros, setSavedMacros]);
 
   const setMacroShortcut = useCallback((id: string) => {
@@ -17216,6 +17236,9 @@ export default function ExcelStudioPage() {
                   onDeleteMacro={deleteMacro}
                   onDuplicateMacro={duplicateMacro}
                   onSetMacroShortcut={setMacroShortcut}
+                  onSetMacroTrigger={setMacroTrigger}
+                  onExportMacros={exportMacros}
+                  onImportMacros={importMacros}
                   onEditMacroSteps={(id) => { openMacroEditor(id); closeMenu(); }}
                   onCancelPlayback={cancelMacroPlayback}
                   onExtraItemClick={(action) => { dispatchMenuAction(action); closeMenu(); }}
@@ -26780,6 +26803,9 @@ function DeveloperMacroMenu({
   onDeleteMacro,
   onDuplicateMacro,
   onSetMacroShortcut,
+  onSetMacroTrigger,
+  onExportMacros,
+  onImportMacros,
   onEditMacroSteps,
   onCancelPlayback,
   onExtraItemClick,
@@ -26796,11 +26822,15 @@ function DeveloperMacroMenu({
   onDeleteMacro: (id: string) => void;
   onDuplicateMacro: (id: string) => void;
   onSetMacroShortcut: (id: string) => void;
+  onSetMacroTrigger: (id: string, trigger: MacroTrigger) => void;
+  onExportMacros: () => void;
+  onImportMacros: (file: File) => void | Promise<void>;
   onEditMacroSteps: (id: string) => void;
   onCancelPlayback: () => void;
   onExtraItemClick: (action: string) => void;
 }) {
   const [showSavedList, setShowSavedList] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   return (
     <div
@@ -26902,6 +26932,17 @@ function DeveloperMacroMenu({
                 >
                   Key
                 </button>
+                <select
+                  value={m.trigger ?? "none"}
+                  onChange={(e) => onSetMacroTrigger(m.id, e.target.value as MacroTrigger)}
+                  title="Auto-run trigger"
+                  aria-label={`Auto-run trigger for ${m.name}`}
+                  className="max-w-20 rounded border border-[#D2D0CE] bg-white p-0.5 text-[10px] text-[#605E5C]"
+                >
+                  <option value="none">Manual</option>
+                  <option value="onOpen">On Open</option>
+                  <option value="onCellChange">On Cell Change</option>
+                </select>
                 <button
                   type="button"
                   onClick={() => onDuplicateMacro(m.id)}
@@ -26949,6 +26990,38 @@ function DeveloperMacroMenu({
           </button>
         </>
       )}
+
+      <div className="my-1 h-px bg-[#E1DFDD]" />
+
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onExportMacros}
+        disabled={savedMacros.length === 0}
+        className="flex w-full items-center gap-2 px-4 py-2 text-left text-[13px] text-[#000000] hover:bg-[#F3F2F1] disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Export Macros (JSON)
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => importInputRef.current?.click()}
+        disabled={isPlayingMacro || isRecording}
+        className="flex w-full items-center gap-2 px-4 py-2 text-left text-[13px] text-[#000000] hover:bg-[#F3F2F1] disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Import Macros (JSON)
+      </button>
+      <input
+        ref={importInputRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void onImportMacros(file);
+          e.target.value = "";
+        }}
+      />
 
       {/* Preserve the existing Developer menu items (View Formulas, Recalculate All, etc.);
           they remain in the lower section of this new dropdown rather than being lost */}
