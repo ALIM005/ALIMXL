@@ -684,6 +684,18 @@ export const PRO_FEATURES: Record<string, ProFeature> = {
       "AI Background Remove Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
   },
 
+  // ⚠️ এই ফিচার তৈরি চলছে (ধাপ ১: সফটওয়্যার সহকারী)। পরীক্ষা শেষ ও Pro সিদ্ধান্ত নেওয়ার পর এই কমেন্ট মুছে ready: true করুন।
+  "ai-assistant": {
+    id: "ai-assistant",
+    title: "AI সহকারী",
+    description: "বাংলা বা ইংরেজিতে প্রশ্ন করে সফটওয়্যারের ফিচার, শর্টকাট ও ব্যবহারবিধি জানুন।",
+    category: "ai",
+    ready: false,
+    lockTitle: "AI সহকারী Pro ফিচার",
+    lockMessage:
+      "AI সহকারী Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
+  },
+
   // ⚠️ এই ফিচার সফটওয়্যারে নেই। বানানো ও পরীক্ষা শেষ হলে এই কমেন্ট মুছে ready: true করুন।
   "ai-data-insights": {
     id: "ai-data-insights",
