@@ -1526,6 +1526,14 @@ select.aw-cta option{color:#10231a;background:#fff}
 .aw-sa-btn.primary{background:linear-gradient(135deg,#ffe066,#e0a800);border-color:transparent;color:#1d2b00}
 .aw-cta{font-size:13.5px!important;padding:8px 12px!important;gap:6px!important;white-space:nowrap!important;min-height:0!important;height:auto!important;line-height:1.2!important}
 .aw-cta svg{width:15px!important;height:15px!important}
+.aw-header{gap:10px;padding:8px 14px}
+.aw-brand{min-width:170px;gap:10px}
+.aw-logo{width:34px;height:34px;border-radius:10px}
+.aw-logo svg{width:18px;height:18px}
+.aw-title{font-size:16px;max-width:300px}
+.aw-actions{gap:6px}
+.aw-status{min-width:0;white-space:nowrap}
+.aw-cta{padding:7px 10px!important}
 .aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
 .aw-cta.gold:hover{filter:brightness(1.05)}
 .aw-cta:disabled{opacity:.6;cursor:wait}
