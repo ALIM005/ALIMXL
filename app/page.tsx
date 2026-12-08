@@ -387,6 +387,8 @@ type ToolbarButtonKind = "button" | "toggle";
 
 const RECENT_FILES_KEY = "awm_excel_recent_files";
 const TEMPLATES_KEY = "awm_excel_templates";
+type MacroTrigger = "none" | "onOpen" | "onCellChange";
+
 const MACROS_KEY = "awm_excel_macros";
 
 // Macro action types: cell selection, value changes, or style/formatting changes
@@ -406,8 +408,8 @@ interface SavedMacro {
   name: string;
   createdAt: string;
   updatedAt: string;
-  actions: MacroAction[];
-  shortcut?: string;
+  actions: MacroAction[];    shortcut?: string;
+  trigger?: MacroTrigger;
 }
 
 
@@ -6143,6 +6145,54 @@ export default function ExcelStudioPage() {
   const macroCancelRef = useRef(false);
 
   const [savedMacros, setSavedMacros] = useState<SavedMacro[]>([]);
+
+  const exportMacros = useCallback(() => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      macros: savedMacros,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    downloadBlobFile(blob, "alimxl-macros.json");
+    showToast("ম্যাক্রো এক্সপোর্ট হয়েছে");
+  }, [savedMacros]);
+
+  const importMacros = useCallback(async (file: File) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { macros?: SavedMacro[] };
+      const incoming = Array.isArray(parsed?.macros) ? parsed.macros : [];
+      const valid = incoming.filter(
+        (m) => m && typeof m.name === "string" && Array.isArray(m.actions)
+      );
+      if (!valid.length) {
+        showToast("ফাইলে কোনো বৈধ ম্যাক্রো নেই");
+        return;
+      }
+      setSavedMacros((prev) => {
+        const existingNames = new Set(prev.map((m) => m.name));
+        const next = [...prev];
+        for (const m of valid) {
+          let name = m.name;
+          if (existingNames.has(name)) name = `${name} (imported)`;
+          existingNames.add(name);
+          next.push({
+            ...m,
+            id: typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID()
+              : `${Date.now()}-${Math.random()}`,
+            name,
+            createdAt: m.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          });
+        }
+        return next;
+      });
+      showToast(`${valid.length} টি ম্যাক্রো ইমপোর্ট হয়েছে`);
+    } catch {
+      showToast("ইমপোর্ট ব্যর্থ: ফাইলটি পড়া যায়নি");
+    }
+  }, []);
   const [recordedCount, setRecordedCount] = useState(0);
   const [useRelativeRefs, setUseRelativeRefs] = useState(false);
   const useRelativeRefsRef = useRef(false);
