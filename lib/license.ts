@@ -69,3 +69,9 @@ export function removeLicense(): void {
   writeStorage(LICENSE_KEY, null);
   notifyChanged();
 }
+
+/** Raw license code stored in this browser ("" when none). Sent to the AI route for server-side checking. */
+export function getStoredLicenseCode(): string {
+  if (typeof window === "undefined") return "";
+  return readStorage(LICENSE_KEY) ?? "";
+}

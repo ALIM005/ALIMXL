@@ -1,5 +1,6 @@
 "use client";
 
+import { getStoredLicenseCode } from "../lib/license";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Icons from "lucide-react";
 import ProGate from "./ProGate";
@@ -78,7 +79,7 @@ export default function AiAssistant() {
       try {
         const res = await fetch("/api/ai/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-alimxl-license": getStoredLicenseCode() },
           body: JSON.stringify({ messages: next.slice(-MAX_HISTORY) }),
           signal: controller.signal,
         });

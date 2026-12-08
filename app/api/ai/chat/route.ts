@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 
 import { readSession } from "../../../../lib/auth-session";
 import { HELP_COPY, HELP_FACTS } from "../../../../lib/help-content";
+import { verifyLicense } from "../../../../lib/license-core.mjs";
+import { LICENSE_PUBLIC_KEY_JWK } from "../../../../lib/license-public-key";
 
 export const maxDuration = 30;
 
@@ -104,9 +106,16 @@ function checkLimit(userId: string): "ok" | "burst" | "daily" {
   return "ok";
 }
 
-// Pro gate: today every logged-in user is allowed.
-// When "ai-assistant" becomes a paid feature, verify the license here on the server.
-function canUseAssistant(): boolean {
+// Pro gate: a signed, unexpired license (free trial or paid) is required.
+// The license e-mail must match the signed-in account when the session exposes one.
+async function canUseAssistant(request: Request, sessionEmail: string | null): Promise<boolean> {
+  const code = request.headers.get("x-alimxl-license")?.replace(/\s+/g, "") ?? "";
+  if (!code || code.length > 2000 || !LICENSE_PUBLIC_KEY_JWK) return false;
+  const result = await verifyLicense(code, LICENSE_PUBLIC_KEY_JWK, Date.now());
+  if (result.status !== "valid" || !result.payload) return false;
+  if (sessionEmail && result.payload.email.trim().toLowerCase() !== sessionEmail.trim().toLowerCase()) {
+    return false;
+  }
   return true;
 }
 
@@ -198,7 +207,9 @@ export async function POST(request: Request) {
       return fail(requestId, 401, "LOGIN_REQUIRED", "AI সহকারী ব্যবহার করতে আগে লগইন করুন।");
     }
 
-    if (!canUseAssistant()) {
+    const rawEmail = (session as { email?: unknown }).email;
+    const sessionEmail = typeof rawEmail === "string" ? rawEmail : null;
+    if (!(await canUseAssistant(request, sessionEmail))) {
       return fail(requestId, 403, "PRO_REQUIRED", "AI সহকারী Pro সংস্করণের ফিচার।");
     }
 

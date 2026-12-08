@@ -690,7 +690,7 @@ export const PRO_FEATURES: Record<string, ProFeature> = {
     title: "AI সহকারী",
     description: "বাংলা বা ইংরেজিতে প্রশ্ন করে সফটওয়্যারের ফিচার, শর্টকাট ও ব্যবহারবিধি জানুন।",
     category: "ai",
-    ready: false,
+    ready: true,
     lockTitle: "AI সহকারী Pro ফিচার",
     lockMessage:
       "AI সহকারী Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
