@@ -8,13 +8,16 @@ import { useEditor, EditorContent, type Editor, type JSONContent } from "@tiptap
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import Highlight from "@tiptap/extension-highlight";
-import { TextStyle, Color } from "@tiptap/extension-text-style";
+import { TextStyle, Color, FontFamily, FontSize, LineHeight } from "@tiptap/extension-text-style";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
+import { TaskList, TaskItem } from "@tiptap/extension-list";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
 import {
-  ArrowLeft, Bold, Italic, Underline as UnderlineIcon, Strikethrough, Heading1, Heading2,
-  Heading3, Pilcrow, List, ListOrdered, Quote, AlignLeft, AlignCenter, AlignRight,
-  AlignJustify, Undo2, Redo2, Table as TableIcon, Minus, Highlighter, Eraser, Download,
-  Printer, FileText, FilePlus, Rows3, Columns3, Trash2, Plus, X,
+  ArrowLeft, Bold, Italic, Underline as UnderlineIcon, Strikethrough, List, ListOrdered,
+  Quote, AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Table as TableIcon,
+  Minus, Highlighter, Eraser, Download, Printer, FileText, FilePlus, Plus, X, Link2,
+  ListChecks, Subscript as SubIcon, Superscript as SupIcon, IndentIncrease, IndentDecrease,
 } from "lucide-react";
 import { buildDocxBlob } from "../lib/write-docx";
 
@@ -33,11 +36,17 @@ const SIZES: Record<SizeKey, { w: number; h: number }> = {
 };
 const SIZE_KEYS = Object.keys(SIZES) as SizeKey[];
 
+type MarginKey = "narrow" | "normal" | "wide";
+const MARGIN_KEYS: MarginKey[] = ["narrow", "normal", "wide"];
+const MARGIN_SCALE: Record<MarginKey, number> = { narrow: 0.55, normal: 1, wide: 1.5 };
+
 type PageDoc = {
-  id: string; title: string; doc: JSONContent | null; size: SizeKey; landscape: boolean; at: number;
+  id: string; title: string; doc: JSONContent | null; size: SizeKey; landscape: boolean;
+  margin?: MarginKey; at: number;
 };
 type Store = { docs: PageDoc[]; activeId: string; seq: number };
 type SaveState = "idle" | "saving" | "saved";
+type RibbonTab = "home" | "insert" | "layout" | "table";
 
 const newPage = (id: string, n: number, size: SizeKey = "A4", landscape = false): PageDoc => ({
   id, title: n === 1 ? "Untitled document" : "Untitled " + n, doc: null, size, landscape, at: 0,
@@ -71,7 +80,7 @@ function loadStore(): Store | null {
 }
 
 function Btn(props: {
-  label: string; onClick: () => void; active?: boolean; disabled?: boolean; children: ReactNode;
+  label: string; onClick: () => void; active?: boolean; disabled?: boolean; children: ReactNode; text?: boolean;
 }) {
   return (
     <button
@@ -81,7 +90,7 @@ function Btn(props: {
       disabled={props.disabled}
       onMouseDown={(e) => e.preventDefault()}
       onClick={props.onClick}
-      className={"aw-btn" + (props.active ? " is-active" : "")}
+      className={"aw-btn" + (props.text ? " aw-txtbtn" : "") + (props.active ? " is-active" : "")}
     >
       {props.children}
     </button>
@@ -98,10 +107,7 @@ const VIP_COLORS = [
   "#1E3A8A", "#1D4ED8", "#1767D7", "#2563EB", "#3B82F6", "#60A5FA", "#0EA5E9", "#38BDF8", "#4338CA", "#818CF8",
 ];
 
-function ColorMenu({ editor }: { editor: Editor | null }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement | null>(null);
-
+function usePopoverClose(open: boolean, setOpen: (v: boolean) => void, ref: { current: HTMLDivElement | null }) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
@@ -116,7 +122,13 @@ function ColorMenu({ editor }: { editor: Editor | null }) {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, setOpen, ref]);
+}
+
+function ColorMenu({ editor }: { editor: Editor | null }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  usePopoverClose(open, setOpen, ref);
 
   const current = (editor?.getAttributes("textStyle").color as string | undefined) ?? "#000000";
   const isHex = /^#[0-9a-f]{6}$/i.test(current);
@@ -188,11 +200,133 @@ function ColorMenu({ editor }: { editor: Editor | null }) {
   );
 }
 
+function PickMenu(props: {
+  label: string; shown: string; width: number;
+  items: { key: string; label: string; style?: CSSProperties }[];
+  onPick: (key: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+  usePopoverClose(open, setOpen, ref);
+
+  return (
+    <div className="aw-colormenu" ref={ref}>
+      <button
+        type="button"
+        className={"aw-pickbtn" + (open ? " is-open" : "")}
+        style={{ width: props.width }}
+        title={props.label}
+        aria-label={props.label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="aw-pickval">{props.shown}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="aw-picklist" role="listbox" aria-label={props.label}>
+          {props.items.map((it) => (
+            <button
+              key={it.key || "default"}
+              type="button"
+              role="option"
+              aria-selected={false}
+              className="aw-pickitem"
+              style={it.style}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                props.onPick(it.key);
+                setOpen(false);
+              }}
+            >
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const FONTS = ["Calibri", "Arial", "Times New Roman", "Georgia", "Verdana", "Tahoma", "Courier New", "Nirmala UI", "Noto Sans Bengali"];
+const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72];
+const LINE_HEIGHTS = ["1", "1.15", "1.5", "2", "2.5", "3"];
+
+function FontGroup({ editor }: { editor: Editor | null }) {
+  const ts = (editor?.getAttributes("textStyle") ?? {}) as { fontFamily?: string; fontSize?: string; lineHeight?: string };
+  const fam = (ts.fontFamily ?? "").replace(/["']/g, "").split(",")[0].trim();
+  const size = (ts.fontSize ?? "").replace("pt", "");
+  const styleShown = editor?.isActive("heading", { level: 1 })
+    ? "Heading 1"
+    : editor?.isActive("heading", { level: 2 })
+      ? "Heading 2"
+      : editor?.isActive("heading", { level: 3 })
+        ? "Heading 3"
+        : editor?.isActive("blockquote")
+          ? "Quote"
+          : "Normal";
+
+  return (
+    <>
+      <PickMenu
+        label="Style"
+        shown={styleShown}
+        width={104}
+        items={[
+          { key: "p", label: "Normal" },
+          { key: "1", label: "Heading 1", style: { fontWeight: 700, fontSize: 18 } },
+          { key: "2", label: "Heading 2", style: { fontWeight: 700, fontSize: 16 } },
+          { key: "3", label: "Heading 3", style: { fontWeight: 700 } },
+          { key: "q", label: "Quote", style: { fontStyle: "italic" } },
+        ]}
+        onPick={(k) => {
+          const ch = editor?.chain().focus();
+          if (!ch) return;
+          if (k === "p") ch.setParagraph().run();
+          else if (k === "q") ch.toggleBlockquote().run();
+          else ch.setHeading({ level: Number(k) as 1 | 2 | 3 }).run();
+        }}
+      />
+      <PickMenu
+        label="Font"
+        shown={fam || "Font"}
+        width={128}
+        items={[{ key: "", label: "Default" }, ...FONTS.map((f) => ({ key: f, label: f, style: { fontFamily: f } }))]}
+        onPick={(k) =>
+          k
+            ? editor?.chain().focus().setFontFamily('"' + k + '"').run()
+            : editor?.chain().focus().unsetFontFamily().run()
+        }
+      />
+      <PickMenu
+        label="Font size"
+        shown={size || "12"}
+        width={62}
+        items={[{ key: "", label: "Default" }, ...FONT_SIZES.map((n) => ({ key: String(n), label: String(n) }))]}
+        onPick={(k) =>
+          k
+            ? editor?.chain().focus().setFontSize(k + "pt").run()
+            : editor?.chain().focus().unsetFontSize().run()
+        }
+      />
+    </>
+  );
+}
+
+const RIBBON_LABELS: Record<Exclude<RibbonTab, "table">, string> = {
+  home: "Home",
+  insert: "Insert",
+  layout: "Layout",
+};
+
 export default function WriteEditor() {
   const [store, setStore] = useState<Store>(INITIAL);
   const [ready, setReady] = useState(false);
   const [save, setSave] = useState<SaveState>("idle");
   const [busy, setBusy] = useState(false);
+  const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
   const docTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeIdRef = useRef(store.activeId);
   const storeRef = useRef(store);
@@ -222,9 +356,16 @@ export default function WriteEditor() {
       immediatelyRender: false,
       shouldRerenderOnTransaction: true,
       extensions: [
-        StarterKit,
+        StarterKit.configure({ link: { openOnClick: false, autolink: true } }),
         TextStyle,
         Color,
+        FontFamily,
+        FontSize,
+        LineHeight,
+        Subscript,
+        Superscript,
+        TaskList,
+        TaskItem.configure({ nested: true }),
         Highlight.configure({ multicolor: true }),
         TextAlign.configure({ types: ["heading", "paragraph"] }),
         Table.configure({ resizable: true }),
@@ -313,7 +454,11 @@ export default function WriteEditor() {
       const n = s.seq + 1;
       const cur = base.docs.find((d) => d.id === s.activeId);
       const id = "doc-" + n + "-" + Date.now().toString(36);
-      const page = { ...newPage(id, n, cur?.size ?? "A4", cur?.landscape ?? false), at: Date.now() };
+      const page = {
+        ...newPage(id, n, cur?.size ?? "A4", cur?.landscape ?? false),
+        margin: cur?.margin,
+        at: Date.now(),
+      };
       return { docs: [...base.docs, page], activeId: id, seq: n };
     });
   };
@@ -343,7 +488,11 @@ export default function WriteEditor() {
   const dim = SIZES[active.size] ?? SIZES.A4;
   const wMm = active.landscape ? dim.h : dim.w;
   const hMm = active.landscape ? dim.w : dim.h;
-  const [pv, ph] = dim.w >= 200 ? [17, 19] : dim.w >= 140 ? [14, 14] : [10, 10];
+  const baseM = dim.w >= 200 ? [17, 19] : dim.w >= 140 ? [14, 14] : [10, 10];
+  const marginKey: MarginKey = active.margin ?? "normal";
+  const mk = MARGIN_SCALE[marginKey] ?? 1;
+  const pv = Math.round(baseM[0] * mk * 10) / 10;
+  const ph = Math.round(baseM[1] * mk * 10) / 10;
 
   const paperStyle = {
     "--aw-w": wMm + "mm",
@@ -380,10 +529,26 @@ export default function WriteEditor() {
     }
   };
 
+  const setLink = () => {
+    if (!editor) return;
+    const prev = (editor.getAttributes("link").href as string | undefined) ?? "";
+    const url = window.prompt("Link URL (leave empty to remove)", prev);
+    if (url === null) return;
+    if (url.trim() === "") {
+      editor.chain().focus().extendMarkRange("link").unsetLink().run();
+      return;
+    }
+    const href = /^(https?:|mailto:|tel:)/i.test(url.trim()) ? url.trim() : "https://" + url.trim();
+    editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+  };
+
   const text = editor ? editor.getText() : "";
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const c = editor?.chain().focus();
   const inTable = !!editor?.isActive("table");
+  const tab: RibbonTab = ribbonTab === "table" && !inTable ? "home" : ribbonTab;
+  const listType = editor?.isActive("taskItem") ? "taskItem" : "listItem";
+  const margLabel = marginKey[0].toUpperCase() + marginKey.slice(1);
 
   return (
     <div className="aw-root">
@@ -451,75 +616,137 @@ export default function WriteEditor() {
             <Plus size={16} />
           </button>
         </div>
-        <div className="aw-pagesetup">
-          <label>
-            Page size{" "}
-            <select
-              value={active.size}
-              onChange={(e) => patchActive({ size: e.target.value as SizeKey })}
-              aria-label="Page size"
-            >
-              {SIZE_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {k} ({SIZES[k].w}×{SIZES[k].h} mm)
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="aw-seg" role="group" aria-label="Orientation">
-            <button
-              type="button"
-              className={!active.landscape ? "is-active" : ""}
-              onClick={() => patchActive({ landscape: false })}
-            >
-              Portrait
-            </button>
-            <button
-              type="button"
-              className={active.landscape ? "is-active" : ""}
-              onClick={() => patchActive({ landscape: true })}
-            >
-              Landscape
-            </button>
-          </div>
-        </div>
       </div>
 
-      <div className="aw-toolbar aw-no-print" role="toolbar" aria-label="Formatting">
-        <Btn label="Undo" disabled={!editor?.can().undo()} onClick={() => c?.undo().run()}><Undo2 size={17} /></Btn>
-        <Btn label="Redo" disabled={!editor?.can().redo()} onClick={() => c?.redo().run()}><Redo2 size={17} /></Btn>
-        <Sep />
-        <Btn label="Paragraph" active={editor?.isActive("paragraph")} onClick={() => c?.setParagraph().run()}><Pilcrow size={17} /></Btn>
-        <Btn label="Heading 1" active={editor?.isActive("heading", { level: 1 })} onClick={() => c?.toggleHeading({ level: 1 }).run()}><Heading1 size={18} /></Btn>
-        <Btn label="Heading 2" active={editor?.isActive("heading", { level: 2 })} onClick={() => c?.toggleHeading({ level: 2 }).run()}><Heading2 size={18} /></Btn>
-        <Btn label="Heading 3" active={editor?.isActive("heading", { level: 3 })} onClick={() => c?.toggleHeading({ level: 3 }).run()}><Heading3 size={18} /></Btn>
-        <Sep />
-        <Btn label="Bold" active={editor?.isActive("bold")} onClick={() => c?.toggleBold().run()}><Bold size={17} /></Btn>
-        <Btn label="Italic" active={editor?.isActive("italic")} onClick={() => c?.toggleItalic().run()}><Italic size={17} /></Btn>
-        <Btn label="Underline" active={editor?.isActive("underline")} onClick={() => c?.toggleUnderline().run()}><UnderlineIcon size={17} /></Btn>
-        <Btn label="Strikethrough" active={editor?.isActive("strike")} onClick={() => c?.toggleStrike().run()}><Strikethrough size={17} /></Btn>
-        <Btn label="Highlight" active={editor?.isActive("highlight")} onClick={() => c?.toggleHighlight({ color: "#fff3a3" }).run()}><Highlighter size={17} /></Btn>
-        <ColorMenu editor={editor} />
-        <Btn label="Clear formatting" onClick={() => c?.unsetAllMarks().clearNodes().run()}><Eraser size={17} /></Btn>
-        <Sep />
-        <Btn label="Align left" active={editor?.isActive({ textAlign: "left" })} onClick={() => c?.setTextAlign("left").run()}><AlignLeft size={17} /></Btn>
-        <Btn label="Align center" active={editor?.isActive({ textAlign: "center" })} onClick={() => c?.setTextAlign("center").run()}><AlignCenter size={17} /></Btn>
-        <Btn label="Align right" active={editor?.isActive({ textAlign: "right" })} onClick={() => c?.setTextAlign("right").run()}><AlignRight size={17} /></Btn>
-        <Btn label="Justify" active={editor?.isActive({ textAlign: "justify" })} onClick={() => c?.setTextAlign("justify").run()}><AlignJustify size={17} /></Btn>
-        <Sep />
-        <Btn label="Bulleted list" active={editor?.isActive("bulletList")} onClick={() => c?.toggleBulletList().run()}><List size={17} /></Btn>
-        <Btn label="Numbered list" active={editor?.isActive("orderedList")} onClick={() => c?.toggleOrderedList().run()}><ListOrdered size={17} /></Btn>
-        <Btn label="Quote" active={editor?.isActive("blockquote")} onClick={() => c?.toggleBlockquote().run()}><Quote size={17} /></Btn>
-        <Btn label="Divider line" onClick={() => c?.setHorizontalRule().run()}><Minus size={17} /></Btn>
-        <Sep />
-        <Btn label="Insert table" onClick={() => c?.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon size={17} /></Btn>
-        {inTable && (
-          <>
-            <Btn label="Add row below" onClick={() => c?.addRowAfter().run()}><Rows3 size={17} /></Btn>
-            <Btn label="Add column right" onClick={() => c?.addColumnAfter().run()}><Columns3 size={17} /></Btn>
-            <Btn label="Delete table" onClick={() => c?.deleteTable().run()}><Trash2 size={17} /></Btn>
-          </>
-        )}
+      <div className="aw-ribbon aw-no-print">
+        <div className="aw-rtabs" role="tablist" aria-label="Ribbon">
+          {(Object.keys(RIBBON_LABELS) as Exclude<RibbonTab, "table">[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              className={"aw-rtab" + (tab === t ? " is-active" : "")}
+              onClick={() => setRibbonTab(t)}
+            >
+              {RIBBON_LABELS[t]}
+            </button>
+          ))}
+          {inTable && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "table"}
+              className={"aw-rtab aw-rtab-table" + (tab === "table" ? " is-active" : "")}
+              onClick={() => setRibbonTab("table")}
+            >
+              Table
+            </button>
+          )}
+        </div>
+
+        <div className="aw-rbody" role="toolbar" aria-label="Formatting">
+          {tab === "home" && (
+            <>
+              <Btn label="Undo" disabled={!editor?.can().undo()} onClick={() => c?.undo().run()}><Undo2 size={17} /></Btn>
+              <Btn label="Redo" disabled={!editor?.can().redo()} onClick={() => c?.redo().run()}><Redo2 size={17} /></Btn>
+              <Sep />
+              <FontGroup editor={editor} />
+              <Sep />
+              <Btn label="Bold" active={editor?.isActive("bold")} onClick={() => c?.toggleBold().run()}><Bold size={17} /></Btn>
+              <Btn label="Italic" active={editor?.isActive("italic")} onClick={() => c?.toggleItalic().run()}><Italic size={17} /></Btn>
+              <Btn label="Underline" active={editor?.isActive("underline")} onClick={() => c?.toggleUnderline().run()}><UnderlineIcon size={17} /></Btn>
+              <Btn label="Strikethrough" active={editor?.isActive("strike")} onClick={() => c?.toggleStrike().run()}><Strikethrough size={17} /></Btn>
+              <Btn label="Subscript" active={editor?.isActive("subscript")} onClick={() => c?.toggleSubscript().run()}><SubIcon size={17} /></Btn>
+              <Btn label="Superscript" active={editor?.isActive("superscript")} onClick={() => c?.toggleSuperscript().run()}><SupIcon size={17} /></Btn>
+              <Sep />
+              <Btn label="Highlight" active={editor?.isActive("highlight")} onClick={() => c?.toggleHighlight({ color: "#fff3a3" }).run()}><Highlighter size={17} /></Btn>
+              <ColorMenu editor={editor} />
+              <Btn label="Clear formatting" onClick={() => c?.unsetAllMarks().clearNodes().run()}><Eraser size={17} /></Btn>
+              <Sep />
+              <Btn label="Align left" active={editor?.isActive({ textAlign: "left" })} onClick={() => c?.setTextAlign("left").run()}><AlignLeft size={17} /></Btn>
+              <Btn label="Align center" active={editor?.isActive({ textAlign: "center" })} onClick={() => c?.setTextAlign("center").run()}><AlignCenter size={17} /></Btn>
+              <Btn label="Align right" active={editor?.isActive({ textAlign: "right" })} onClick={() => c?.setTextAlign("right").run()}><AlignRight size={17} /></Btn>
+              <Btn label="Justify" active={editor?.isActive({ textAlign: "justify" })} onClick={() => c?.setTextAlign("justify").run()}><AlignJustify size={17} /></Btn>
+              <PickMenu
+                label="Line spacing"
+                shown={(editor?.getAttributes("textStyle").lineHeight as string | undefined) ? "↕ " + editor?.getAttributes("textStyle").lineHeight : "↕"}
+                width={66}
+                items={[{ key: "", label: "Default" }, ...LINE_HEIGHTS.map((v) => ({ key: v, label: v }))]}
+                onPick={(k) =>
+                  k
+                    ? editor?.chain().focus().setLineHeight(k).run()
+                    : editor?.chain().focus().unsetLineHeight().run()
+                }
+              />
+              <Sep />
+              <Btn label="Bulleted list" active={editor?.isActive("bulletList")} onClick={() => c?.toggleBulletList().run()}><List size={17} /></Btn>
+              <Btn label="Numbered list" active={editor?.isActive("orderedList")} onClick={() => c?.toggleOrderedList().run()}><ListOrdered size={17} /></Btn>
+              <Btn label="Task list" active={editor?.isActive("taskList")} onClick={() => c?.toggleTaskList().run()}><ListChecks size={17} /></Btn>
+              <Btn label="Quote" active={editor?.isActive("blockquote")} onClick={() => c?.toggleBlockquote().run()}><Quote size={17} /></Btn>
+              <Btn label="Increase indent" disabled={!editor?.can().sinkListItem(listType)} onClick={() => c?.sinkListItem(listType).run()}><IndentIncrease size={17} /></Btn>
+              <Btn label="Decrease indent" disabled={!editor?.can().liftListItem(listType)} onClick={() => c?.liftListItem(listType).run()}><IndentDecrease size={17} /></Btn>
+            </>
+          )}
+
+          {tab === "insert" && (
+            <>
+              <Btn label="Insert table (3×3)" onClick={() => c?.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
+                <TableIcon size={17} />
+              </Btn>
+              <Btn label="Link" active={editor?.isActive("link")} onClick={setLink}><Link2 size={17} /></Btn>
+              <Btn label="Divider line" onClick={() => c?.setHorizontalRule().run()}><Minus size={17} /></Btn>
+              <span className="aw-hint">Images, page break, header &amp; footer — coming next</span>
+            </>
+          )}
+
+          {tab === "layout" && (
+            <>
+              <span className="aw-rlabel">Size</span>
+              <PickMenu
+                label="Page size"
+                shown={active.size}
+                width={86}
+                items={SIZE_KEYS.map((k) => ({ key: k, label: k + "  (" + SIZES[k].w + " × " + SIZES[k].h + " mm)" }))}
+                onPick={(k) => patchActive({ size: k as SizeKey })}
+              />
+              <Sep />
+              <span className="aw-rlabel">Orientation</span>
+              <div className="aw-seg" role="group" aria-label="Orientation">
+                <button type="button" className={!active.landscape ? "is-active" : ""} onClick={() => patchActive({ landscape: false })}>Portrait</button>
+                <button type="button" className={active.landscape ? "is-active" : ""} onClick={() => patchActive({ landscape: true })}>Landscape</button>
+              </div>
+              <Sep />
+              <span className="aw-rlabel">Margins</span>
+              <PickMenu
+                label="Margins"
+                shown={margLabel}
+                width={92}
+                items={MARGIN_KEYS.map((m) => ({ key: m, label: m[0].toUpperCase() + m.slice(1) }))}
+                onPick={(k) => patchActive({ margin: k as MarginKey })}
+              />
+              <span className="aw-hint">Applies to this page, print and .docx</span>
+            </>
+          )}
+
+          {tab === "table" && (
+            <>
+              <Btn text label="Add row above" onClick={() => c?.addRowBefore().run()}>Row ↑</Btn>
+              <Btn text label="Add row below" onClick={() => c?.addRowAfter().run()}>Row ↓</Btn>
+              <Btn text label="Delete row" onClick={() => c?.deleteRow().run()}>Del row</Btn>
+              <Sep />
+              <Btn text label="Add column left" onClick={() => c?.addColumnBefore().run()}>Col ←</Btn>
+              <Btn text label="Add column right" onClick={() => c?.addColumnAfter().run()}>Col →</Btn>
+              <Btn text label="Delete column" onClick={() => c?.deleteColumn().run()}>Del col</Btn>
+              <Sep />
+              <Btn text label="Merge cells" disabled={!editor?.can().mergeCells()} onClick={() => c?.mergeCells().run()}>Merge</Btn>
+              <Btn text label="Split cell" disabled={!editor?.can().splitCell()} onClick={() => c?.splitCell().run()}>Split</Btn>
+              <Btn text label="Toggle header row" onClick={() => c?.toggleHeaderRow().run()}>Header</Btn>
+              <Sep />
+              <Btn text label="Delete table" onClick={() => c?.deleteTable().run()}>Delete table</Btn>
+            </>
+          )}
+        </div>
       </div>
 
       <main className="aw-stage">
@@ -542,11 +769,11 @@ export default function WriteEditor() {
 
 const CSS = `
 .aw-root{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#e9f4ec 0%,#f6faf7 220px);color:#10231a;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif}
-.aw-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 20px;background:linear-gradient(135deg,#04290f 0%,#00561b 55%,#00872a 100%);border-bottom:3px solid #f5c518;color:#fff}
+.aw-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 20px;background:linear-gradient(135deg,#04290f 0%,#00561b 55%,#00872a 100%);border-bottom:3px solid #f5c518;color:#fff}
 .aw-back{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.12)}
 .aw-back:hover{background:rgba(255,255,255,.22)}
 .aw-brand{display:flex;align-items:center;gap:12px;flex:1;min-width:240px}
-.aw-logo{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#ffe066,#e0a800);color:#04290f;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.aw-logo{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#ffe066,#e0a800);color:#04290f;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .aw-brand-text{display:flex;flex-direction:column;min-width:0;flex:1}
 .aw-brand-text strong{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#f5c518}
 .aw-title{background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.35);color:#fff;font-size:18px;font-weight:600;padding:2px 0;outline:none;width:100%;max-width:460px}
@@ -559,7 +786,7 @@ const CSS = `
 .aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
 .aw-cta.gold:hover{filter:brightness(1.05)}
 .aw-cta:disabled{opacity:.6;cursor:wait}
-.aw-tabs{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:min(1100px,calc(100% - 24px));margin:12px auto 0}
+.aw-tabs{display:flex;align-items:center;width:min(1180px,calc(100% - 24px));margin:10px auto 0}
 .aw-tablist{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 2px;max-width:100%}
 .aw-tab{display:flex;align-items:center;background:#fff;border:1px solid #d7e8dc;border-radius:12px;white-space:nowrap}
 .aw-tab.is-active{background:linear-gradient(135deg,#00561b,#00872a);border-color:#00561b;box-shadow:0 3px 12px rgba(0,87,27,.35)}
@@ -573,13 +800,18 @@ const CSS = `
 .aw-tab.is-active .aw-tab-x{color:#c8e6cf}
 .aw-tab-add{display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;border-radius:12px;border:1px dashed #00872a;background:#f3faf5;color:#00561b;cursor:pointer}
 .aw-tab-add:hover{background:#e0f2e6}
-.aw-pagesetup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#17402a}
-.aw-pagesetup select{padding:7px 10px;border-radius:10px;border:1px solid #d7e8dc;background:#fff;font-size:13px;color:#10231a;cursor:pointer}
-.aw-seg{display:inline-flex;border:1px solid #d7e8dc;border-radius:10px;overflow:hidden;background:#fff}
-.aw-seg button{padding:7px 12px;border:0;background:transparent;font-size:13px;cursor:pointer;color:#17402a}
-.aw-seg button.is-active{background:#00872a;color:#fff}
-.aw-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin:10px auto 0;padding:6px 10px;width:min(960px,calc(100% - 24px));background:#fff;border:1px solid #d7e8dc;border-radius:16px;box-shadow:0 6px 24px rgba(0,60,20,.12)}
+.aw-ribbon{position:sticky;top:0;z-index:20;margin:8px auto 0;width:min(1180px,calc(100% - 24px));background:#fff;border:1px solid #d7e8dc;border-radius:16px;box-shadow:0 6px 24px rgba(0,60,20,.12)}
+.aw-rtabs{display:flex;align-items:flex-end;gap:2px;padding:6px 10px 0;border-bottom:1px solid #e3efe7}
+.aw-rtab{padding:7px 16px;border:0;border-radius:10px 10px 0 0;background:transparent;font-size:13px;font-weight:700;color:#4d6a58;cursor:pointer;border-bottom:3px solid transparent}
+.aw-rtab:hover{background:#f0f8f2}
+.aw-rtab.is-active{color:#00561b;border-bottom-color:#00872a;background:#f3faf5}
+.aw-rtab-table{color:#8a6a00}
+.aw-rtab-table.is-active{color:#6b5200;border-bottom-color:#f5c518;background:#fff8dc}
+.aw-rbody{display:flex;align-items:center;gap:2px;flex-wrap:wrap;padding:6px 10px;min-height:48px}
+.aw-rlabel{font-size:12px;font-weight:700;color:#4d6a58;margin:0 6px 0 2px}
+.aw-hint{margin-left:12px;font-size:12px;color:#6b8374}
 .aw-btn{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:0;background:transparent;color:#17402a;cursor:pointer}
+.aw-btn.aw-txtbtn{width:auto;padding:0 10px;font-size:13px;font-weight:600}
 .aw-btn:hover:not(:disabled){background:#e9f4ec}
 .aw-btn.is-active{background:#00872a;color:#fff}
 .aw-btn:disabled{opacity:.35;cursor:default}
@@ -600,6 +832,15 @@ const CSS = `
 .aw-palette-reset{border:1px solid #d7e8dc;background:#f6faf7;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;color:#17402a}
 .aw-palette-custom{display:flex;align-items:center;gap:8px;font-size:12px;color:#17402a}
 .aw-palette-custom input{width:28px;height:24px;border:0;padding:0;background:none;cursor:pointer}
+.aw-pickbtn{display:inline-flex;align-items:center;justify-content:space-between;gap:4px;height:34px;padding:0 8px;border-radius:9px;border:1px solid #d7e8dc;background:#fff;font-size:13px;color:#17402a;cursor:pointer}
+.aw-pickbtn:hover,.aw-pickbtn.is-open{background:#e9f4ec;border-color:#00872a}
+.aw-pickval{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw-picklist{position:absolute;top:calc(100% + 6px);left:0;z-index:50;min-width:100%;max-height:280px;overflow:auto;padding:6px;background:#fff;border:1px solid #d7e8dc;border-top:3px solid #f5c518;border-radius:12px;box-shadow:0 14px 40px rgba(0,60,20,.25)}
+.aw-pickitem{display:block;width:100%;padding:7px 12px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:14px;color:#10231a;cursor:pointer;white-space:nowrap}
+.aw-pickitem:hover{background:#e6f4ea}
+.aw-seg{display:inline-flex;border:1px solid #d7e8dc;border-radius:10px;overflow:hidden;background:#fff}
+.aw-seg button{padding:7px 12px;border:0;background:transparent;font-size:13px;cursor:pointer;color:#17402a}
+.aw-seg button.is-active{background:#00872a;color:#fff}
 .aw-stage{flex:1;padding:22px 12px 40px;display:flex;overflow-x:auto}
 .aw-paper{flex:0 1 auto;margin:0 auto;width:var(--aw-w,210mm);max-width:100%;min-height:var(--aw-h,297mm);background:#fff;padding:var(--aw-pv,17mm) var(--aw-ph,19mm);border-radius:6px;border:1px solid #dfece3;box-shadow:0 10px 40px rgba(0,60,20,.15)}
 .aw-prose{outline:none;min-height:calc(var(--aw-h,297mm) - 2 * var(--aw-pv,17mm));font-size:16px;line-height:1.7;color:#111}
@@ -610,6 +851,14 @@ const CSS = `
 .aw-prose ul{list-style:disc;padding-left:1.6em;margin:0 0 .8em}
 .aw-prose ol{list-style:decimal;padding-left:1.6em;margin:0 0 .8em}
 .aw-prose li p{margin:0}
+.aw-prose a{color:#1d4ed8;text-decoration:underline;cursor:pointer}
+.aw-prose sub{font-size:.75em;vertical-align:sub}
+.aw-prose sup{font-size:.75em;vertical-align:super}
+.aw-prose ul[data-type="taskList"]{list-style:none;padding-left:.2em}
+.aw-prose ul[data-type="taskList"] li{display:flex;align-items:flex-start;gap:8px}
+.aw-prose ul[data-type="taskList"] li>label{margin-top:.45em;user-select:none}
+.aw-prose ul[data-type="taskList"] li>div{flex:1}
+.aw-prose ul[data-type="taskList"] li[data-checked="true"]>div{text-decoration:line-through;color:#6b7f72}
 .aw-prose blockquote{border-left:4px solid #00872a;margin:.8em 0;padding:.2em 1em;color:#33493c;background:#f3faf5}
 .aw-prose pre{background:#f3f4f6;border-radius:8px;padding:12px 14px;font-family:Consolas,monospace;font-size:14px;overflow:auto}
 .aw-prose hr{border:0;border-top:2px solid #cfe3d5;margin:1.2em 0}
