@@ -6146,6 +6146,8 @@ export default function ExcelStudioPage() {
 
   const [savedMacros, setSavedMacros] = useState<SavedMacro[]>([]);
 
+  const cellChangeTriggerRef = useRef<() => void>(() => {});
+
   const exportMacros = useCallback(() => {
     const payload = {
       version: 1,
@@ -7570,6 +7572,7 @@ export default function ExcelStudioPage() {
       }));
       // Record this cell-value change as an action when Macro recording is enabled
       recordAction({ type: "SET_VALUE", keys: [key], value });
+      cellChangeTriggerRef.current();
     },
     [updateSheet, recordAction]
   );
@@ -16022,6 +16025,43 @@ export default function ExcelStudioPage() {
   }, [refreshRecentFromDevice]);
 
   // Run a saved macro with its Ctrl+Shift+<key> shortcut
+  const runMacroRef = useRef(runMacro);
+  const onOpenTriggeredRef = useRef(false);
+  const cellChangeRunningRef = useRef(false);
+
+  useEffect(() => {
+    runMacroRef.current = runMacro;
+  }, [runMacro]);
+
+  useEffect(() => {
+    cellChangeTriggerRef.current = () => {
+      if (isPlayingMacroRef.current || isRecordingRef.current || cellChangeRunningRef.current) return;
+      const macros = savedMacros.filter((m) => m.trigger === "onCellChange");
+      if (!macros.length) return;
+      cellChangeRunningRef.current = true;
+      window.setTimeout(async () => {
+        try {
+          for (const m of macros) await runMacroRef.current(m);
+        } finally {
+          cellChangeRunningRef.current = false;
+        }
+      }, 0);
+    };
+  }, [savedMacros]);
+
+  useEffect(() => {
+    if (showHomeScreen || onOpenTriggeredRef.current) return;
+    const macros = savedMacros.filter((m) => m.trigger === "onOpen");
+    if (!macros.length) return;
+    onOpenTriggeredRef.current = true;
+    window.setTimeout(async () => {
+      for (const m of macros) {
+        if (isPlayingMacroRef.current) break;
+        await runMacroRef.current(m);
+      }
+    }, 600);
+  }, [showHomeScreen, savedMacros]);
+
   useEffect(() => {
     const onMacroShortcut = (e: KeyboardEvent) => {
       if (e.defaultPrevented || showHomeScreen) return;
