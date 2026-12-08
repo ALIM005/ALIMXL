@@ -432,6 +432,13 @@ const RIBBON_LABELS: Record<Exclude<RibbonTab, "table">, string> = {
   view: "View",
 };
 
+function docText(node: JSONContent | null | undefined): string {
+  if (!node) return "";
+  const own = typeof node.text === "string" ? node.text : "";
+  const kids = Array.isArray(node.content) ? node.content.map((c) => docText(c)).join(" ") : "";
+  return (own + " " + kids).replace(/\s+/g, " ").trim();
+}
+
 export default function WriteEditor() {
   const [store, setStore] = useState<Store>(INITIAL);
   const [ready, setReady] = useState(false);
@@ -441,6 +448,8 @@ export default function WriteEditor() {
   const { requireFeature } = usePlan();
   const [upgradeFeatureId, setUpgradeFeatureId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pagesOpen, setPagesOpen] = useState(false);
+  const [pageQuery, setPageQuery] = useState("");
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
   const [zoom, setZoom] = useState(100);
   const [findOpen, setFindOpen] = useState(false);
@@ -845,6 +854,28 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
     }
   };
 
+  const pageRows = () => {
+    const q = pageQuery.trim().toLowerCase();
+    return store.docs
+      .map((d, i) => {
+        const json = d.id === store.activeId && editor ? (editor.getJSON() as JSONContent) : d.doc;
+        const body = docText(json);
+        const words = body ? body.split(" ").length : 0;
+        const inTitle = q ? d.title.toLowerCase().includes(q) : false;
+        const bi = q ? body.toLowerCase().indexOf(q) : -1;
+        let snippet = "";
+        if (bi >= 0) {
+          snippet =
+            (bi > 25 ? "…" : "") +
+            body.slice(Math.max(0, bi - 25), bi + q.length + 45) +
+            (body.length > bi + q.length + 45 ? "…" : "");
+        }
+        return { d, i, words, snippet, hit: !q || inTitle || bi >= 0 };
+      })
+      .filter((r) => r.hit);
+  };
+  const rows = pagesOpen ? pageRows() : [];
+
   const text = editor ? editor.getText() : "";
 
   const applySpell = (on: boolean, lang: string) => {
@@ -912,6 +943,9 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
             <option value="en-GB">English (UK)</option>
             <option value="bn-BD">Bangla</option>
           </select>
+          <button type="button" className="aw-cta ghost" onClick={() => { setPageQuery(""); setPagesOpen(true); }}>
+            Pages ({store.docs.length})
+          </button>
           <button type="button" className="aw-cta ghost" onClick={addPage}>
             <FilePlus size={16} /> New page
           </button>
@@ -937,6 +971,46 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
         </div>
       </header>
 
+      {pagesOpen && (
+        <div className="aw-pages-back aw-no-print" onClick={() => setPagesOpen(false)}>
+          <aside className="aw-pages" role="dialog" aria-label="All pages" onClick={(e) => e.stopPropagation()}>
+            <div className="aw-pages-head">
+              <strong>All pages ({store.docs.length})</strong>
+              <button type="button" className="aw-pages-x" onClick={() => setPagesOpen(false)} aria-label="Close">×</button>
+            </div>
+            <input
+              className="aw-pages-q"
+              value={pageQuery}
+              onChange={(e) => setPageQuery(e.target.value)}
+              placeholder="Search in all pages…"
+              autoFocus
+            />
+            <ul className="aw-pages-list">
+              {rows.map((r) => (
+                <li key={r.d.id} className={"aw-pages-item" + (r.d.id === store.activeId ? " is-active" : "")}>
+                  <button
+                    type="button"
+                    className="aw-pages-main"
+                    onClick={() => {
+                      switchTo(r.d.id);
+                      setPagesOpen(false);
+                    }}
+                  >
+                    <span className="aw-pages-n">{r.i + 1}</span>
+                    <span className="aw-pages-t">{r.d.title}</span>
+                    <span className="aw-pages-m">
+                      {r.words} words{r.d.at ? " · " + new Date(r.d.at).toLocaleString() : ""}
+                    </span>
+                    {r.snippet ? <span className="aw-pages-s">{r.snippet}</span> : null}
+                  </button>
+                  <button type="button" className="aw-pages-del" onClick={() => closePage(r.d.id)} aria-label={"Close " + r.d.title}>×</button>
+                </li>
+              ))}
+              {rows.length === 0 ? <li className="aw-pages-none">No page matches.</li> : null}
+            </ul>
+          </aside>
+        </div>
+      )}
       <div className="aw-tabs aw-no-print">
         <div className="aw-tablist" role="tablist" aria-label="Pages">
           {store.docs.map((d, i) => (
@@ -1273,6 +1347,22 @@ const CSS = `
 .aw-cta.ghost:hover{background:rgba(255,255,255,.2)}
 select.aw-cta{appearance:auto;cursor:pointer;color:#fff}
 select.aw-cta option{color:#10231a;background:#fff}
+.aw-pages-back{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:70;display:flex;justify-content:flex-end}
+.aw-pages{width:min(380px,92vw);height:100%;background:#fff;color:#10231a;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:-8px 0 30px rgba(0,0,0,.25)}
+.aw-pages-head{display:flex;justify-content:space-between;align-items:center;font-size:16px}
+.aw-pages-x,.aw-pages-del{border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:#5b6b60;padding:4px 10px;border-radius:8px}
+.aw-pages-x:hover,.aw-pages-del:hover{background:#eef5ef}
+.aw-pages-q{border:1px solid #cfd8d1;border-radius:10px;padding:9px 12px;font-size:14px;outline:none}
+.aw-pages-q:focus{border-color:#00872a}
+.aw-pages-list{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.aw-pages-item{display:flex;align-items:stretch;border:1px solid #e1e8e3;border-radius:12px}
+.aw-pages-item.is-active{border-color:#00872a;background:#f1faf3}
+.aw-pages-main{flex:1;text-align:left;border:0;background:transparent;cursor:pointer;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;color:inherit}
+.aw-pages-n{grid-row:1 / span 3;align-self:center;background:#ffd23f;color:#1d2b00;border-radius:999px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.aw-pages-t{font-weight:700;font-size:14px}
+.aw-pages-m{font-size:12px;color:#5b6b60}
+.aw-pages-s{font-size:12px;color:#335b3f;background:#fff7cc;border-radius:6px;padding:2px 6px}
+.aw-pages-none{padding:14px;color:#5b6b60;font-size:14px}
 .aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
 .aw-cta.gold:hover{filter:brightness(1.05)}
 .aw-cta:disabled{opacity:.6;cursor:wait}
