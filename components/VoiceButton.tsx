@@ -58,6 +58,110 @@ function speakText(text: string, lang: string, done: () => void): boolean {
   return voices.length === 0 || !!voice;
 }
 
+let geminiAudio: HTMLAudioElement | null = null;
+let geminiAbort: AbortController | null = null;
+let ttsDisabled = false;
+
+function stopGeminiAudio() {
+  geminiAbort?.abort();
+  geminiAbort = null;
+  if (geminiAudio) {
+    try {
+      geminiAudio.pause();
+    } catch {}
+    geminiAudio = null;
+  }
+}
+
+function splitForTts(text: string): string[] {
+  const clean = text.replace(/[*_`#>|]/g, " ").replace(/\s+/g, " ").trim();
+  const sentences = clean.match(/[^।.!?\n]+[।.!?]*/g) ?? [clean];
+  const chunks: string[] = [];
+  let cur = "";
+  for (const sentence of sentences) {
+    const t = sentence.trim();
+    if (!t) continue;
+    if (cur && cur.length + t.length + 1 > 300) {
+      chunks.push(cur);
+      cur = t;
+    } else {
+      cur = cur ? cur + " " + t : t;
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks.flatMap((c) => (c.length <= 550 ? [c] : c.match(/.{1,550}/g) ?? [c]));
+}
+
+async function fetchVoiceChunk(text: string, signal: AbortSignal): Promise<string | null> {
+  try {
+    const res = await fetch("/api/ai/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+      signal,
+      cache: "no-store",
+    });
+    if (res.status === 503 || res.status === 404) ttsDisabled = true;
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (!blob.size) return null;
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
+}
+
+function playUrl(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
+    geminiAudio = audio;
+    audio.onended = () => {
+      URL.revokeObjectURL(url);
+      resolve(true);
+    };
+    audio.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(false);
+    };
+    audio.play().catch(() => {
+      URL.revokeObjectURL(url);
+      resolve(false);
+    });
+  });
+}
+
+async function speakGemini(
+  text: string,
+  lang: string,
+  isCurrent: () => boolean,
+  done: () => void
+): Promise<boolean> {
+  if (ttsDisabled) return speakText(text, lang, done);
+  const chunks = splitForTts(text);
+  if (chunks.length === 0) return speakText(text, lang, done);
+  stopGeminiAudio();
+  const controller = new AbortController();
+  geminiAbort = controller;
+  let pending = fetchVoiceChunk(chunks[0], controller.signal);
+  for (let i = 0; i < chunks.length; i++) {
+    const url = await pending;
+    if (!isCurrent()) {
+      if (url) URL.revokeObjectURL(url);
+      return true;
+    }
+    if (!url) return speakText(chunks.slice(i).join(" "), lang, done);
+    pending =
+      i + 1 < chunks.length
+        ? fetchVoiceChunk(chunks[i + 1], controller.signal)
+        : Promise.resolve(null);
+    const played = await playUrl(url);
+    if (!isCurrent()) return true;
+    if (!played) return speakText(chunks.slice(i).join(" "), lang, done);
+  }
+  done();
+  return true;
+}
+
 export default function VoiceButton({
   onTranscript,
   onAsk,
@@ -110,6 +214,7 @@ export default function VoiceButton({
     } catch {}
     recRef.current = null;
     stopRecRef.current = null;
+    stopGeminiAudio();
     if (typeof window !== "undefined") window.speechSynthesis?.cancel();
     update("idle");
   }, [update]);
@@ -212,9 +317,14 @@ export default function VoiceButton({
           return;
         }
         update("speaking");
-        const ok = speakText(reply, lang, () => {
-          if (run === runRef.current) loop();
-        });
+        const ok = await speakGemini(
+          reply,
+          lang,
+          () => run === runRef.current,
+          () => {
+            if (run === runRef.current) loop();
+          }
+        );
         if (!ok) notice("এই ডিভাইসে বাংলা কণ্ঠ পাওয়া যায়নি।");
       };
       recRef.current = rec;
