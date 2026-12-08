@@ -17332,7 +17332,7 @@ export default function ExcelStudioPage() {
           <input
             value={workbookName}
             onChange={(e) => setWorkbookName(e.target.value)}
-            className="h-7 w-56 rounded-md border border-[#C8C6C4] bg-white px-3 text-sm text-center font-bold text-[#6B21A8] outline-none shadow-inner transition-all focus:border-[#106EBE] focus:ring-2 focus:ring-[#106EBE]/15"
+            className="h-7 w-44 rounded-md border border-[#C8C6C4] bg-white px-3 text-sm text-center font-bold text-[#6B21A8] outline-none shadow-inner transition-all focus:border-[#106EBE] focus:ring-2 focus:ring-[#106EBE]/15"
             style={{ color: "#6B21A8", WebkitTextFillColor: "#6B21A8" }}
             aria-label="Workbook name"
           />
