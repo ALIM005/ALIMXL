@@ -28,6 +28,7 @@ import { buildDocxBlob } from "../lib/write-docx";
 import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
 import { SpellCheck as SpellIcon, Upload as UploadIcon } from "lucide-react";
 import { FileText as DocIcon, Save as SaveIcon } from "lucide-react";
+import { createPortal } from "react-dom";
 import UpgradeDialog from "./UpgradeDialog";
 import { usePlan } from "../lib/use-plan";
 
@@ -463,6 +464,8 @@ export default function WriteEditor() {
   const [pageQuery, setPageQuery] = useState("");
   const [docSort, setDocSort] = useState<"recent" | "name">("recent");
   const [saveAsOpen, setSaveAsOpen] = useState(false);
+  const [saveAsMode, setSaveAsMode] = useState<"save" | "docx">("save");
+  const saveAsRef = useRef<HTMLInputElement | null>(null);
   const [saveAsName, setSaveAsName] = useState("");
   const [pendingDocx, setPendingDocx] = useState<string | null>(null);
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
@@ -913,6 +916,22 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
     if (withDocx) setPendingDocx(name);
   };
 
+  const openDocxDialog = () => {
+    if (!requireFeature("write-docx-export", (f) => setUpgradeFeatureId(f.id))) return;
+    setSaveAsName(active.title);
+    setSaveAsMode("docx");
+    setSaveAsOpen(true);
+  };
+
+  useEffect(() => {
+    if (!saveAsOpen) return;
+    const t = window.setTimeout(() => {
+      saveAsRef.current?.focus();
+      saveAsRef.current?.select();
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [saveAsOpen]);
+
   useEffect(() => {
     if (pendingDocx !== null && active.title === pendingDocx) {
       setPendingDocx(null);
@@ -1009,10 +1028,10 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
           <button type="button" className="aw-cta ghost" onClick={() => window.print()}>
             <Printer size={16} /> Print / PDF
           </button>
-          <button type="button" className="aw-cta ghost" onClick={() => { setSaveAsName(active.title); setSaveAsOpen(true); }}>
+          <button type="button" className="aw-cta ghost" onClick={() => { setSaveAsName(active.title); setSaveAsMode("save"); setSaveAsOpen(true); }}>
             <SaveIcon size={16} /> Save as
           </button>
-          <button type="button" className="aw-cta gold" onClick={downloadDocx} disabled={busy}>
+          <button type="button" className="aw-cta gold" onClick={openDocxDialog} disabled={busy}>
             <Download size={16} /> {busy ? "Preparing…" : "Download .docx"}
           </button>
         </div>
@@ -1072,30 +1091,57 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
           </div>
         </div>
       )}
-      {saveAsOpen && (
-        <div className="aw-docs-back aw-no-print" onClick={() => setSaveAsOpen(false)}>
-          <div className="aw-saveas" role="dialog" aria-label="Save as" onClick={(e) => e.stopPropagation()}>
-            <strong>Save as</strong>
-            <label className="aw-saveas-l" htmlFor="aw-saveas-name">File name</label>
-            <input
-              id="aw-saveas-name"
-              className="aw-docs-q"
-              value={saveAsName}
-              onChange={(e) => setSaveAsName(e.target.value)}
+      {saveAsOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="aw-docs-back aw-no-print"
+              onMouseDown={() => setSaveAsOpen(false)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") doSaveAs(false);
+                e.stopPropagation();
+                if (e.key === "Escape") setSaveAsOpen(false);
               }}
-              autoFocus
-            />
-            <div className="aw-saveas-actions">
-              <button type="button" className="aw-sa-btn primary" onClick={() => doSaveAs(false)}>Save in ALIMXL</button>
-              <button type="button" className="aw-sa-btn" onClick={() => doSaveAs(true)}>Save in ALIMXL + download .docx</button>
-              <button type="button" className="aw-sa-btn" onClick={() => setSaveAsOpen(false)}>Cancel</button>
-            </div>
-            <small>Saved offline on this device. The .docx file uses this name.</small>
-          </div>
-        </div>
-      )}
+            >
+              <form
+                className="aw-saveas"
+                role="dialog"
+                aria-label="Save as"
+                onMouseDown={(e) => e.stopPropagation()}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  doSaveAs(saveAsMode === "docx");
+                }}
+              >
+                <strong>{saveAsMode === "docx" ? "Download .docx" : "Save as"}</strong>
+                <label className="aw-saveas-l" htmlFor="aw-saveas-name">File name</label>
+                <input
+                  ref={saveAsRef}
+                  id="aw-saveas-name"
+                  className="aw-docs-q"
+                  type="text"
+                  value={saveAsName}
+                  onChange={(e) => setSaveAsName(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <div className="aw-saveas-actions">
+                  {saveAsMode === "save" ? (
+                    <button type="submit" className="aw-sa-btn primary">Save in ALIMXL</button>
+                  ) : null}
+                  <button
+                    type={saveAsMode === "docx" ? "submit" : "button"}
+                    className={"aw-sa-btn" + (saveAsMode === "docx" ? " primary" : "")}
+                    onClick={saveAsMode === "save" ? () => doSaveAs(true) : undefined}
+                  >
+                    {saveAsMode === "docx" ? "Download .docx" : "Save in ALIMXL + download .docx"}
+                  </button>
+                  <button type="button" className="aw-sa-btn" onClick={() => setSaveAsOpen(false)}>Cancel</button>
+                </div>
+                <small>Saved offline on this device. The .docx file uses this name.</small>
+              </form>
+            </div>,
+            document.body,
+          )
+        : null}
       <div className="aw-tabs aw-no-print">
         <div className="aw-tablist" role="tablist" aria-label="Pages">
           {store.docs.map((d, i) => (
