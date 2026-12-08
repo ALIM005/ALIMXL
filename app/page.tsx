@@ -32,6 +32,7 @@ import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
 import { usePlan } from "../lib/use-plan";
 import UpgradeDialog from "../components/UpgradeDialog";
+import AiAssistant from "../components/AiAssistant";
 import { HELP_COPY, HELP_FACTS, HELP_LANG_LABELS, type HelpLang } from "../lib/help-content";
 import { createSignedScale, categoryCenter, barGeometry, collectChartRows, buildPieGroups, pieSlices } from "../lib/chart-geometry.mjs";
 import { useRouter } from "next/navigation";
@@ -17338,6 +17339,7 @@ export default function ExcelStudioPage() {
           {saveState === "saving" && <span className="text-xs text-[#106EBE] font-bold whitespace-nowrap">Saving...</span>}
           {saveState === "saved" && <span className="text-xs text-green-600 font-bold whitespace-nowrap">Saved</span>}
           {saveState === "error" && <span className="text-xs text-red-600 font-bold whitespace-nowrap">Save failed</span>}
+          <AiAssistant />
           <div className="relative hidden md:block">
             <button
               type="button"
