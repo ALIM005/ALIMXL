@@ -1271,6 +1271,8 @@ const CSS = `
 .aw-cta{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent}
 .aw-cta.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)}
 .aw-cta.ghost:hover{background:rgba(255,255,255,.2)}
+select.aw-cta{appearance:auto;cursor:pointer;color:#fff}
+select.aw-cta option{color:#10231a;background:#fff}
 .aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
 .aw-cta.gold:hover{filter:brightness(1.05)}
 .aw-cta:disabled{opacity:.6;cursor:wait}
