@@ -210,9 +210,11 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
             return new TableCell({
               children: kids.length ? kids : [new P("")],
               columnSpan: Number(cell.attrs?.colspan ?? 1) || 1,
-              shading: cell.type === "tableHeader"
-                ? { type: ShadingType.CLEAR, fill: "E6F4EA", color: "auto" }
-                : undefined,
+              shading: toHex(cell.attrs?.backgroundColor)
+                ? { type: ShadingType.CLEAR, fill: toHex(cell.attrs?.backgroundColor) as string, color: "auto" }
+                : cell.type === "tableHeader"
+                  ? { type: ShadingType.CLEAR, fill: "E6F4EA", color: "auto" }
+                  : undefined,
             });
           }),
         })),

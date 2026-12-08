@@ -275,6 +275,43 @@ function findMatches(doc: PMNode, q: string, cs: boolean): Match[] {
   return out;
 }
 
+const cellBgAttr = {
+  backgroundColor: {
+    default: null as string | null,
+    parseHTML: (el: HTMLElement) => el.getAttribute("data-bg") || null,
+    renderHTML: (attrs: Record<string, unknown>) =>
+      attrs.backgroundColor
+        ? { "data-bg": String(attrs.backgroundColor), style: "background-color:" + String(attrs.backgroundColor) }
+        : {},
+  },
+};
+
+const CellWithBg = TableCell.extend({
+  addAttributes() {
+    return { ...this.parent?.(), ...cellBgAttr };
+  },
+});
+
+const HeaderWithBg = TableHeader.extend({
+  addAttributes() {
+    return { ...this.parent?.(), ...cellBgAttr };
+  },
+});
+
+const CELL_COLORS: [string, string][] = [
+  ["None", ""],
+  ["Green", "#E6F4EA"],
+  ["Gold", "#FFF3A3"],
+  ["Blue", "#DBEAFE"],
+  ["Red", "#FEE2E2"],
+  ["Purple", "#EDE9FE"],
+  ["Orange", "#FFEDD5"],
+  ["Grey", "#E5E7EB"],
+  ["Dark green", "#00872A"],
+  ["Navy", "#1E3A8A"],
+];
+const DARK_CELLS = ["#00872A", "#1E3A8A"];
+
 const PageBreak = TiptapNode.create({
   name: "pageBreak",
   group: "block",
@@ -448,8 +485,8 @@ export default function WriteEditor() {
         TextAlign.configure({ types: ["heading", "paragraph"] }),
         Table.configure({ resizable: true }),
         TableRow,
-        TableHeader,
-        TableCell,
+        HeaderWithBg,
+        CellWithBg,
         FindHighlight,
         PageBreak,
         ImageExt.configure({ allowBase64: true }),
@@ -1012,6 +1049,17 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
               <Btn text label="Merge cells" disabled={!editor?.can().mergeCells()} onClick={() => c?.mergeCells().run()}>Merge</Btn>
               <Btn text label="Split cell" disabled={!editor?.can().splitCell()} onClick={() => c?.splitCell().run()}>Split</Btn>
               <Btn text label="Toggle header row" onClick={() => c?.toggleHeaderRow().run()}>Header</Btn>
+              <PickMenu
+                label="Cell color"
+                shown="Cell color"
+                width={110}
+                items={CELL_COLORS.map(([name, hex]) => ({
+                  key: hex,
+                  label: name,
+                  style: hex ? { background: hex, color: DARK_CELLS.includes(hex) ? "#ffffff" : "#10231a" } : undefined,
+                }))}
+                onPick={(k) => editor?.chain().focus().setCellAttribute("backgroundColor", k || null).run()}
+              />
               <Sep />
               <Btn text label="Delete table" onClick={() => c?.deleteTable().run()}>Delete table</Btn>
             </>
