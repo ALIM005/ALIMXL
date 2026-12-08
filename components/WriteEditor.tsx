@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode,
+} from "react";
 import { useEditor, EditorContent, type Editor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
@@ -12,21 +14,60 @@ import {
   ArrowLeft, Bold, Italic, Underline as UnderlineIcon, Strikethrough, Heading1, Heading2,
   Heading3, Pilcrow, List, ListOrdered, Quote, AlignLeft, AlignCenter, AlignRight,
   AlignJustify, Undo2, Redo2, Table as TableIcon, Minus, Highlighter, Eraser, Download,
-  Printer, FileText, FilePlus, Rows3, Columns3, Trash2,
+  Printer, FileText, FilePlus, Rows3, Columns3, Trash2, Plus, X,
 } from "lucide-react";
 import { buildDocxBlob } from "../lib/write-docx";
 
-const KEY = "alimxl-write-draft-v1";
-type Draft = { title: string; doc: JSONContent | null; at: number };
+const KEY = "alimxl-write-docs-v2";
+const OLD_KEY = "alimxl-write-draft-v1";
+
+type SizeKey = "A3" | "A4" | "A5" | "A6" | "B5" | "Letter" | "Legal";
+const SIZES: Record<SizeKey, { w: number; h: number }> = {
+  A3: { w: 297, h: 420 },
+  A4: { w: 210, h: 297 },
+  A5: { w: 148, h: 210 },
+  A6: { w: 105, h: 148 },
+  B5: { w: 176, h: 250 },
+  Letter: { w: 215.9, h: 279.4 },
+  Legal: { w: 215.9, h: 355.6 },
+};
+const SIZE_KEYS = Object.keys(SIZES) as SizeKey[];
+
+type PageDoc = {
+  id: string; title: string; doc: JSONContent | null; size: SizeKey; landscape: boolean; at: number;
+};
+type Store = { docs: PageDoc[]; activeId: string; seq: number };
 type SaveState = "idle" | "saving" | "saved";
 
-function readDraft(): Draft | null {
+const newPage = (id: string, n: number, size: SizeKey = "A4", landscape = false): PageDoc => ({
+  id, title: n === 1 ? "Untitled document" : "Untitled " + n, doc: null, size, landscape, at: 0,
+});
+
+const INITIAL: Store = { docs: [newPage("doc-1", 1)], activeId: "doc-1", seq: 1 };
+
+function loadStore(): Store | null {
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Draft) : null;
+    if (raw) {
+      const s = JSON.parse(raw) as Store;
+      if (s && Array.isArray(s.docs) && s.docs.length && s.docs.some((d) => d.id === s.activeId)) {
+        return {
+          ...s,
+          seq: Number(s.seq) || s.docs.length,
+          docs: s.docs.map((d) => ({ ...d, size: SIZES[d.size] ? d.size : "A4", landscape: !!d.landscape })),
+        };
+      }
+    }
+    const old = window.localStorage.getItem(OLD_KEY);
+    if (old) {
+      const d = JSON.parse(old) as { title?: string; doc?: JSONContent | null };
+      const p: PageDoc = { ...newPage("doc-1", 1), title: d.title || "Untitled document", doc: d.doc ?? null };
+      return { docs: [p], activeId: "doc-1", seq: 1 };
+    }
   } catch {
     return null;
   }
+  return null;
 }
 
 function Btn(props: {
@@ -148,79 +189,182 @@ function ColorMenu({ editor }: { editor: Editor | null }) {
 }
 
 export default function WriteEditor() {
-  const [title, setTitle] = useState("Untitled document");
+  const [store, setStore] = useState<Store>(INITIAL);
+  const [ready, setReady] = useState(false);
   const [save, setSave] = useState<SaveState>("idle");
   const [busy, setBusy] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const titleRef = useRef(title);
-  const loaded = useRef(false);
+  const docTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeIdRef = useRef(store.activeId);
+  const storeRef = useRef(store);
+  const editorRef = useRef<Editor | null>(null);
 
-  const persist = useCallback((ed: Editor, t: string) => {
-    try {
-      const draft: Draft = { title: t, doc: ed.getJSON(), at: Date.now() };
-      window.localStorage.setItem(KEY, JSON.stringify(draft));
-      setSave("saved");
-    } catch {
-      setSave("idle");
-    }
+  const active = store.docs.find((d) => d.id === store.activeId) ?? store.docs[0];
+  const activeIndex = store.docs.findIndex((d) => d.id === active.id);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const startContent = useMemo(() => active.doc ?? "<p></p>", [store.activeId, ready]);
+
+  const scheduleDoc = useCallback((ed: Editor) => {
+    const id = activeIdRef.current;
+    if (docTimer.current) clearTimeout(docTimer.current);
+    docTimer.current = setTimeout(() => {
+      if (ed.isDestroyed) return;
+      const json = ed.getJSON();
+      setStore((s) => ({
+        ...s,
+        docs: s.docs.map((d) => (d.id === id ? { ...d, doc: json, at: Date.now() } : d)),
+      }));
+    }, 500);
   }, []);
 
-  const schedule = useCallback((ed: Editor, t: string) => {
+  const editor = useEditor(
+    {
+      immediatelyRender: false,
+      shouldRerenderOnTransaction: true,
+      extensions: [
+        StarterKit,
+        TextStyle,
+        Color,
+        Highlight.configure({ multicolor: true }),
+        TextAlign.configure({ types: ["heading", "paragraph"] }),
+        Table.configure({ resizable: true }),
+        TableRow,
+        TableHeader,
+        TableCell,
+      ],
+      content: startContent,
+      editorProps: { attributes: { class: "aw-prose", spellcheck: "true" } },
+      onUpdate: ({ editor: ed }) => scheduleDoc(ed),
+    },
+    [store.activeId, ready],
+  );
+
+  useEffect(() => { activeIdRef.current = store.activeId; }, [store.activeId]);
+  useEffect(() => { storeRef.current = store; }, [store]);
+  useEffect(() => { editorRef.current = editor; }, [editor]);
+
+  useEffect(() => {
+    const s = loadStore();
+    if (s) setStore(s);
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
     setSave("saving");
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => persist(ed, t), 600);
-  }, [persist]);
-
-  const editor = useEditor({
-    immediatelyRender: false,
-    shouldRerenderOnTransaction: true,
-    extensions: [
-      StarterKit,
-      TextStyle,
-      Color,
-      Highlight.configure({ multicolor: true }),
-      TextAlign.configure({ types: ["heading", "paragraph"] }),
-      Table.configure({ resizable: true }),
-      TableRow,
-      TableHeader,
-      TableCell,
-    ],
-    content: "<p></p>",
-    editorProps: { attributes: { class: "aw-prose", spellcheck: "true" } },
-    onUpdate: ({ editor: ed }) => schedule(ed, titleRef.current),
-  });
+    const t = setTimeout(() => {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(store));
+        setSave("saved");
+      } catch {
+        setSave("idle");
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [store, ready]);
 
   useEffect(() => {
-    if (!editor || loaded.current) return;
-    loaded.current = true;
-    const d = readDraft();
-    if (d) {
-      setTitle(d.title || "Untitled document");
-      if (d.doc) editor.commands.setContent(d.doc, { emitUpdate: false });
-      setSave("saved");
-    }
-  }, [editor]);
+    const flush = () => {
+      const ed = editorRef.current;
+      const s = storeRef.current;
+      if (!ready || !ed || ed.isDestroyed) return;
+      try {
+        const snap: Store = {
+          ...s,
+          docs: s.docs.map((d) => (d.id === s.activeId ? { ...d, doc: ed.getJSON() } : d)),
+        };
+        window.localStorage.setItem(KEY, JSON.stringify(snap));
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [ready]);
 
-  useEffect(() => {
-    titleRef.current = title;
-    if (editor && loaded.current) schedule(editor, title);
-  }, [title, editor, schedule]);
+  useEffect(() => () => { if (docTimer.current) clearTimeout(docTimer.current); }, []);
 
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-
-  const newDoc = () => {
-    if (!editor) return;
-    if (!window.confirm("Start a new document? The current draft on this device will be cleared.")) return;
-    setTitle("Untitled document");
-    editor.commands.setContent("", { emitUpdate: true });
+  const clearDocTimer = () => {
+    if (docTimer.current) clearTimeout(docTimer.current);
+    docTimer.current = null;
   };
+
+  const snapshot = (s: Store): Store =>
+    editor && !editor.isDestroyed
+      ? { ...s, docs: s.docs.map((d) => (d.id === s.activeId ? { ...d, doc: editor.getJSON() } : d)) }
+      : s;
+
+  const patchActive = (patch: Partial<PageDoc>) =>
+    setStore((s) => ({
+      ...s,
+      docs: s.docs.map((d) => (d.id === s.activeId ? { ...d, ...patch } : d)),
+    }));
+
+  const switchTo = (id: string) => {
+    if (id === store.activeId) return;
+    clearDocTimer();
+    setStore((s) => ({ ...snapshot(s), activeId: id }));
+  };
+
+  const addPage = () => {
+    clearDocTimer();
+    setStore((s) => {
+      const base = snapshot(s);
+      const n = s.seq + 1;
+      const cur = base.docs.find((d) => d.id === s.activeId);
+      const id = "doc-" + n + "-" + Date.now().toString(36);
+      const page = { ...newPage(id, n, cur?.size ?? "A4", cur?.landscape ?? false), at: Date.now() };
+      return { docs: [...base.docs, page], activeId: id, seq: n };
+    });
+  };
+
+  const closePage = (id: string) => {
+    const d = store.docs.find((x) => x.id === id);
+    if (!d) return;
+    if (!window.confirm('Close "' + d.title + '"? This page will be deleted from this device.')) return;
+    clearDocTimer();
+    setStore((s) => {
+      const base = snapshot(s);
+      const docs = base.docs.filter((x) => x.id !== id);
+      if (!docs.length) {
+        const seq = s.seq + 1;
+        const nid = "doc-" + seq + "-" + Date.now().toString(36);
+        return { docs: [newPage(nid, seq)], activeId: nid, seq };
+      }
+      let activeId = s.activeId;
+      if (activeId === id) {
+        const idx = base.docs.findIndex((x) => x.id === id);
+        activeId = (docs[idx] ?? docs[idx - 1]).id;
+      }
+      return { docs, activeId, seq: s.seq };
+    });
+  };
+
+  const dim = SIZES[active.size] ?? SIZES.A4;
+  const wMm = active.landscape ? dim.h : dim.w;
+  const hMm = active.landscape ? dim.w : dim.h;
+  const [pv, ph] = dim.w >= 200 ? [17, 19] : dim.w >= 140 ? [14, 14] : [10, 10];
+
+  const paperStyle = {
+    "--aw-w": wMm + "mm",
+    "--aw-h": hMm + "mm",
+    "--aw-pv": pv + "mm",
+    "--aw-ph": ph + "mm",
+  } as CSSProperties;
+  const pageCss = "@page{size:" + wMm + "mm " + hMm + "mm;margin:" + pv + "mm " + ph + "mm}";
 
   const downloadDocx = async () => {
     if (!editor || busy) return;
     setBusy(true);
     try {
-      const blob = await buildDocxBlob(title, editor.getJSON());
-      const name = (title.trim() || "document").replace(/[\\/:*?"<>|]+/g, "-");
+      const blob = await buildDocxBlob(active.title, editor.getJSON(), {
+        widthMm: dim.w,
+        heightMm: dim.h,
+        landscape: active.landscape,
+        marginVMm: pv,
+        marginHMm: ph,
+      });
+      const name = (active.title.trim() || "document").replace(/[\\/:*?"<>|]+/g, "-");
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -243,7 +387,7 @@ export default function WriteEditor() {
 
   return (
     <div className="aw-root">
-      <style>{CSS}</style>
+      <style>{CSS + pageCss}</style>
 
       <header className="aw-header aw-no-print">
         <Link href="/" className="aw-back" aria-label="Back to workspace">
@@ -256,8 +400,8 @@ export default function WriteEditor() {
             <strong>ALIMXL Write</strong>
             <input
               className="aw-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              value={active.title}
+              onChange={(e) => patchActive({ title: e.target.value })}
               aria-label="Document title"
               maxLength={120}
             />
@@ -267,8 +411,8 @@ export default function WriteEditor() {
           <span className="aw-status">
             {save === "saving" ? "Saving…" : save === "saved" ? "Saved on this device" : ""}
           </span>
-          <button type="button" className="aw-cta ghost" onClick={newDoc}>
-            <FilePlus size={16} /> New
+          <button type="button" className="aw-cta ghost" onClick={addPage}>
+            <FilePlus size={16} /> New page
           </button>
           <button type="button" className="aw-cta ghost" onClick={() => window.print()}>
             <Printer size={16} /> Print / PDF
@@ -278,6 +422,68 @@ export default function WriteEditor() {
           </button>
         </div>
       </header>
+
+      <div className="aw-tabs aw-no-print">
+        <div className="aw-tablist" role="tablist" aria-label="Pages">
+          {store.docs.map((d, i) => (
+            <div
+              key={d.id}
+              className={"aw-tab" + (d.id === store.activeId ? " is-active" : "")}
+              role="tab"
+              aria-selected={d.id === store.activeId}
+            >
+              <button type="button" className="aw-tab-main" onClick={() => switchTo(d.id)} title={d.title}>
+                <span className="aw-tab-n">{i + 1}</span>
+                <span className="aw-tab-t">{d.title || "Untitled"}</span>
+              </button>
+              <button
+                type="button"
+                className="aw-tab-x"
+                aria-label={"Close " + d.title}
+                title="Close page"
+                onClick={() => closePage(d.id)}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ))}
+          <button type="button" className="aw-tab-add" onClick={addPage} title="New page" aria-label="New page">
+            <Plus size={16} />
+          </button>
+        </div>
+        <div className="aw-pagesetup">
+          <label>
+            Page size{" "}
+            <select
+              value={active.size}
+              onChange={(e) => patchActive({ size: e.target.value as SizeKey })}
+              aria-label="Page size"
+            >
+              {SIZE_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {k} ({SIZES[k].w}×{SIZES[k].h} mm)
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="aw-seg" role="group" aria-label="Orientation">
+            <button
+              type="button"
+              className={!active.landscape ? "is-active" : ""}
+              onClick={() => patchActive({ landscape: false })}
+            >
+              Portrait
+            </button>
+            <button
+              type="button"
+              className={active.landscape ? "is-active" : ""}
+              onClick={() => patchActive({ landscape: true })}
+            >
+              Landscape
+            </button>
+          </div>
+        </div>
+      </div>
 
       <div className="aw-toolbar aw-no-print" role="toolbar" aria-label="Formatting">
         <Btn label="Undo" disabled={!editor?.can().undo()} onClick={() => c?.undo().run()}><Undo2 size={17} /></Btn>
@@ -317,7 +523,7 @@ export default function WriteEditor() {
       </div>
 
       <main className="aw-stage">
-        <article className="aw-paper">
+        <article className="aw-paper" style={paperStyle}>
           <EditorContent editor={editor} />
         </article>
       </main>
@@ -325,6 +531,9 @@ export default function WriteEditor() {
       <footer className="aw-footer aw-no-print">
         <span>{words} words</span>
         <span>{text.length} characters</span>
+        <span>
+          Page {activeIndex + 1} of {store.docs.length} · {active.size} · {active.landscape ? "Landscape" : "Portrait"}
+        </span>
         <span className="aw-footer-note">Drafts are kept on this device only</span>
       </footer>
     </div>
@@ -350,14 +559,31 @@ const CSS = `
 .aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
 .aw-cta.gold:hover{filter:brightness(1.05)}
 .aw-cta:disabled{opacity:.6;cursor:wait}
-.aw-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin:14px auto 0;padding:6px 10px;width:min(960px,calc(100% - 24px));background:#fff;border:1px solid #d7e8dc;border-radius:16px;box-shadow:0 6px 24px rgba(0,60,20,.12)}
+.aw-tabs{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:min(1100px,calc(100% - 24px));margin:12px auto 0}
+.aw-tablist{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:4px 2px;max-width:100%}
+.aw-tab{display:flex;align-items:center;background:#fff;border:1px solid #d7e8dc;border-radius:12px;white-space:nowrap}
+.aw-tab.is-active{background:linear-gradient(135deg,#00561b,#00872a);border-color:#00561b;box-shadow:0 3px 12px rgba(0,87,27,.35)}
+.aw-tab-main{display:flex;align-items:center;gap:8px;padding:7px 4px 7px 10px;border:0;background:transparent;cursor:pointer;color:#17402a;font-size:13px;font-weight:600;max-width:180px}
+.aw-tab.is-active .aw-tab-main{color:#fff}
+.aw-tab-n{display:grid;place-items:center;min-width:20px;height:20px;border-radius:6px;background:#e6f4ea;color:#00561b;font-size:11px;font-weight:800}
+.aw-tab.is-active .aw-tab-n{background:#f5c518;color:#1d2b00}
+.aw-tab-t{overflow:hidden;text-overflow:ellipsis}
+.aw-tab-x{display:grid;place-items:center;width:22px;height:22px;margin-right:6px;border:0;border-radius:6px;background:transparent;color:#6b7f72;cursor:pointer}
+.aw-tab-x:hover{background:rgba(220,38,38,.15);color:#b91c1c}
+.aw-tab.is-active .aw-tab-x{color:#c8e6cf}
+.aw-tab-add{display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;border-radius:12px;border:1px dashed #00872a;background:#f3faf5;color:#00561b;cursor:pointer}
+.aw-tab-add:hover{background:#e0f2e6}
+.aw-pagesetup{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#17402a}
+.aw-pagesetup select{padding:7px 10px;border-radius:10px;border:1px solid #d7e8dc;background:#fff;font-size:13px;color:#10231a;cursor:pointer}
+.aw-seg{display:inline-flex;border:1px solid #d7e8dc;border-radius:10px;overflow:hidden;background:#fff}
+.aw-seg button{padding:7px 12px;border:0;background:transparent;font-size:13px;cursor:pointer;color:#17402a}
+.aw-seg button.is-active{background:#00872a;color:#fff}
+.aw-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin:10px auto 0;padding:6px 10px;width:min(960px,calc(100% - 24px));background:#fff;border:1px solid #d7e8dc;border-radius:16px;box-shadow:0 6px 24px rgba(0,60,20,.12)}
 .aw-btn{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:0;background:transparent;color:#17402a;cursor:pointer}
 .aw-btn:hover:not(:disabled){background:#e9f4ec}
 .aw-btn.is-active{background:#00872a;color:#fff}
 .aw-btn:disabled{opacity:.35;cursor:default}
 .aw-sep{width:1px;height:22px;background:#d7e8dc;margin:0 6px}
-.aw-color{display:grid;place-items:center;width:34px;height:34px}
-.aw-color input{width:22px;height:22px;border:2px solid #d7e8dc;border-radius:6px;padding:0;background:none;cursor:pointer}
 .aw-colormenu{position:relative}
 .aw-colorbtn{grid-template-rows:auto auto;align-content:center;gap:0}
 .aw-colorA{font-weight:800;font-size:15px;line-height:1}
@@ -374,9 +600,9 @@ const CSS = `
 .aw-palette-reset{border:1px solid #d7e8dc;background:#f6faf7;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;color:#17402a}
 .aw-palette-custom{display:flex;align-items:center;gap:8px;font-size:12px;color:#17402a}
 .aw-palette-custom input{width:28px;height:24px;border:0;padding:0;background:none;cursor:pointer}
-.aw-stage{flex:1;padding:22px 12px 40px;display:flex;justify-content:center}
-.aw-paper{width:min(794px,100%);min-height:1050px;background:#fff;padding:64px 72px;border-radius:6px;border:1px solid #dfece3;box-shadow:0 10px 40px rgba(0,60,20,.15)}
-.aw-prose{outline:none;min-height:900px;font-size:16px;line-height:1.7;color:#111}
+.aw-stage{flex:1;padding:22px 12px 40px;display:flex;overflow-x:auto}
+.aw-paper{flex:0 1 auto;margin:0 auto;width:var(--aw-w,210mm);max-width:100%;min-height:var(--aw-h,297mm);background:#fff;padding:var(--aw-pv,17mm) var(--aw-ph,19mm);border-radius:6px;border:1px solid #dfece3;box-shadow:0 10px 40px rgba(0,60,20,.15)}
+.aw-prose{outline:none;min-height:calc(var(--aw-h,297mm) - 2 * var(--aw-pv,17mm));font-size:16px;line-height:1.7;color:#111}
 .aw-prose p{margin:0 0 .7em}
 .aw-prose h1{font-size:2em;font-weight:700;margin:.9em 0 .4em;line-height:1.25}
 .aw-prose h2{font-size:1.5em;font-weight:700;margin:.8em 0 .4em;line-height:1.3}
@@ -395,12 +621,12 @@ const CSS = `
 .aw-prose .column-resize-handle{position:absolute;right:-2px;top:0;bottom:0;width:4px;background:#00872a;pointer-events:none}
 .aw-footer{position:sticky;bottom:0;display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:8px 20px;background:#04290f;color:#c8e6cf;font-size:12px;border-top:2px solid #f5c518}
 .aw-footer-note{margin-left:auto;color:#f5c518}
-@media (max-width:700px){.aw-paper{padding:28px 20px;min-height:700px}.aw-status{display:none}}
-@page{size:A4;margin:18mm}
+@media (max-width:700px){.aw-paper{padding:20px 16px!important;min-height:600px!important}.aw-status{display:none}}
 @media print{
   .aw-no-print{display:none!important}
   .aw-root{background:#fff}
-  .aw-stage{padding:0}
-  .aw-paper{width:auto;min-height:0;padding:0;border:0;box-shadow:none;border-radius:0}
+  .aw-stage{padding:0;overflow:visible}
+  .aw-paper{width:auto;max-width:none;min-height:0!important;padding:0!important;border:0;box-shadow:none;border-radius:0;margin:0}
+  .aw-prose{min-height:0}
 }
 `;

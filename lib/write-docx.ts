@@ -6,11 +6,13 @@ type Docx = typeof import("docx");
 const toHex = (c: unknown): string | undefined =>
   typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.slice(1).toUpperCase() : undefined;
 
-export async function buildDocxBlob(title: string, doc: JSONContent): Promise<Blob> {
+export type DocxPage = { widthMm: number; heightMm: number; landscape: boolean; marginVMm: number; marginHMm: number };
+
+export async function buildDocxBlob(title: string, doc: JSONContent, page?: DocxPage): Promise<Blob> {
   const d: Docx = await import("docx");
   const {
     Document, Packer, Paragraph: P, TextRun, HeadingLevel, AlignmentType, Table: T, TableRow,
-    TableCell, WidthType, ShadingType, LevelFormat, BorderStyle,
+    TableCell, WidthType, ShadingType, LevelFormat, BorderStyle, PageOrientation,
   } = d;
 
   const headingLevels = [
@@ -139,12 +141,32 @@ export async function buildDocxBlob(title: string, doc: JSONContent): Promise<Bl
     style: { paragraph: { indent: { left: 720 * (i + 1), hanging: 360 } } },
   }));
 
+  const tw = (mm: number) => Math.round((mm / 25.4) * 1440);
   const file = new Document({
     creator: "ALIMXL Write",
     title,
     styles: { default: { document: { run: { font: "Calibri", size: 24 } } } },
     numbering: { config: [{ reference: "ol", levels }] },
-    sections: [{ children: children.length ? children : [new P("")] }],
+    sections: [{
+      properties: page
+        ? {
+            page: {
+              size: {
+                width: tw(page.widthMm),
+                height: tw(page.heightMm),
+                orientation: page.landscape ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT,
+              },
+              margin: {
+                top: tw(page.marginVMm),
+                bottom: tw(page.marginVMm),
+                left: tw(page.marginHMm),
+                right: tw(page.marginHMm),
+              },
+            },
+          }
+        : {},
+      children: children.length ? children : [new P("")],
+    }],
   });
 
   return Packer.toBlob(file);
