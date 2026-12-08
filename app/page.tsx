@@ -17325,7 +17325,7 @@ export default function ExcelStudioPage() {
             className="ml-auto hidden min-w-0 shrink items-center gap-2 whitespace-nowrap rounded-lg border border-[#C8C6C4] bg-transparent px-2.5 py-1 text-[11px] font-black text-white no-underline shadow-sm md:flex"
           >
             <Icons.Crown size={16} className="shrink-0 text-amber-500" />
-            <span className="truncate">SMART FAMILY IT SOLUTIONS WORLD LLC</span>
+            <span className="truncate">SMART FAMILY IT SOLUTIONS WORLD</span>
           </a>
 
 
