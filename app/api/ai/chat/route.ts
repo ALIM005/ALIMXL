@@ -106,6 +106,11 @@ function checkLimit(userId: string): "ok" | "burst" | "daily" {
   return "ok";
 }
 
+function refundLimit(userId: string): void {
+  const entry = usage.get(userId);
+  if (entry && entry.count > 0) entry.count -= 1;
+}
+
 // Pro gate: a signed, unexpired license (free trial or paid) is required.
 // The license e-mail must match the signed-in account when the session exposes one.
 async function canUseAssistant(request: Request, sessionEmail: string | null): Promise<boolean> {
@@ -286,19 +291,47 @@ export async function POST(request: Request) {
     const data: unknown = await providerResponse.json().catch(() => null);
 
     if (!providerResponse.ok) {
-      console.error("[ai/chat]", requestId, "provider status", providerResponse.status);
-      return fail(
+      refundLimit(session.id);
+      const status = providerResponse.status;
+      const detail = isRecord(data) && isRecord(data.error) ? data.error : null;
+      console.error(
+        "[ai/chat]",
         requestId,
-        providerResponse.status === 429 ? 429 : 502,
-        providerResponse.status === 429 ? "PROVIDER_LIMIT" : "PROVIDER_ERROR",
-        providerResponse.status === 429
-          ? "AI পরিষেবার সীমা পূর্ণ। কিছুক্ষণ পরে চেষ্টা করুন।"
-          : "AI এই মুহূর্তে উত্তর দিতে পারছে না।",
+        "provider",
+        JSON.stringify({
+          status,
+          code: detail && typeof detail.status === "string" ? detail.status : undefined,
+          message:
+            detail && typeof detail.message === "string"
+              ? detail.message.slice(0, 200)
+              : undefined,
+        }),
       );
+      if (status === 429) {
+        return fail(requestId, 429, "PROVIDER_LIMIT", "AI পরিষেবার সীমা পূর্ণ। কিছুক্ষণ পরে চেষ্টা করুন।");
+      }
+      if (status === 402) {
+        return fail(requestId, 503, "PROVIDER_BILLING", "AI পরিষেবার ক্রেডিট শেষ বা বিলিং সমস্যা আছে।");
+      }
+      if (status === 400 || status === 401 || status === 403 || status === 404) {
+        return fail(requestId, 503, "PROVIDER_CONFIG", "AI সেটআপে সমস্যা আছে (কী বা মডেল)। অ্যাডমিনকে জানান।");
+      }
+      return fail(requestId, 502, "PROVIDER_ERROR", "AI এই মুহূর্তে উত্তর দিতে পারছে না।");
     }
 
     const reply = readReply(data);
     if (!reply) {
+      refundLimit(session.id);
+      const firstCandidate =
+        isRecord(data) && Array.isArray(data.candidates) && isRecord(data.candidates[0])
+          ? data.candidates[0]
+          : null;
+      console.error(
+        "[ai/chat]",
+        requestId,
+        "empty reply",
+        JSON.stringify({ finishReason: firstCandidate?.finishReason }),
+      );
       return fail(requestId, 502, "EMPTY_REPLY", "AI থেকে উত্তর পাওয়া যায়নি। প্রশ্নটি অন্যভাবে লিখুন।");
     }
 
