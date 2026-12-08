@@ -13,7 +13,7 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { TaskList, TaskItem } from "@tiptap/extension-list";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
-import { Extension } from "@tiptap/core";
+import { Extension, Node as TiptapNode } from "@tiptap/core";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -274,6 +274,19 @@ function findMatches(doc: PMNode, q: string, cs: boolean): Match[] {
   return out;
 }
 
+const PageBreak = TiptapNode.create({
+  name: "pageBreak",
+  group: "block",
+  atom: true,
+  selectable: true,
+  parseHTML() {
+    return [{ tag: 'div[data-type="page-break"]' }];
+  },
+  renderHTML() {
+    return ["div", { "data-type": "page-break", class: "aw-pagebreak" }];
+  },
+});
+
 const FindHighlight = Extension.create({
   name: "awFind",
   addProseMirrorPlugins() {
@@ -383,6 +396,7 @@ export default function WriteEditor() {
   const [save, setSave] = useState<SaveState>("idle");
   const [busy, setBusy] = useState(false);
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
+  const [zoom, setZoom] = useState(100);
   const [findOpen, setFindOpen] = useState(false);
   const [findText, setFindText] = useState("");
   const [replText, setReplText] = useState("");
@@ -436,6 +450,7 @@ export default function WriteEditor() {
         TableHeader,
         TableCell,
         FindHighlight,
+        PageBreak,
       ],
       content: startContent,
       editorProps: { attributes: { class: "aw-prose", spellcheck: "true" } },
@@ -563,6 +578,7 @@ export default function WriteEditor() {
     "--aw-h": hMm + "mm",
     "--aw-pv": pv + "mm",
     "--aw-ph": ph + "mm",
+    "--aw-zoom": String(zoom / 100),
   } as CSSProperties;
   const pageCss = "@page{size:" + wMm + "mm " + hMm + "mm;margin:" + pv + "mm " + ph + "mm}";
 
@@ -824,7 +840,9 @@ export default function WriteEditor() {
               </Btn>
               <Btn label="Link" active={editor?.isActive("link")} onClick={setLink}><Link2 size={17} /></Btn>
               <Btn label="Divider line" onClick={() => c?.setHorizontalRule().run()}><Minus size={17} /></Btn>
-              <span className="aw-hint">Images, page break, header &amp; footer — coming next</span>
+              <Btn text label="Page break" onClick={() => c?.insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run()}>Page break</Btn>
+              <Btn text label="Insert today's date" onClick={() => c?.insertContent(new Date().toLocaleDateString()).run()}>Date</Btn>
+              <span className="aw-hint">Images, header &amp; footer — coming next</span>
             </>
           )}
 
@@ -860,7 +878,11 @@ export default function WriteEditor() {
           {tab === "view" && (
             <>
               <Btn text label="Find & Replace (Ctrl+F)" active={findOpen} onClick={() => setFindOpen((o) => !o)}>Find &amp; Replace</Btn>
-              <span className="aw-hint">Shortcut: Ctrl+F</span>
+              <Sep />
+              <Btn text label="Zoom out" onClick={() => setZoom((z) => Math.max(50, z - 10))}>Zoom −</Btn>
+              <Btn text label="Zoom in" onClick={() => setZoom((z) => Math.min(200, z + 10))}>Zoom +</Btn>
+              <Btn text label="Reset zoom" onClick={() => setZoom(100)}>100%</Btn>
+              <span className="aw-hint">{zoom}% · Find: Ctrl+F</span>
             </>
           )}
 
@@ -946,6 +968,20 @@ export default function WriteEditor() {
           Page {activeIndex + 1} of {store.docs.length} · {active.size} · {active.landscape ? "Landscape" : "Portrait"}
         </span>
         <span className="aw-footer-note">Drafts are kept on this device only</span>
+        <span className="aw-zoom">
+          <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(50, z - 10))}>−</button>
+          <input
+            type="range"
+            min={50}
+            max={200}
+            step={10}
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+            aria-label="Zoom"
+          />
+          <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(200, z + 10))}>+</button>
+          <button type="button" aria-label="Reset zoom" onClick={() => setZoom(100)}>{zoom}%</button>
+        </span>
       </footer>
     </div>
   );
@@ -1033,6 +1069,13 @@ const CSS = `
 .aw-findcount{font-size:12px;color:#5b7566;min-width:56px;text-align:center;white-space:nowrap}
 .aw-fbtn{padding:7px 12px;border-radius:9px;border:1px solid #d7e8dc;background:#f6faf7;font-size:13px;cursor:pointer;color:#17402a}
 .aw-fbtn:hover{background:#e6f4ea}
+.aw-paper{zoom:var(--aw-zoom,1)}
+.aw-pagebreak{position:relative;height:0;border-top:2px dashed #9bbfa7;margin:1.6em 0}
+.aw-pagebreak:after{content:"Page break";position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#fff;padding:0 8px;font-size:11px;color:#6b8374}
+.aw-pagebreak.ProseMirror-selectednode{border-top-color:#00872a}
+.aw-zoom{display:inline-flex;align-items:center;gap:6px;margin-left:12px}
+.aw-zoom button{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:6px;min-width:24px;height:22px;padding:0 6px;cursor:pointer}
+.aw-zoom input{width:110px;accent-color:#f5c518}
 .aw-seg{display:inline-flex;border:1px solid #d7e8dc;border-radius:10px;overflow:hidden;background:#fff}
 .aw-seg button{padding:7px 12px;border:0;background:transparent;font-size:13px;cursor:pointer;color:#17402a}
 .aw-seg button.is-active{background:#00872a;color:#fff}
@@ -1072,5 +1115,8 @@ const CSS = `
   .aw-stage{padding:0;overflow:visible}
   .aw-paper{width:auto;max-width:none;min-height:0!important;padding:0!important;border:0;box-shadow:none;border-radius:0;margin:0}
   .aw-prose{min-height:0}
+  .aw-paper{zoom:1!important}
+  .aw-pagebreak{break-after:page;border:0;margin:0;height:0}
+  .aw-pagebreak:after{display:none}
 }
 `;
