@@ -13,6 +13,10 @@ import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import { TaskList, TaskItem } from "@tiptap/extension-list";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
+import { Extension } from "@tiptap/core";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import type { Node as PMNode } from "@tiptap/pm/model";
 import {
   ArrowLeft, Bold, Italic, Underline as UnderlineIcon, Strikethrough, List, ListOrdered,
   Quote, AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo2, Redo2, Table as TableIcon,
@@ -46,7 +50,7 @@ type PageDoc = {
 };
 type Store = { docs: PageDoc[]; activeId: string; seq: number };
 type SaveState = "idle" | "saving" | "saved";
-type RibbonTab = "home" | "insert" | "layout" | "table";
+type RibbonTab = "home" | "insert" | "layout" | "view" | "table";
 
 const newPage = (id: string, n: number, size: SizeKey = "A4", landscape = false): PageDoc => ({
   id, title: n === 1 ? "Untitled document" : "Untitled " + n, doc: null, size, landscape, at: 0,
@@ -250,6 +254,57 @@ function PickMenu(props: {
   );
 }
 
+type Match = { from: number; to: number };
+type FindState = { q: string; cs: boolean; cur: number };
+const findKey = new PluginKey<FindState>("awFind");
+
+function findMatches(doc: PMNode, q: string, cs: boolean): Match[] {
+  const out: Match[] = [];
+  if (!q) return out;
+  const needle = cs ? q : q.toLowerCase();
+  doc.descendants((node, pos) => {
+    if (!node.isText || !node.text) return;
+    const hay = cs ? node.text : node.text.toLowerCase();
+    let i = hay.indexOf(needle);
+    while (i !== -1) {
+      out.push({ from: pos + i, to: pos + i + needle.length });
+      i = hay.indexOf(needle, i + needle.length);
+    }
+  });
+  return out;
+}
+
+const FindHighlight = Extension.create({
+  name: "awFind",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<FindState>({
+        key: findKey,
+        state: {
+          init: () => ({ q: "", cs: false, cur: 0 }),
+          apply(tr, prev) {
+            const m = tr.getMeta(findKey) as FindState | undefined;
+            return m ?? prev;
+          },
+        },
+        props: {
+          decorations(state) {
+            const st = findKey.getState(state);
+            if (!st || !st.q) return DecorationSet.empty;
+            const ms = findMatches(state.doc, st.q, st.cs);
+            return DecorationSet.create(
+              state.doc,
+              ms.map((m, i) =>
+                Decoration.inline(m.from, m.to, { class: i === st.cur ? "aw-find-cur" : "aw-find" }),
+              ),
+            );
+          },
+        },
+      }),
+    ];
+  },
+});
+
 const FONTS = ["Calibri", "Arial", "Times New Roman", "Georgia", "Verdana", "Tahoma", "Courier New", "Nirmala UI", "Noto Sans Bengali"];
 const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72];
 const LINE_HEIGHTS = ["1", "1.15", "1.5", "2", "2.5", "3"];
@@ -319,6 +374,7 @@ const RIBBON_LABELS: Record<Exclude<RibbonTab, "table">, string> = {
   home: "Home",
   insert: "Insert",
   layout: "Layout",
+  view: "View",
 };
 
 export default function WriteEditor() {
@@ -327,6 +383,13 @@ export default function WriteEditor() {
   const [save, setSave] = useState<SaveState>("idle");
   const [busy, setBusy] = useState(false);
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
+  const [findOpen, setFindOpen] = useState(false);
+  const [findText, setFindText] = useState("");
+  const [replText, setReplText] = useState("");
+  const [matchCase, setMatchCase] = useState(false);
+  const [matchCount, setMatchCount] = useState(0);
+  const [matchCur, setMatchCur] = useState(0);
+  const findInputRef = useRef<HTMLInputElement | null>(null);
   const docTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeIdRef = useRef(store.activeId);
   const storeRef = useRef(store);
@@ -372,6 +435,7 @@ export default function WriteEditor() {
         TableRow,
         TableHeader,
         TableCell,
+        FindHighlight,
       ],
       content: startContent,
       editorProps: { attributes: { class: "aw-prose", spellcheck: "true" } },
@@ -541,6 +605,70 @@ export default function WriteEditor() {
     const href = /^(https?:|mailto:|tel:)/i.test(url.trim()) ? url.trim() : "https://" + url.trim();
     editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
   };
+
+  const applyFind = (q: string, cs: boolean, cur: number): Match[] => {
+    if (!editor || editor.isDestroyed || !editor.isInitialized) return [];
+    const ms = findMatches(editor.state.doc, q, cs);
+    const idx = ms.length ? Math.min(Math.max(cur, 0), ms.length - 1) : 0;
+    editor.view.dispatch(editor.state.tr.setMeta(findKey, { q, cs, cur: idx }));
+    setMatchCount(ms.length);
+    setMatchCur(idx);
+    return ms;
+  };
+
+  useEffect(() => {
+    applyFind(findOpen ? findText : "", matchCase, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, findOpen, findText, matchCase]);
+
+  const jumpFind = (dir: 1 | -1) => {
+    if (!editor || !findText) return;
+    const ms = applyFind(findText, matchCase, matchCur);
+    if (!ms.length) return;
+    const next = (matchCur + dir + ms.length) % ms.length;
+    const m = ms[next];
+    editor.view.dispatch(
+      editor.state.tr
+        .setMeta(findKey, { q: findText, cs: matchCase, cur: next })
+        .setSelection(TextSelection.create(editor.state.doc, m.from, m.to))
+        .scrollIntoView(),
+    );
+    setMatchCur(next);
+  };
+
+  const replaceOne = () => {
+    if (!editor || !findText) return;
+    const ms = findMatches(editor.state.doc, findText, matchCase);
+    if (!ms.length) return;
+    const m = ms[Math.min(matchCur, ms.length - 1)];
+    editor.view.dispatch(editor.state.tr.insertText(replText, m.from, m.to));
+    applyFind(findText, matchCase, matchCur);
+  };
+
+  const replaceAll = () => {
+    if (!editor || !findText) return;
+    const ms = findMatches(editor.state.doc, findText, matchCase);
+    if (!ms.length) return;
+    const tr = editor.state.tr;
+    for (let i = ms.length - 1; i >= 0; i--) tr.insertText(replText, ms[i].from, ms[i].to);
+    editor.view.dispatch(tr);
+    applyFind(findText, matchCase, 0);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setFindOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (findOpen) findInputRef.current?.focus();
+  }, [findOpen]);
 
   const text = editor ? editor.getText() : "";
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -729,6 +857,13 @@ export default function WriteEditor() {
             </>
           )}
 
+          {tab === "view" && (
+            <>
+              <Btn text label="Find & Replace (Ctrl+F)" active={findOpen} onClick={() => setFindOpen((o) => !o)}>Find &amp; Replace</Btn>
+              <span className="aw-hint">Shortcut: Ctrl+F</span>
+            </>
+          )}
+
           {tab === "table" && (
             <>
               <Btn text label="Add row above" onClick={() => c?.addRowBefore().run()}>Row ↑</Btn>
@@ -748,6 +883,55 @@ export default function WriteEditor() {
           )}
         </div>
       </div>
+
+      {findOpen && (
+        <div
+          className="aw-findbox aw-no-print"
+          role="dialog"
+          aria-label="Find and replace"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setFindOpen(false);
+          }}
+        >
+          <div className="aw-findrow">
+            <input
+              ref={findInputRef}
+              className="aw-rinput"
+              placeholder="Find"
+              value={findText}
+              onChange={(e) => setFindText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  jumpFind(e.shiftKey ? -1 : 1);
+                }
+              }}
+              aria-label="Find"
+            />
+            <span className="aw-findcount">
+              {findText ? (matchCount ? matchCur + 1 + " / " + matchCount : "0 results") : ""}
+            </span>
+            <button type="button" className="aw-btn" title="Previous (Shift+Enter)" onClick={() => jumpFind(-1)}>↑</button>
+            <button type="button" className="aw-btn" title="Next (Enter)" onClick={() => jumpFind(1)}>↓</button>
+            <button type="button" className="aw-btn" title="Close" aria-label="Close" onClick={() => setFindOpen(false)}><X size={16} /></button>
+          </div>
+          <div className="aw-findrow">
+            <input
+              className="aw-rinput"
+              placeholder="Replace with"
+              value={replText}
+              onChange={(e) => setReplText(e.target.value)}
+              aria-label="Replace with"
+            />
+            <button type="button" className="aw-fbtn" onClick={replaceOne}>Replace</button>
+            <button type="button" className="aw-fbtn" onClick={replaceAll}>All</button>
+          </div>
+          <label className="aw-check">
+            <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} />
+            Match case
+          </label>
+        </div>
+      )}
 
       <main className="aw-stage">
         <article className="aw-paper" style={paperStyle}>
@@ -838,6 +1022,17 @@ const CSS = `
 .aw-picklist{position:absolute;top:calc(100% + 6px);left:0;z-index:50;min-width:100%;max-height:280px;overflow:auto;padding:6px;background:#fff;border:1px solid #d7e8dc;border-top:3px solid #f5c518;border-radius:12px;box-shadow:0 14px 40px rgba(0,60,20,.25)}
 .aw-pickitem{display:block;width:100%;padding:7px 12px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:14px;color:#10231a;cursor:pointer;white-space:nowrap}
 .aw-pickitem:hover{background:#e6f4ea}
+.aw-rinput{height:34px;padding:0 10px;border:1px solid #d7e8dc;border-radius:9px;font-size:13px;color:#10231a;background:#fff;min-width:140px}
+.aw-rinput:focus{outline:2px solid rgba(0,135,42,.25);border-color:#00872a}
+.aw-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#17402a;cursor:pointer;margin-left:6px}
+.aw-prose .aw-find{background:#fff3a3;border-radius:2px}
+.aw-prose .aw-find-cur{background:#f5a623;border-radius:2px}
+.aw-findbox{position:fixed;top:132px;right:24px;z-index:45;width:340px;max-width:calc(100vw - 24px);padding:12px;display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #d7e8dc;border-top:3px solid #f5c518;border-radius:14px;box-shadow:0 14px 40px rgba(0,60,20,.25)}
+.aw-findrow{display:flex;align-items:center;gap:6px}
+.aw-findrow .aw-rinput{flex:1;min-width:0}
+.aw-findcount{font-size:12px;color:#5b7566;min-width:56px;text-align:center;white-space:nowrap}
+.aw-fbtn{padding:7px 12px;border-radius:9px;border:1px solid #d7e8dc;background:#f6faf7;font-size:13px;cursor:pointer;color:#17402a}
+.aw-fbtn:hover{background:#e6f4ea}
 .aw-seg{display:inline-flex;border:1px solid #d7e8dc;border-radius:10px;overflow:hidden;background:#fff}
 .aw-seg button{padding:7px 12px;border:0;background:transparent;font-size:13px;cursor:pointer;color:#17402a}
 .aw-seg button.is-active{background:#00872a;color:#fff}
