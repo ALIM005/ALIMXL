@@ -185,6 +185,8 @@ function buildSystemPrompt(): string {
     "- Each sheet supports roughly up to 2 million rows and 100,000 columns.",
     "- In the developer's test, a 100,000-row sheet gave a 5,883-page print preview in Microsoft Edge without freezing, with Bangla text and page settings correct.",
     "- It works in laptop and mobile browsers.",
+    "- Keyboard shortcuts in the grid: Ctrl+D fills the selected range down from its top row. Ctrl+R fills the selected range right from its left column. Ctrl+G or F5 opens Go To, where the user can type a cell, a range or a named range. PageDown and PageUp move about one screen of rows.",
+    "- Only the keyboard shortcuts listed in FACTS are confirmed. For any other shortcut, say you do not have that information.",
     "- Comma styles can be International (1,250,000) or Lakh-Crore (12,50,000). Digits can be shown in English, Bangla or Arabic. This is display only and the underlying value does not change.",
     `- Support email: ${f.email}. Phone / WhatsApp: ${f.phoneDisplay}.`,
     `- Company website: ${f.companySite}. App website: ${f.appSite}.`,
