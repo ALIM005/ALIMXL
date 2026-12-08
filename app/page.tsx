@@ -17322,10 +17322,10 @@ export default function ExcelStudioPage() {
             target="_blank"
             rel="noopener noreferrer"
             title="Visit Smart Family IT Solutions World (opens in a new tab)"
-            className="ml-auto hidden items-center gap-2 rounded-lg border border-[#C8C6C4] bg-transparent px-3 py-1 text-xs font-black text-white no-underline shadow-sm md:flex"
+            className="ml-auto hidden min-w-0 shrink items-center gap-2 whitespace-nowrap rounded-lg border border-[#C8C6C4] bg-transparent px-2.5 py-1 text-[11px] font-black text-white no-underline shadow-sm md:flex"
           >
-            <Icons.Crown size={16} className="text-amber-500" />
-            SMART FAMILY IT SOLUTIONS WORLD LLC
+            <Icons.Crown size={16} className="shrink-0 text-amber-500" />
+            <span className="truncate">SMART FAMILY IT SOLUTIONS WORLD LLC</span>
           </a>
 
 
