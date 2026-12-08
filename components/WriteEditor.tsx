@@ -27,6 +27,7 @@ import {
 import { buildDocxBlob } from "../lib/write-docx";
 import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
 import { SpellCheck as SpellIcon, Upload as UploadIcon } from "lucide-react";
+import { FileText as DocIcon, Save as SaveIcon } from "lucide-react";
 import UpgradeDialog from "./UpgradeDialog";
 import { usePlan } from "../lib/use-plan";
 
@@ -432,6 +433,16 @@ const RIBBON_LABELS: Record<Exclude<RibbonTab, "table">, string> = {
   view: "View",
 };
 
+function agoText(t: number): string {
+  if (!t) return "—";
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "Just now";
+  if (m < 60) return m + "m ago";
+  const h = Math.round(m / 60);
+  if (h < 24) return h + "h ago";
+  return new Date(t).toLocaleDateString();
+}
+
 function docText(node: JSONContent | null | undefined): string {
   if (!node) return "";
   const own = typeof node.text === "string" ? node.text : "";
@@ -450,6 +461,10 @@ export default function WriteEditor() {
   const [busy, setBusy] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [pageQuery, setPageQuery] = useState("");
+  const [docSort, setDocSort] = useState<"recent" | "name">("recent");
+  const [saveAsOpen, setSaveAsOpen] = useState(false);
+  const [saveAsName, setSaveAsName] = useState("");
+  const [pendingDocx, setPendingDocx] = useState<string | null>(null);
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
   const [zoom, setZoom] = useState(100);
   const [findOpen, setFindOpen] = useState(false);
@@ -876,6 +891,35 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
   };
   const rows = pagesOpen ? pageRows() : [];
 
+  const sortedRows =
+    docSort === "name"
+      ? [...rows].sort((a, b) => a.d.title.localeCompare(b.d.title))
+      : [...rows].sort((a, b) => b.d.at - a.d.at);
+
+  const doSaveAs = (withDocx: boolean) => {
+    const name = saveAsName.trim().slice(0, 120);
+    if (!name) {
+      window.alert("Please type a file name.");
+      return;
+    }
+    if (withDocx && !requireFeature("write-docx-export", (f) => setUpgradeFeatureId(f.id))) return;
+    setStore((s) => ({
+      ...s,
+      docs: s.docs.map((d) =>
+        d.id === s.activeId ? { ...d, title: name, doc: editor ? (editor.getJSON() as JSONContent) : d.doc, at: Date.now() } : d,
+      ),
+    }));
+    setSaveAsOpen(false);
+    if (withDocx) setPendingDocx(name);
+  };
+
+  useEffect(() => {
+    if (pendingDocx !== null && active.title === pendingDocx) {
+      setPendingDocx(null);
+      void downloadDocx();
+    }
+  });
+
   const text = editor ? editor.getText() : "";
 
   const applySpell = (on: boolean, lang: string) => {
@@ -944,7 +988,7 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
             <option value="bn-BD">Bangla</option>
           </select>
           <button type="button" className="aw-cta ghost" onClick={() => { setPageQuery(""); setPagesOpen(true); }}>
-            Pages ({store.docs.length})
+            <DocIcon size={16} /> Documents ({store.docs.length})
           </button>
           <button type="button" className="aw-cta ghost" onClick={addPage}>
             <FilePlus size={16} /> New page
@@ -965,6 +1009,9 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
           <button type="button" className="aw-cta ghost" onClick={() => window.print()}>
             <Printer size={16} /> Print / PDF
           </button>
+          <button type="button" className="aw-cta ghost" onClick={() => { setSaveAsName(active.title); setSaveAsOpen(true); }}>
+            <SaveIcon size={16} /> Save as
+          </button>
           <button type="button" className="aw-cta gold" onClick={downloadDocx} disabled={busy}>
             <Download size={16} /> {busy ? "Preparing…" : "Download .docx"}
           </button>
@@ -972,43 +1019,81 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
       </header>
 
       {pagesOpen && (
-        <div className="aw-pages-back aw-no-print" onClick={() => setPagesOpen(false)}>
-          <aside className="aw-pages" role="dialog" aria-label="All pages" onClick={(e) => e.stopPropagation()}>
-            <div className="aw-pages-head">
-              <strong>All pages ({store.docs.length})</strong>
-              <button type="button" className="aw-pages-x" onClick={() => setPagesOpen(false)} aria-label="Close">×</button>
+        <div className="aw-docs-back aw-no-print" onClick={() => setPagesOpen(false)}>
+          <div className="aw-docs" role="dialog" aria-label="Documents" onClick={(e) => e.stopPropagation()}>
+            <div className="aw-docs-head">
+              <div className="aw-docs-title">
+                <span className="aw-docs-ico"><DocIcon size={20} /></span>
+                <div>
+                  <strong>Documents</strong>
+                  <small>Saved offline on this device</small>
+                </div>
+              </div>
+              <div className="aw-docs-tools">
+                <input
+                  className="aw-docs-q"
+                  value={pageQuery}
+                  onChange={(e) => setPageQuery(e.target.value)}
+                  placeholder="Search documents…"
+                  autoFocus
+                />
+                <select className="aw-docs-sort" value={docSort} onChange={(e) => setDocSort(e.target.value as "recent" | "name")} aria-label="Sort documents">
+                  <option value="recent">Last edited</option>
+                  <option value="name">Name</option>
+                </select>
+                <button type="button" className="aw-pages-x" onClick={() => setPagesOpen(false)} aria-label="Close">×</button>
+              </div>
             </div>
-            <input
-              className="aw-pages-q"
-              value={pageQuery}
-              onChange={(e) => setPageQuery(e.target.value)}
-              placeholder="Search in all pages…"
-              autoFocus
-            />
-            <ul className="aw-pages-list">
-              {rows.map((r) => (
-                <li key={r.d.id} className={"aw-pages-item" + (r.d.id === store.activeId ? " is-active" : "")}>
+            <ul className="aw-docs-list">
+              {sortedRows.map((r) => (
+                <li key={r.d.id} className={"aw-docs-row" + (r.d.id === store.activeId ? " is-active" : "")}>
                   <button
                     type="button"
-                    className="aw-pages-main"
+                    className="aw-docs-main"
                     onClick={() => {
                       switchTo(r.d.id);
                       setPagesOpen(false);
                     }}
                   >
-                    <span className="aw-pages-n">{r.i + 1}</span>
-                    <span className="aw-pages-t">{r.d.title}</span>
-                    <span className="aw-pages-m">
-                      {r.words} words{r.d.at ? " · " + new Date(r.d.at).toLocaleString() : ""}
+                    <span className="aw-docs-file"><DocIcon size={22} /></span>
+                    <span className="aw-docs-info">
+                      <span className="aw-docs-name">{r.d.title}</span>
+                      <span className="aw-docs-sub">ALIMXL Write document · {r.words} words</span>
+                      {r.snippet ? <span className="aw-docs-snip">{r.snippet}</span> : null}
                     </span>
-                    {r.snippet ? <span className="aw-pages-s">{r.snippet}</span> : null}
+                    <span className="aw-docs-when">Last edited: {agoText(r.d.at)}</span>
+                    <span className="aw-docs-go">›</span>
                   </button>
-                  <button type="button" className="aw-pages-del" onClick={() => closePage(r.d.id)} aria-label={"Close " + r.d.title}>×</button>
+                  <button type="button" className="aw-pages-del" onClick={() => closePage(r.d.id)} aria-label={"Delete " + r.d.title} title="Delete document">×</button>
                 </li>
               ))}
-              {rows.length === 0 ? <li className="aw-pages-none">No page matches.</li> : null}
+              {sortedRows.length === 0 ? <li className="aw-docs-none">No document matches.</li> : null}
             </ul>
-          </aside>
+          </div>
+        </div>
+      )}
+      {saveAsOpen && (
+        <div className="aw-docs-back aw-no-print" onClick={() => setSaveAsOpen(false)}>
+          <div className="aw-saveas" role="dialog" aria-label="Save as" onClick={(e) => e.stopPropagation()}>
+            <strong>Save as</strong>
+            <label className="aw-saveas-l" htmlFor="aw-saveas-name">File name</label>
+            <input
+              id="aw-saveas-name"
+              className="aw-docs-q"
+              value={saveAsName}
+              onChange={(e) => setSaveAsName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") doSaveAs(false);
+              }}
+              autoFocus
+            />
+            <div className="aw-saveas-actions">
+              <button type="button" className="aw-sa-btn primary" onClick={() => doSaveAs(false)}>Save in ALIMXL</button>
+              <button type="button" className="aw-sa-btn" onClick={() => doSaveAs(true)}>Save in ALIMXL + download .docx</button>
+              <button type="button" className="aw-sa-btn" onClick={() => setSaveAsOpen(false)}>Cancel</button>
+            </div>
+            <small>Saved offline on this device. The .docx file uses this name.</small>
+          </div>
         </div>
       )}
       <div className="aw-tabs aw-no-print">
@@ -1363,6 +1448,35 @@ select.aw-cta option{color:#10231a;background:#fff}
 .aw-pages-m{font-size:12px;color:#5b6b60}
 .aw-pages-s{font-size:12px;color:#335b3f;background:#fff7cc;border-radius:6px;padding:2px 6px}
 .aw-pages-none{padding:14px;color:#5b6b60;font-size:14px}
+.aw-docs-back{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px}
+.aw-docs{width:min(980px,100%);max-height:86vh;background:#fff;color:#10231a;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+.aw-docs-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #e6ece8;background:linear-gradient(135deg,#f3fbf5,#fff)}
+.aw-docs-title{display:flex;gap:12px;align-items:center}
+.aw-docs-title small{display:block;color:#5b6b60;font-size:12px}
+.aw-docs-ico{width:38px;height:38px;border-radius:12px;background:#ffd23f;color:#1d2b00;display:inline-flex;align-items:center;justify-content:center}
+.aw-docs-tools{display:flex;gap:8px;align-items:center}
+.aw-docs-q{border:1px solid #cfd8d1;border-radius:10px;padding:9px 12px;font-size:14px;outline:none;min-width:200px}
+.aw-docs-q:focus{border-color:#00872a}
+.aw-docs-sort{border:1px solid #cfd8d1;border-radius:10px;padding:9px 10px;font-size:14px;background:#fff;color:#10231a}
+.aw-docs-list{list-style:none;margin:0;padding:6px 12px 12px;overflow:auto}
+.aw-docs-row{display:flex;align-items:center;border-bottom:1px solid #eef2ef}
+.aw-docs-row.is-active{background:#f1faf3;border-radius:12px}
+.aw-docs-main{flex:1;display:flex;align-items:center;gap:14px;text-align:left;border:0;background:transparent;cursor:pointer;padding:14px 10px;color:inherit}
+.aw-docs-main:hover{background:#f6fbf7;border-radius:12px}
+.aw-docs-file{width:44px;height:44px;border-radius:12px;background:#e6f4ea;color:#00872a;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.aw-docs-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.aw-docs-name{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw-docs-sub{font-size:12px;color:#5b6b60}
+.aw-docs-snip{font-size:12px;color:#335b3f;background:#fff7cc;border-radius:6px;padding:2px 6px;align-self:flex-start}
+.aw-docs-when{font-size:12px;color:#5b6b60;white-space:nowrap}
+.aw-docs-go{font-size:20px;color:#8a9a8f;padding:0 6px}
+.aw-docs-none{padding:24px;text-align:center;color:#5b6b60}
+.aw-saveas{width:min(460px,100%);background:#fff;color:#10231a;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin-top:14vh}
+.aw-saveas small{color:#5b6b60;font-size:12px}
+.aw-saveas-l{font-size:13px;font-weight:600}
+.aw-saveas-actions{display:flex;flex-wrap:wrap;gap:8px}
+.aw-sa-btn{border:1px solid #cfd8d1;background:#fff;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;color:#10231a}
+.aw-sa-btn.primary{background:linear-gradient(135deg,#ffe066,#e0a800);border-color:transparent;color:#1d2b00}
 .aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
 .aw-cta.gold:hover{filter:brightness(1.05)}
 .aw-cta:disabled{opacity:.6;cursor:wait}
