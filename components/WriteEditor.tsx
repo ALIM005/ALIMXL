@@ -1,0 +1,299 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEditor, EditorContent, type Editor, type JSONContent } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import TextAlign from "@tiptap/extension-text-align";
+import Highlight from "@tiptap/extension-highlight";
+import { TextStyle, Color } from "@tiptap/extension-text-style";
+import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
+import {
+  ArrowLeft, Bold, Italic, Underline as UnderlineIcon, Strikethrough, Heading1, Heading2,
+  Heading3, Pilcrow, List, ListOrdered, Quote, AlignLeft, AlignCenter, AlignRight,
+  AlignJustify, Undo2, Redo2, Table as TableIcon, Minus, Highlighter, Eraser, Download,
+  Printer, FileText, FilePlus, Rows3, Columns3, Trash2,
+} from "lucide-react";
+import { buildDocxBlob } from "../lib/write-docx";
+
+const KEY = "alimxl-write-draft-v1";
+type Draft = { title: string; doc: JSONContent | null; at: number };
+type SaveState = "idle" | "saving" | "saved";
+
+function readDraft(): Draft | null {
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as Draft) : null;
+  } catch {
+    return null;
+  }
+}
+
+function Btn(props: {
+  label: string; onClick: () => void; active?: boolean; disabled?: boolean; children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={props.label}
+      aria-label={props.label}
+      disabled={props.disabled}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={props.onClick}
+      className={"aw-btn" + (props.active ? " is-active" : "")}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+const Sep = () => <span className="aw-sep" aria-hidden="true" />;
+
+export default function WriteEditor() {
+  const [title, setTitle] = useState("Untitled document");
+  const [save, setSave] = useState<SaveState>("idle");
+  const [busy, setBusy] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const titleRef = useRef(title);
+  const loaded = useRef(false);
+
+  const persist = useCallback((ed: Editor, t: string) => {
+    try {
+      const draft: Draft = { title: t, doc: ed.getJSON(), at: Date.now() };
+      window.localStorage.setItem(KEY, JSON.stringify(draft));
+      setSave("saved");
+    } catch {
+      setSave("idle");
+    }
+  }, []);
+
+  const schedule = useCallback((ed: Editor, t: string) => {
+    setSave("saving");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => persist(ed, t), 600);
+  }, [persist]);
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    shouldRerenderOnTransaction: true,
+    extensions: [
+      StarterKit,
+      TextStyle,
+      Color,
+      Highlight.configure({ multicolor: true }),
+      TextAlign.configure({ types: ["heading", "paragraph"] }),
+      Table.configure({ resizable: true }),
+      TableRow,
+      TableHeader,
+      TableCell,
+    ],
+    content: "<p></p>",
+    editorProps: { attributes: { class: "aw-prose", spellcheck: "true" } },
+    onUpdate: ({ editor: ed }) => schedule(ed, titleRef.current),
+  });
+
+  useEffect(() => {
+    if (!editor || loaded.current) return;
+    loaded.current = true;
+    const d = readDraft();
+    if (d) {
+      setTitle(d.title || "Untitled document");
+      if (d.doc) editor.commands.setContent(d.doc, { emitUpdate: false });
+      setSave("saved");
+    }
+  }, [editor]);
+
+  useEffect(() => {
+    titleRef.current = title;
+    if (editor && loaded.current) schedule(editor, title);
+  }, [title, editor, schedule]);
+
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  const newDoc = () => {
+    if (!editor) return;
+    if (!window.confirm("Start a new document? The current draft on this device will be cleared.")) return;
+    setTitle("Untitled document");
+    editor.commands.setContent("", { emitUpdate: true });
+  };
+
+  const downloadDocx = async () => {
+    if (!editor || busy) return;
+    setBusy(true);
+    try {
+      const blob = await buildDocxBlob(title, editor.getJSON());
+      const name = (title.trim() || "document").replace(/[\\/:*?"<>|]+/g, "-");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name + ".docx";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch {
+      window.alert("Could not create the .docx file. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const text = editor ? editor.getText() : "";
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const c = editor?.chain().focus();
+  const inTable = !!editor?.isActive("table");
+
+  return (
+    <div className="aw-root">
+      <style>{CSS}</style>
+
+      <header className="aw-header aw-no-print">
+        <Link href="/" className="aw-back" aria-label="Back to workspace">
+          <ArrowLeft size={18} />
+          <span>Workspace</span>
+        </Link>
+        <div className="aw-brand">
+          <span className="aw-logo"><FileText size={20} /></span>
+          <div className="aw-brand-text">
+            <strong>ALIMXL Write</strong>
+            <input
+              className="aw-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              aria-label="Document title"
+              maxLength={120}
+            />
+          </div>
+        </div>
+        <div className="aw-actions">
+          <span className="aw-status">
+            {save === "saving" ? "Saving…" : save === "saved" ? "Saved on this device" : ""}
+          </span>
+          <button type="button" className="aw-cta ghost" onClick={newDoc}>
+            <FilePlus size={16} /> New
+          </button>
+          <button type="button" className="aw-cta ghost" onClick={() => window.print()}>
+            <Printer size={16} /> Print / PDF
+          </button>
+          <button type="button" className="aw-cta gold" onClick={downloadDocx} disabled={busy}>
+            <Download size={16} /> {busy ? "Preparing…" : "Download .docx"}
+          </button>
+        </div>
+      </header>
+
+      <div className="aw-toolbar aw-no-print" role="toolbar" aria-label="Formatting">
+        <Btn label="Undo" disabled={!editor?.can().undo()} onClick={() => c?.undo().run()}><Undo2 size={17} /></Btn>
+        <Btn label="Redo" disabled={!editor?.can().redo()} onClick={() => c?.redo().run()}><Redo2 size={17} /></Btn>
+        <Sep />
+        <Btn label="Paragraph" active={editor?.isActive("paragraph")} onClick={() => c?.setParagraph().run()}><Pilcrow size={17} /></Btn>
+        <Btn label="Heading 1" active={editor?.isActive("heading", { level: 1 })} onClick={() => c?.toggleHeading({ level: 1 }).run()}><Heading1 size={18} /></Btn>
+        <Btn label="Heading 2" active={editor?.isActive("heading", { level: 2 })} onClick={() => c?.toggleHeading({ level: 2 }).run()}><Heading2 size={18} /></Btn>
+        <Btn label="Heading 3" active={editor?.isActive("heading", { level: 3 })} onClick={() => c?.toggleHeading({ level: 3 }).run()}><Heading3 size={18} /></Btn>
+        <Sep />
+        <Btn label="Bold" active={editor?.isActive("bold")} onClick={() => c?.toggleBold().run()}><Bold size={17} /></Btn>
+        <Btn label="Italic" active={editor?.isActive("italic")} onClick={() => c?.toggleItalic().run()}><Italic size={17} /></Btn>
+        <Btn label="Underline" active={editor?.isActive("underline")} onClick={() => c?.toggleUnderline().run()}><UnderlineIcon size={17} /></Btn>
+        <Btn label="Strikethrough" active={editor?.isActive("strike")} onClick={() => c?.toggleStrike().run()}><Strikethrough size={17} /></Btn>
+        <Btn label="Highlight" active={editor?.isActive("highlight")} onClick={() => c?.toggleHighlight({ color: "#fff3a3" }).run()}><Highlighter size={17} /></Btn>
+        <label className="aw-color" title="Text color">
+          <input
+            type="color"
+            defaultValue="#000000"
+            onChange={(e) => editor?.chain().focus().setColor(e.target.value).run()}
+            aria-label="Text color"
+          />
+        </label>
+        <Btn label="Clear formatting" onClick={() => c?.unsetAllMarks().clearNodes().run()}><Eraser size={17} /></Btn>
+        <Sep />
+        <Btn label="Align left" active={editor?.isActive({ textAlign: "left" })} onClick={() => c?.setTextAlign("left").run()}><AlignLeft size={17} /></Btn>
+        <Btn label="Align center" active={editor?.isActive({ textAlign: "center" })} onClick={() => c?.setTextAlign("center").run()}><AlignCenter size={17} /></Btn>
+        <Btn label="Align right" active={editor?.isActive({ textAlign: "right" })} onClick={() => c?.setTextAlign("right").run()}><AlignRight size={17} /></Btn>
+        <Btn label="Justify" active={editor?.isActive({ textAlign: "justify" })} onClick={() => c?.setTextAlign("justify").run()}><AlignJustify size={17} /></Btn>
+        <Sep />
+        <Btn label="Bulleted list" active={editor?.isActive("bulletList")} onClick={() => c?.toggleBulletList().run()}><List size={17} /></Btn>
+        <Btn label="Numbered list" active={editor?.isActive("orderedList")} onClick={() => c?.toggleOrderedList().run()}><ListOrdered size={17} /></Btn>
+        <Btn label="Quote" active={editor?.isActive("blockquote")} onClick={() => c?.toggleBlockquote().run()}><Quote size={17} /></Btn>
+        <Btn label="Divider line" onClick={() => c?.setHorizontalRule().run()}><Minus size={17} /></Btn>
+        <Sep />
+        <Btn label="Insert table" onClick={() => c?.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon size={17} /></Btn>
+        {inTable && (
+          <>
+            <Btn label="Add row below" onClick={() => c?.addRowAfter().run()}><Rows3 size={17} /></Btn>
+            <Btn label="Add column right" onClick={() => c?.addColumnAfter().run()}><Columns3 size={17} /></Btn>
+            <Btn label="Delete table" onClick={() => c?.deleteTable().run()}><Trash2 size={17} /></Btn>
+          </>
+        )}
+      </div>
+
+      <main className="aw-stage">
+        <article className="aw-paper">
+          <EditorContent editor={editor} />
+        </article>
+      </main>
+
+      <footer className="aw-footer aw-no-print">
+        <span>{words} words</span>
+        <span>{text.length} characters</span>
+        <span className="aw-footer-note">Drafts are kept on this device only</span>
+      </footer>
+    </div>
+  );
+}
+
+const CSS = `
+.aw-root{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#e9f4ec 0%,#f6faf7 220px);color:#10231a;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif}
+.aw-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 20px;background:linear-gradient(135deg,#04290f 0%,#00561b 55%,#00872a 100%);border-bottom:3px solid #f5c518;color:#fff}
+.aw-back{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.12)}
+.aw-back:hover{background:rgba(255,255,255,.22)}
+.aw-brand{display:flex;align-items:center;gap:12px;flex:1;min-width:240px}
+.aw-logo{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#ffe066,#e0a800);color:#04290f;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.aw-brand-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.aw-brand-text strong{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#f5c518}
+.aw-title{background:transparent;border:0;border-bottom:1px dashed rgba(255,255,255,.35);color:#fff;font-size:18px;font-weight:600;padding:2px 0;outline:none;width:100%;max-width:460px}
+.aw-title:focus{border-bottom-color:#f5c518}
+.aw-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aw-status{font-size:12px;color:#c8e6cf;min-width:120px;text-align:right}
+.aw-cta{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent}
+.aw-cta.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)}
+.aw-cta.ghost:hover{background:rgba(255,255,255,.2)}
+.aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
+.aw-cta.gold:hover{filter:brightness(1.05)}
+.aw-cta:disabled{opacity:.6;cursor:wait}
+.aw-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin:14px auto 0;padding:6px 10px;width:min(960px,calc(100% - 24px));background:#fff;border:1px solid #d7e8dc;border-radius:16px;box-shadow:0 6px 24px rgba(0,60,20,.12)}
+.aw-btn{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:0;background:transparent;color:#17402a;cursor:pointer}
+.aw-btn:hover:not(:disabled){background:#e9f4ec}
+.aw-btn.is-active{background:#00872a;color:#fff}
+.aw-btn:disabled{opacity:.35;cursor:default}
+.aw-sep{width:1px;height:22px;background:#d7e8dc;margin:0 6px}
+.aw-color{display:grid;place-items:center;width:34px;height:34px}
+.aw-color input{width:22px;height:22px;border:2px solid #d7e8dc;border-radius:6px;padding:0;background:none;cursor:pointer}
+.aw-stage{flex:1;padding:22px 12px 40px;display:flex;justify-content:center}
+.aw-paper{width:min(794px,100%);min-height:1050px;background:#fff;padding:64px 72px;border-radius:6px;border:1px solid #dfece3;box-shadow:0 10px 40px rgba(0,60,20,.15)}
+.aw-prose{outline:none;min-height:900px;font-size:16px;line-height:1.7;color:#111}
+.aw-prose p{margin:0 0 .7em}
+.aw-prose h1{font-size:2em;font-weight:700;margin:.9em 0 .4em;line-height:1.25}
+.aw-prose h2{font-size:1.5em;font-weight:700;margin:.8em 0 .4em;line-height:1.3}
+.aw-prose h3{font-size:1.2em;font-weight:700;margin:.8em 0 .3em}
+.aw-prose ul{list-style:disc;padding-left:1.6em;margin:0 0 .8em}
+.aw-prose ol{list-style:decimal;padding-left:1.6em;margin:0 0 .8em}
+.aw-prose li p{margin:0}
+.aw-prose blockquote{border-left:4px solid #00872a;margin:.8em 0;padding:.2em 1em;color:#33493c;background:#f3faf5}
+.aw-prose pre{background:#f3f4f6;border-radius:8px;padding:12px 14px;font-family:Consolas,monospace;font-size:14px;overflow:auto}
+.aw-prose hr{border:0;border-top:2px solid #cfe3d5;margin:1.2em 0}
+.aw-prose mark{border-radius:3px;padding:0 2px}
+.aw-prose table{border-collapse:collapse;width:100%;margin:1em 0;table-layout:fixed}
+.aw-prose td,.aw-prose th{border:1px solid #b9d3c1;padding:6px 10px;vertical-align:top;position:relative}
+.aw-prose th{background:#e6f4ea;font-weight:700;text-align:left}
+.aw-prose .selectedCell:after{content:"";position:absolute;inset:0;background:rgba(0,135,42,.15);pointer-events:none}
+.aw-prose .column-resize-handle{position:absolute;right:-2px;top:0;bottom:0;width:4px;background:#00872a;pointer-events:none}
+.aw-footer{position:sticky;bottom:0;display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:8px 20px;background:#04290f;color:#c8e6cf;font-size:12px;border-top:2px solid #f5c518}
+.aw-footer-note{margin-left:auto;color:#f5c518}
+@media (max-width:700px){.aw-paper{padding:28px 20px;min-height:700px}.aw-status{display:none}}
+@page{size:A4;margin:18mm}
+@media print{
+  .aw-no-print{display:none!important}
+  .aw-root{background:#fff}
+  .aw-stage{padding:0}
+  .aw-paper{width:auto;min-height:0;padding:0;border:0;box-shadow:none;border-radius:0}
+}
+`;

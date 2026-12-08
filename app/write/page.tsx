@@ -1,17 +1,20 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import WriteEditor from "../../components/WriteEditor";
 
 export const metadata = { title: "ALIMXL Write" };
 
+function Loading() {
+  return (
+    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#e9f4ec", color: "#04290f", fontFamily: "system-ui, sans-serif" }}>
+      <p style={{ fontSize: 18, fontWeight: 600 }}>Loading ALIMXL Write…</p>
+    </main>
+  );
+}
+
 export default function WritePage() {
   return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
-      <div style={{ textAlign: "center", maxWidth: 480 }}>
-        <h1 style={{ fontSize: 32, fontWeight: 700 }}>ALIMXL Write</h1>
-        <p style={{ marginTop: 12 }}>Document editor is coming soon.</p>
-        <Link href="/" style={{ display: "inline-block", marginTop: 20, textDecoration: "underline" }}>
-          Back to workspace
-        </Link>
-      </div>
-    </main>
+    <Suspense fallback={<Loading />}>
+      <WriteEditor />
+    </Suspense>
   );
 }
