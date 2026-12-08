@@ -960,7 +960,11 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
     applySpell(spellOn, lang);
   };
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-  const dialogOpen = saveAsOpen || pagesOpen || findOpen;
+  const typingElsewhere =
+    typeof document !== "undefined" &&
+    !!document.activeElement &&
+    /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  const dialogOpen = saveAsOpen || pagesOpen || findOpen || typingElsewhere;
   const c = dialogOpen ? editor?.chain() : editor?.chain().focus();
   const inTable = !!editor?.isActive("table");
   const tab: RibbonTab = ribbonTab === "table" && !inTable ? "home" : ribbonTab;
