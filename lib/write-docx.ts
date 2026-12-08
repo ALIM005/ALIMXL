@@ -31,7 +31,7 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
   const {
     Document, Packer, Paragraph: P, TextRun, HeadingLevel, AlignmentType, Table: T, TableRow,
     TableCell, WidthType, ShadingType, LevelFormat, BorderStyle, PageOrientation,
-    ExternalHyperlink, PageBreak, LineRuleType, Header, Footer, PageNumber,
+    ExternalHyperlink, PageBreak, LineRuleType, Header, Footer, PageNumber, ImageRun,
   } = d;
 
   const headingLevels = [
@@ -170,6 +170,27 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
         return [new P({ border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "999999", space: 1 } } })];
       case "taskList":
         return taskBlocks(n, 0);
+      case "image": {
+        const m = /^data:image\/(png|jpeg|jpg|gif|bmp);base64,(.+)$/i.exec(String(n.attrs?.src ?? ""));
+        if (!m) return [];
+        const bin = atob(m[2]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const kind = m[1].toLowerCase() === "jpeg" ? "jpg" : (m[1].toLowerCase() as "png" | "jpg" | "gif" | "bmp");
+        let w = Number(n.attrs?.width) || 400;
+        let h = Number(n.attrs?.height) || Math.round(w * 0.66);
+        const maxPx = page
+          ? Math.round((((page.landscape ? page.heightMm : page.widthMm) - 2 * page.marginHMm) / 25.4) * 96)
+          : 600;
+        if (w > maxPx) {
+          h = Math.round((h * maxPx) / w);
+          w = maxPx;
+        }
+        return [new P({
+          children: [new ImageRun({ type: kind, data: bytes, transformation: { width: w, height: h } })],
+          spacing: { after: 120 },
+        })];
+      }
       case "pageBreak":
         return [new P({ children: [new PageBreak()] })];
       case "table":

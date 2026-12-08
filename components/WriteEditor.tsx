@@ -14,6 +14,7 @@ import Superscript from "@tiptap/extension-superscript";
 import { TaskList, TaskItem } from "@tiptap/extension-list";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
 import { Extension, Node as TiptapNode } from "@tiptap/core";
+import ImageExt from "@tiptap/extension-image";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
@@ -49,7 +50,7 @@ type PageDoc = {
   margin?: MarginKey; header?: string; footer?: string; pageNumbers?: boolean; at: number;
 };
 type Store = { docs: PageDoc[]; activeId: string; seq: number };
-type SaveState = "idle" | "saving" | "saved";
+type SaveState = "idle" | "saving" | "saved" | "full";
 type RibbonTab = "home" | "insert" | "layout" | "view" | "table";
 
 const newPage = (id: string, n: number, size: SizeKey = "A4", landscape = false): PageDoc => ({
@@ -451,6 +452,7 @@ export default function WriteEditor() {
         TableCell,
         FindHighlight,
         PageBreak,
+        ImageExt.configure({ allowBase64: true }),
       ],
       content: startContent,
       editorProps: { attributes: { class: "aw-prose", spellcheck: "true" } },
@@ -477,7 +479,7 @@ export default function WriteEditor() {
         window.localStorage.setItem(KEY, JSON.stringify(store));
         setSave("saved");
       } catch {
-        setSave("idle");
+        setSave("full");
       }
     }, 400);
     return () => clearTimeout(t);
@@ -699,6 +701,58 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
     if (findOpen) findInputRef.current?.focus();
   }, [findOpen]);
 
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const onPickImage = (file: File | undefined) => {
+    if (!file || !editor) return;
+    if (!file.type.startsWith("image/")) {
+      window.alert("Please choose an image file.");
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      window.alert("This image is larger than 15 MB.");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const cw = Math.max(1, Math.round(img.naturalWidth * scale));
+      const ch = Math.max(1, Math.round(img.naturalHeight * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, cw, ch);
+      const keepPng = file.type === "image/png" || file.type === "image/gif" || file.type === "image/webp";
+      const src = canvas.toDataURL(keepPng ? "image/png" : "image/jpeg", 0.85);
+      URL.revokeObjectURL(url);
+      const w = Math.min(cw, 560);
+      const h = Math.round((ch * w) / cw);
+      editor
+        .chain()
+        .focus()
+        .insertContent([{ type: "image", attrs: { src, width: w, height: h } }, { type: "paragraph" }])
+        .run();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      window.alert("Could not read this image.");
+    };
+    img.src = url;
+  };
+
+  const setImageWidth = (w: number) => {
+    if (!editor) return;
+    const a = editor.getAttributes("image") as { width?: number; height?: number };
+    const ratio = a.width && a.height ? a.height / a.width : 0.66;
+    editor.chain().focus().updateAttributes("image", { width: w, height: Math.round(w * ratio) }).run();
+  };
+
   const text = editor ? editor.getText() : "";
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const c = editor?.chain().focus();
@@ -731,7 +785,7 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
         </div>
         <div className="aw-actions">
           <span className="aw-status">
-            {save === "saving" ? "Saving…" : save === "saved" ? "Saved on this device" : ""}
+            {save === "saving" ? "Saving…" : save === "saved" ? "Saved on this device" : save === "full" ? "Storage full — download .docx" : ""}
           </span>
           <button type="button" className="aw-cta ghost" onClick={addPage}>
             <FilePlus size={16} /> New page
@@ -855,7 +909,27 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
               <Btn label="Divider line" onClick={() => c?.setHorizontalRule().run()}><Minus size={17} /></Btn>
               <Btn text label="Page break" onClick={() => c?.insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run()}>Page break</Btn>
               <Btn text label="Insert today's date" onClick={() => c?.insertContent(new Date().toLocaleDateString()).run()}>Date</Btn>
-              <span className="aw-hint">Images, header &amp; footer — coming next</span>
+              <Btn text label="Insert image" onClick={() => imageInputRef.current?.click()}>Image</Btn>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  onPickImage(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              {editor?.isActive("image") && (
+                <>
+                  <Sep />
+                  <span className="aw-rlabel">Image size</span>
+                  {([["S", 240], ["M", 400], ["L", 560]] as const).map(([lbl, w]) => (
+                    <Btn key={lbl} text label={"Image width " + w + "px"} onClick={() => setImageWidth(w)}>{lbl}</Btn>
+                  ))}
+                  <Btn text label="Delete image" onClick={() => c?.deleteSelection().run()}>Delete</Btn>
+                </>
+              )}
             </>
           )}
 
@@ -1124,6 +1198,8 @@ const CSS = `
 .aw-hf{font-size:12px;color:#6b7280;text-align:center}
 .aw-hf-head{border-bottom:1px dashed #d7e8dc;padding-bottom:6px;margin-bottom:14px}
 .aw-hf-foot{border-top:1px dashed #d7e8dc;padding-top:6px;margin-top:18px}
+.aw-prose img{max-width:100%;height:auto;border-radius:4px;display:block;margin:.6em 0}
+.aw-prose img.ProseMirror-selectednode{outline:2px solid #00872a;outline-offset:2px}
 .aw-seg{display:inline-flex;border:1px solid #d7e8dc;border-radius:10px;overflow:hidden;background:#fff}
 .aw-seg button{padding:7px 12px;border:0;background:transparent;font-size:13px;cursor:pointer;color:#17402a}
 .aw-seg button.is-active{background:#00872a;color:#fff}
