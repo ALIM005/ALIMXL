@@ -4,6 +4,7 @@ import { getStoredLicenseCode } from "../lib/license";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Icons from "lucide-react";
 import ProGate from "./ProGate";
+import VoiceButton from "./VoiceButton";
 
 type ChatRole = "user" | "assistant";
 
@@ -32,6 +33,7 @@ export default function AiAssistant() {
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const lastReplyRef = useRef<string | null>(null);
 
   const closePanel = useCallback(() => {
     abortRef.current?.abort();
@@ -104,6 +106,7 @@ export default function AiAssistant() {
         }
 
         const reply = rec.reply;
+        lastReplyRef.current = reply;
         setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
@@ -115,6 +118,12 @@ export default function AiAssistant() {
     },
     [messages, loading],
   );
+
+  const askForVoice = async (text: string): Promise<string | null> => {
+    lastReplyRef.current = null;
+    await send(text);
+    return lastReplyRef.current;
+  };
 
   return (
     <>
@@ -211,7 +220,8 @@ export default function AiAssistant() {
 
           <div className="border-t border-[#E1DFDD] p-2" style={INK}>
             <div className="flex items-end gap-2">
-              <textarea
+              <div className="relative flex-1">
+                <textarea
                 ref={inputRef}
                 value={input}
                 rows={2}
@@ -225,9 +235,17 @@ export default function AiAssistant() {
                     void send(input);
                   }
                 }}
-                className="min-h-[44px] flex-1 resize-none rounded-md border border-[#C8C6C4] bg-white px-2 py-1 text-sm outline-none focus:border-[#6B21A8]"
+                className="min-h-[44px] w-full resize-none rounded-md border border-[#C8C6C4] bg-white pl-2 pr-11 py-1 text-sm outline-none focus:border-[#6B21A8]"
                 style={INK}
               />
+                <div className="absolute bottom-1.5 right-1.5">
+                  <VoiceButton
+                    onTranscript={(t) => setInput((prev) => ((prev ? prev + " " : "") + t).slice(0, MAX_INPUT))}
+                    onAsk={askForVoice}
+                    onNotice={(msg) => setError(msg)}
+                  />
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => void send(input)}
