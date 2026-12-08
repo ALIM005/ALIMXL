@@ -33,6 +33,7 @@ import {
   HelpCircle,
   Home as HomeIcon,
   Image as ImageIcon,
+  FileText as WriteIcon,
   LayoutGrid,
   Plus,
   Search,
@@ -106,7 +107,7 @@ export interface AlimxlHomeProps {
 
 type HomeTab = "home" | "new" | "templates" | "recent" | "favorites";
 type RecentSort = "newest" | "name";
-type HomeRoute = "/settings" | "/photo-studio";
+type HomeRoute = "/settings" | "/photo-studio" | "/write";
 type DialogKind = "help" | "notifications" | "compare" | null;
 type SearchScope = "files" | "templates";
 
@@ -162,6 +163,7 @@ const BANNER_SOURCES = [
 const ROUTE_LABELS: Record<HomeRoute, string> = {
   "/settings": "Settings",
   "/photo-studio": "Photo Studio",
+  "/write": "ALIMXL Write",
 };
 
 const CATEGORY_COLORS = [
@@ -776,6 +778,10 @@ function AlimxlHomeContent({
       void Promise.resolve(
         router.prefetch("/photo-studio")
       ).catch(() => undefined);
+
+      void Promise.resolve(
+        router.prefetch("/write")
+      ).catch(() => undefined);
     } catch {
       // Prefetch failure must not break the workspace.
     }
@@ -1068,6 +1074,7 @@ function AlimxlHomeContent({
       case "open": void runAction(onOpen); break;
       case "files": void runAction(onMyFiles); break;
       case "photo": navigateToTool("/photo-studio"); break;
+      case "write": navigateToTool("/write"); break;
       case "settings": navigateToTool("/settings"); break;
       case "import": if (onImportData) void runAction(onImportData); break;
       case "export": if (onExportData) void runAction(onExportData); break;
@@ -1081,6 +1088,7 @@ function AlimxlHomeContent({
     { key: "new", label: "New Workbook", icon: FilePlus, active: tab === "new" },
     { key: "open", label: "Open File", icon: FolderOpen, disabled: busy },
     { key: "files", label: "My Files", icon: HardDrive, disabled: busy },
+    { key: "write", label: "ALIMXL Write", icon: WriteIcon, disabled: busy },
     { key: "recent", label: "Recent Files", icon: Clock, active: tab === "recent" },
     { key: "templates", label: "Templates", icon: LayoutGrid, active: tab === "templates" },
     { key: "favorites", label: "Favorites", icon: Star, active: tab === "favorites" },
