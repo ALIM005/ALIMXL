@@ -886,7 +886,7 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
       { label: "Sidebar", shortcut: "Ctrl+F5", action: "VIEW_SIDEBAR" },
       { label: "Styles", shortcut: "F11", action: "VIEW_STYLES" },
       { label: "Gallery", action: "VIEW_GALLERY" },
-      { label: "Navigator", shortcut: "F5", action: "VIEW_NAVIGATOR" },
+      { label: "Navigator", action: "VIEW_NAVIGATOR" },
       { label: "Function List", action: "VIEW_FUNCTION_LIST" },
       { label: "Data Sources", shortcut: "Ctrl+Shift+F4", action: "VIEW_DATA_SOURCES" },
       { label: "Full Screen", shortcut: "Ctrl+Shift+J", action: "VIEW_FULL_SCREEN" },
@@ -11453,6 +11453,104 @@ export default function ExcelStudioPage() {
         return;
       }
 
+      // Ctrl+D (fill down) and Ctrl+R (fill right), Excel style.
+      if (
+        modifier &&
+        !event.altKey &&
+        !event.shiftKey &&
+        (lowerKey === "d" || lowerKey === "r")
+      ) {
+        consume();
+
+        const fr1 = Math.min(selection.r1, selection.r2);
+        const fr2 = Math.max(selection.r1, selection.r2);
+        const fc1 = Math.min(selection.c1, selection.c2);
+        const fc2 = Math.max(selection.c1, selection.c2);
+        const fillingDown = lowerKey === "d";
+
+        let source: SelectionRange;
+        let target: SelectionRange;
+
+        if (fillingDown) {
+          if (fr1 === fr2) {
+            if (fr1 === 0) return;
+            source = { r1: fr1 - 1, c1: fc1, r2: fr1 - 1, c2: fc2 };
+            target = { r1: fr1 - 1, c1: fc1, r2: fr2, c2: fc2 };
+          } else {
+            source = { r1: fr1, c1: fc1, r2: fr1, c2: fc2 };
+            target = { r1: fr1, c1: fc1, r2: fr2, c2: fc2 };
+          }
+        } else if (fc1 === fc2) {
+          if (fc1 === 0) return;
+          source = { r1: fr1, c1: fc1 - 1, r2: fr2, c2: fc1 - 1 };
+          target = { r1: fr1, c1: fc1 - 1, r2: fr2, c2: fc2 };
+        } else {
+          source = { r1: fr1, c1: fc1, r2: fr2, c2: fc1 };
+          target = { r1: fr1, c1: fc1, r2: fr2, c2: fc2 };
+        }
+
+        const previousSeriesMode = fillSeriesMode.current;
+        fillSeriesMode.current = false;
+        try {
+          commitFill(source, target);
+        } finally {
+          fillSeriesMode.current = previousSeriesMode;
+        }
+        setSelection({ r1: fr1, c1: fc1, r2: fr2, c2: fc2 });
+        return;
+      }
+
+      // Ctrl+G and F5 open Go To, as in Excel.
+      if (
+        !event.altKey &&
+        !event.shiftKey &&
+        ((modifier && lowerKey === "g") ||
+          (!modifier && event.key === "F5"))
+      ) {
+        consume();
+        closeMenu();
+        requestPrompt(
+          "Go To",
+          "Type a cell (B5), a range (A1:C10) or a named range.",
+          (answer) => {
+            const typed = answer.trim();
+            if (!typed) return;
+            if (goToNamedRange(typed.replace(/\s+/g, "_"))) return;
+            const raw = typed.toUpperCase().replace(/\$/g, "");
+            if (goToNamedRange(raw.replace(/\s+/g, "_"))) return;
+            if (raw.includes(":")) {
+              const range = normalizeRange(raw);
+              if (!range) {
+                showToast("Type a valid cell or range, such as B5 or A1:C10.");
+                return;
+              }
+              setSelection({ r1: range.r1, c1: range.c1, r2: range.r2, c2: range.c2 });
+              setActiveCell(cellKey(range.r1, range.c1));
+              pendingKeyboardNavigationRef.current = {
+                sheetId: sheet.id,
+                row: range.r1,
+                col: range.c1,
+              };
+              return;
+            }
+            const pos = parseKey(raw);
+            if (
+              !pos ||
+              pos.row < 0 ||
+              pos.col < 0 ||
+              pos.row >= sheet.gridRows ||
+              pos.col >= sheet.gridCols
+            ) {
+              showToast("Type a valid cell or range, such as B5 or A1:C10.");
+              return;
+            }
+            moveTo(pos.row, pos.col);
+          },
+          ""
+        );
+        return;
+      }
+
       // Alt+= and the numpad equivalent.
       if (
         event.altKey &&
@@ -11603,6 +11701,27 @@ export default function ExcelStudioPage() {
           (event.key === "Tab" ? step : 0)
         );
 
+        return;
+      }
+
+      // PageUp / PageDown move about one screen of rows.
+      if (
+        !modifier &&
+        !event.altKey &&
+        (event.key === "PageDown" || event.key === "PageUp")
+      ) {
+        consume();
+        const gridEl = document.getElementById("awm-print-area");
+        const pageScale = Math.max(0.1, zoomLevel / 100);
+        const pageRows = gridEl
+          ? Math.max(1, Math.floor(gridEl.clientHeight / pageScale / DEFAULT_ROW_HEIGHT) - 1)
+          : 20;
+        const pageStep = event.key === "PageDown" ? pageRows : -pageRows;
+        moveTo(
+          (event.shiftKey ? selection.r2 : activePos.row) + pageStep,
+          event.shiftKey ? selection.c2 : activePos.col,
+          event.shiftKey
+        );
         return;
       }
 
