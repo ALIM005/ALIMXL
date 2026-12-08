@@ -49,6 +49,104 @@ function Btn(props: {
 
 const Sep = () => <span className="aw-sep" aria-hidden="true" />;
 
+const VIP_COLORS = [
+  "#000000", "#1F2937", "#374151", "#4B5563", "#6B7280", "#9CA3AF", "#D1D5DB", "#E5E7EB", "#F3F4F6", "#FFFFFF",
+  "#04290F", "#00561B", "#00872A", "#16A34A", "#22C55E", "#4ADE80", "#86EFAC", "#0F766E", "#14B8A6", "#5EEAD4",
+  "#78350F", "#92400E", "#B45309", "#D97706", "#E0A800", "#F5C518", "#FFE066", "#FDE68A", "#EA580C", "#FB923C",
+  "#7F1D1D", "#B91C1C", "#DC2626", "#EF4444", "#F87171", "#BE185D", "#DB2777", "#7E22CE", "#9333EA", "#C084FC",
+  "#1E3A8A", "#1D4ED8", "#1767D7", "#2563EB", "#3B82F6", "#60A5FA", "#0EA5E9", "#38BDF8", "#4338CA", "#818CF8",
+];
+
+function ColorMenu({ editor }: { editor: Editor | null }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const current = (editor?.getAttributes("textStyle").color as string | undefined) ?? "#000000";
+  const isHex = /^#[0-9a-f]{6}$/i.test(current);
+
+  const pick = (hex: string) => {
+    editor?.chain().focus().setColor(hex).run();
+    setOpen(false);
+  };
+
+  return (
+    <div className="aw-colormenu" ref={ref}>
+      <button
+        type="button"
+        className={"aw-btn aw-colorbtn" + (open ? " is-open" : "")}
+        title="Text color"
+        aria-label="Text color"
+        aria-expanded={open}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="aw-colorA">A</span>
+        <span className="aw-colorbar" style={{ background: current }} />
+      </button>
+      {open && (
+        <div className="aw-palette" role="dialog" aria-label="Text colors">
+          <div className="aw-palette-head">
+            <strong>VIP Colors</strong>
+            <span>{current.toUpperCase()}</span>
+          </div>
+          <div className="aw-swatches">
+            {VIP_COLORS.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                className={"aw-swatch" + (hex.toLowerCase() === current.toLowerCase() ? " is-current" : "")}
+                style={{ background: hex }}
+                title={hex}
+                aria-label={"Color " + hex}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(hex)}
+              />
+            ))}
+          </div>
+          <div className="aw-palette-foot">
+            <button
+              type="button"
+              className="aw-palette-reset"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                editor?.chain().focus().unsetColor().run();
+                setOpen(false);
+              }}
+            >
+              Default
+            </button>
+            <label className="aw-palette-custom">
+              Custom
+              <input
+                type="color"
+                value={isHex ? current : "#000000"}
+                onChange={(e) => editor?.chain().focus().setColor(e.target.value).run()}
+                aria-label="Custom color"
+              />
+            </label>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function WriteEditor() {
   const [title, setTitle] = useState("Untitled document");
   const [save, setSave] = useState<SaveState>("idle");
@@ -195,14 +293,7 @@ export default function WriteEditor() {
         <Btn label="Underline" active={editor?.isActive("underline")} onClick={() => c?.toggleUnderline().run()}><UnderlineIcon size={17} /></Btn>
         <Btn label="Strikethrough" active={editor?.isActive("strike")} onClick={() => c?.toggleStrike().run()}><Strikethrough size={17} /></Btn>
         <Btn label="Highlight" active={editor?.isActive("highlight")} onClick={() => c?.toggleHighlight({ color: "#fff3a3" }).run()}><Highlighter size={17} /></Btn>
-        <label className="aw-color" title="Text color">
-          <input
-            type="color"
-            defaultValue="#000000"
-            onChange={(e) => editor?.chain().focus().setColor(e.target.value).run()}
-            aria-label="Text color"
-          />
-        </label>
+        <ColorMenu editor={editor} />
         <Btn label="Clear formatting" onClick={() => c?.unsetAllMarks().clearNodes().run()}><Eraser size={17} /></Btn>
         <Sep />
         <Btn label="Align left" active={editor?.isActive({ textAlign: "left" })} onClick={() => c?.setTextAlign("left").run()}><AlignLeft size={17} /></Btn>
@@ -267,6 +358,22 @@ const CSS = `
 .aw-sep{width:1px;height:22px;background:#d7e8dc;margin:0 6px}
 .aw-color{display:grid;place-items:center;width:34px;height:34px}
 .aw-color input{width:22px;height:22px;border:2px solid #d7e8dc;border-radius:6px;padding:0;background:none;cursor:pointer}
+.aw-colormenu{position:relative}
+.aw-colorbtn{grid-template-rows:auto auto;align-content:center;gap:0}
+.aw-colorA{font-weight:800;font-size:15px;line-height:1}
+.aw-colorbar{display:block;width:16px;height:4px;border-radius:2px;margin-top:2px;border:1px solid rgba(0,0,0,.15)}
+.aw-colorbtn.is-open{background:#e9f4ec}
+.aw-palette{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:50;width:318px;max-width:calc(100vw - 24px);padding:12px;background:#fff;border:1px solid #d7e8dc;border-top:3px solid #f5c518;border-radius:14px;box-shadow:0 14px 40px rgba(0,60,20,.25)}
+.aw-palette-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px;color:#17402a}
+.aw-palette-head strong{letter-spacing:.12em;text-transform:uppercase;color:#00561b}
+.aw-swatches{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.aw-swatch{aspect-ratio:1;border-radius:8px;border:1px solid rgba(0,0,0,.18);cursor:pointer;padding:0;transition:transform .12s}
+.aw-swatch:hover{transform:scale(1.2);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.aw-swatch.is-current{outline:2px solid #00872a;outline-offset:2px}
+.aw-palette-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.aw-palette-reset{border:1px solid #d7e8dc;background:#f6faf7;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer;color:#17402a}
+.aw-palette-custom{display:flex;align-items:center;gap:8px;font-size:12px;color:#17402a}
+.aw-palette-custom input{width:28px;height:24px;border:0;padding:0;background:none;cursor:pointer}
 .aw-stage{flex:1;padding:22px 12px 40px;display:flex;justify-content:center}
 .aw-paper{width:min(794px,100%);min-height:1050px;background:#fff;padding:64px 72px;border-radius:6px;border:1px solid #dfece3;box-shadow:0 10px 40px rgba(0,60,20,.15)}
 .aw-prose{outline:none;min-height:900px;font-size:16px;line-height:1.7;color:#111}
