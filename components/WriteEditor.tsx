@@ -434,6 +434,126 @@ const RIBBON_LABELS: Record<Exclude<RibbonTab, "table">, string> = {
   view: "View",
 };
 
+const ImagePro = ImageExt.extend({
+  draggable: true,
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      align: {
+        default: "left",
+        parseHTML: (el: HTMLElement) => el.getAttribute("data-align") || "left",
+        renderHTML: (attrs: Record<string, unknown>) => ({ "data-align": String(attrs.align || "left") }),
+      },
+    };
+  },
+  addNodeView() {
+    return ({ node: first, editor, getPos }) => {
+      let node = first;
+      const dom = document.createElement("div");
+      dom.className = "aw-img";
+      const box = document.createElement("div");
+      box.className = "aw-img-box";
+      const img = document.createElement("img");
+      img.draggable = false;
+      const size = document.createElement("span");
+      size.className = "aw-img-size";
+      const bar = document.createElement("div");
+      bar.className = "aw-img-bar";
+      box.append(img, size, bar);
+      for (const c of ["nw", "ne", "sw", "se"]) {
+        const h = document.createElement("span");
+        h.className = "aw-h aw-h-" + c;
+        h.dataset.corner = c;
+        box.appendChild(h);
+      }
+      dom.appendChild(box);
+
+      const posNow = () => (typeof getPos === "function" ? (getPos as () => number | undefined)() : undefined);
+      const commit = (patch: Record<string, unknown>) => {
+        const pos = posNow();
+        if (typeof pos !== "number") return;
+        editor.view.dispatch(editor.view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...patch }));
+      };
+      const mk = (label: string, fn: () => void) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = label;
+        b.addEventListener("mousedown", (e) => e.preventDefault());
+        b.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          fn();
+        });
+        bar.appendChild(b);
+      };
+      mk("Left", () => commit({ align: "left" }));
+      mk("Center", () => commit({ align: "center" }));
+      mk("Right", () => commit({ align: "right" }));
+      mk("Delete", () => {
+        const pos = posNow();
+        if (typeof pos === "number") editor.view.dispatch(editor.view.state.tr.delete(pos, pos + node.nodeSize));
+      });
+
+      const apply = () => {
+        const a = node.attrs as { src?: string; alt?: string | null; width?: number | null; align?: string | null };
+        const src = String(a.src ?? "");
+        if (img.getAttribute("src") !== src) img.src = src;
+        img.alt = a.alt ? String(a.alt) : "";
+        img.style.width = a.width ? a.width + "px" : "";
+        dom.dataset.align = a.align || "left";
+      };
+      apply();
+
+      box.querySelectorAll<HTMLElement>(".aw-h").forEach((h) => {
+        h.addEventListener("pointerdown", (ev: PointerEvent) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const dir = (h.dataset.corner || "se").includes("w") ? -1 : 1;
+          const rect = img.getBoundingClientRect();
+          const startW = rect.width || 1;
+          const ratio = rect.height / startW || 0.66;
+          const cs = window.getComputedStyle(editor.view.dom);
+          const maxW = Math.max(
+            120,
+            Math.floor(editor.view.dom.clientWidth - parseFloat(cs.paddingLeft || "0") - parseFloat(cs.paddingRight || "0")),
+          );
+          const x0 = ev.clientX;
+          let w = startW;
+          dom.classList.add("is-resizing");
+          const move = (e: PointerEvent) => {
+            w = Math.min(maxW, Math.max(40, startW + (e.clientX - x0) * dir));
+            img.style.width = w + "px";
+            size.textContent = Math.round(w) + " x " + Math.round(w * ratio);
+          };
+          const up = () => {
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", up);
+            dom.classList.remove("is-resizing");
+            commit({ width: Math.round(w), height: Math.round(w * ratio) });
+          };
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", up);
+        });
+      });
+
+      return {
+        dom,
+        update: (updated) => {
+          if (updated.type !== node.type) return false;
+          node = updated;
+          apply();
+          return true;
+        },
+        stopEvent: (event: Event) => {
+          const t = event.target as HTMLElement | null;
+          return !!(t && t.closest && t.closest(".aw-h, .aw-img-bar"));
+        },
+        ignoreMutation: () => true,
+      };
+    };
+  },
+});
+
 function agoText(t: number): string {
   if (!t) return "—";
   const m = Math.round((Date.now() - t) / 60000);
@@ -524,7 +644,7 @@ export default function WriteEditor() {
         CellWithBg,
         FindHighlight,
         PageBreak,
-        ImageExt.configure({ allowBase64: true }),
+        ImagePro.configure({ allowBase64: true }),
       ],
       content: startContent,
       editorProps: { attributes: { class: "aw-prose", spellcheck: "true" } },
@@ -1538,6 +1658,26 @@ select.aw-cta option{color:#10231a;background:#fff}
 .aw-actions{gap:6px}
 .aw-status{min-width:0;white-space:nowrap}
 .aw-cta{padding:7px 10px!important}
+.aw-img{position:relative;display:block;margin:6px 0;line-height:0}
+.aw-img[data-align="left"]{text-align:left}
+.aw-img[data-align="center"]{text-align:center}
+.aw-img[data-align="right"]{text-align:right}
+.aw-img-box{position:relative;display:inline-block;max-width:100%;cursor:grab}
+.aw-img-box img{display:block;max-width:100%;height:auto}
+.aw-img.ProseMirror-selectednode .aw-img-box{outline:2px solid #00872a;outline-offset:1px}
+.aw-h{display:none;position:absolute;width:12px;height:12px;background:#fff;border:2px solid #00872a;border-radius:3px;z-index:3}
+.aw-img.ProseMirror-selectednode .aw-h{display:block}
+.aw-h-nw{left:-7px;top:-7px;cursor:nwse-resize}
+.aw-h-ne{right:-7px;top:-7px;cursor:nesw-resize}
+.aw-h-sw{left:-7px;bottom:-7px;cursor:nesw-resize}
+.aw-h-se{right:-7px;bottom:-7px;cursor:nwse-resize}
+.aw-img-bar{display:none;position:absolute;left:50%;top:-40px;transform:translateX(-50%);gap:2px;background:#fff;border:1px solid #cfd8d1;border-radius:999px;padding:3px 6px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:4;line-height:1;white-space:nowrap}
+.aw-img.ProseMirror-selectednode .aw-img-bar{display:flex}
+.aw-img-bar button{border:0;background:transparent;font-size:12px;font-weight:600;padding:6px 9px;border-radius:999px;cursor:pointer;color:#10231a}
+.aw-img-bar button:hover{background:#e6f4ea}
+.aw-img-size{display:none;position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 6px;border-radius:6px;line-height:1.3}
+.aw-img.is-resizing .aw-img-size{display:block}
+@media print{.aw-h,.aw-img-bar,.aw-img-size{display:none!important}.aw-img-box{outline:0!important}}
 .aw-cta.gold{background:linear-gradient(135deg,#ffe066,#e0a800);color:#1d2b00;box-shadow:0 2px 10px rgba(224,168,0,.45)}
 .aw-cta.gold:hover{filter:brightness(1.05)}
 .aw-cta:disabled{opacity:.6;cursor:wait}

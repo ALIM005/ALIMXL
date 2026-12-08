@@ -187,6 +187,7 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
           w = maxPx;
         }
         return [new P({
+          alignment: n.attrs?.align === "center" ? AlignmentType.CENTER : n.attrs?.align === "right" ? AlignmentType.RIGHT : AlignmentType.LEFT,
           children: [new ImageRun({ type: kind, data: bytes, transformation: { width: w, height: h } })],
           spacing: { after: 120 },
         })];
