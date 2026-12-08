@@ -25,6 +25,10 @@ import {
   ListChecks, Subscript as SubIcon, Superscript as SupIcon, IndentIncrease, IndentDecrease,
 } from "lucide-react";
 import { buildDocxBlob } from "../lib/write-docx";
+import { DOMParser as PMDOMParser } from "@tiptap/pm/model";
+import { SpellCheck as SpellIcon, Upload as UploadIcon } from "lucide-react";
+import UpgradeDialog from "./UpgradeDialog";
+import { usePlan } from "../lib/use-plan";
 
 const KEY = "alimxl-write-docs-v2";
 const OLD_KEY = "alimxl-write-draft-v1";
@@ -432,6 +436,10 @@ export default function WriteEditor() {
   const [store, setStore] = useState<Store>(INITIAL);
   const [ready, setReady] = useState(false);
   const [save, setSave] = useState<SaveState>("idle");
+  const [spellOn, setSpellOn] = useState(false);
+  const [spellLang, setSpellLang] = useState<"en-US" | "en-GB" | "bn-BD">("en-US");
+  const { requireFeature } = usePlan();
+  const [upgradeFeatureId, setUpgradeFeatureId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>("home");
   const [zoom, setZoom] = useState(100);
@@ -632,6 +640,7 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
     "@page{size:" + wMm + "mm " + hMm + "mm;margin:" + pv + "mm " + ph + "mm;" + marginBoxes + "}";
 
   const downloadDocx = async () => {
+    if (!requireFeature("write-docx-export", (f) => setUpgradeFeatureId(f.id))) return;
     if (!editor || busy) return;
     setBusy(true);
     try {
@@ -741,6 +750,7 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const onPickImage = (file: File | undefined) => {
+    if (!requireFeature("write-image-insert", (f) => setUpgradeFeatureId(f.id))) return;
     if (!file || !editor) return;
     if (!file.type.startsWith("image/")) {
       window.alert("Please choose an image file.");
@@ -790,7 +800,71 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
     editor.chain().focus().updateAttributes("image", { width: w, height: Math.round(w * ratio) }).run();
   };
 
+  const docxInputRef = useRef<HTMLInputElement | null>(null);
+
+  const openDocx = async (file: File | undefined) => {
+    if (!file || !editor) return;
+    if (!/\.docx$/i.test(file.name)) {
+      window.alert("Please choose a .docx file.");
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      window.alert("This file is larger than 20 MB.");
+      return;
+    }
+    try {
+      const { default: mammoth } = await import("mammoth/mammoth.browser");
+      const buf = await file.arrayBuffer();
+      const result = await mammoth.convertToHtml(
+        { arrayBuffer: buf },
+        {
+          convertImage: mammoth.images.imgElement(async (image) => ({
+            src: "data:" + image.contentType + ";base64," + (await image.read("base64")),
+          })),
+        },
+      );
+      const dom = new window.DOMParser().parseFromString(result.value, "text/html").body;
+      const json = PMDOMParser.fromSchema(editor.schema).parse(dom).toJSON() as JSONContent;
+      clearDocTimer();
+      setStore((s) => {
+        const base = snapshot(s);
+        const n = s.seq + 1;
+        const cur = base.docs.find((d) => d.id === s.activeId);
+        const id = "doc-" + n + "-" + Date.now().toString(36);
+        const page: PageDoc = {
+          ...newPage(id, n, cur?.size ?? "A4", cur?.landscape ?? false),
+          title: file.name.replace(/\.docx$/i, "").slice(0, 120) || "Opened document",
+          doc: json,
+          margin: cur?.margin,
+          at: Date.now(),
+        };
+        return { docs: [...base.docs, page], activeId: id, seq: n };
+      });
+    } catch {
+      window.alert("Could not open this .docx file.");
+    }
+  };
+
   const text = editor ? editor.getText() : "";
+
+  const applySpell = (on: boolean, lang: string) => {
+    if (!editor) return;
+    const el = editor.view.dom as HTMLElement;
+    el.setAttribute("spellcheck", on ? "true" : "false");
+    el.setAttribute("lang", lang);
+  };
+
+  const toggleSpell = () => {
+    const next = !spellOn;
+    setSpellOn(next);
+    applySpell(next, spellLang);
+    editor?.commands.focus();
+  };
+
+  const changeSpellLang = (lang: "en-US" | "en-GB" | "bn-BD") => {
+    setSpellLang(lang);
+    applySpell(spellOn, lang);
+  };
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const c = editor?.chain().focus();
   const inTable = !!editor?.isActive("table");
@@ -824,9 +898,36 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
           <span className="aw-status">
             {save === "saving" ? "Saving…" : save === "saved" ? "Saved on this device" : save === "full" ? "Storage full — download .docx" : ""}
           </span>
+          <UpgradeDialog open={upgradeFeatureId !== null} featureId={upgradeFeatureId ?? ""} onClose={() => setUpgradeFeatureId(null)} />
+          <button type="button" className="aw-cta ghost" onClick={toggleSpell} aria-pressed={spellOn}>
+            <SpellIcon size={16} /> Spell {spellOn ? "on" : "off"}
+          </button>
+          <select
+            className="aw-cta ghost"
+            aria-label="Spell check language"
+            value={spellLang}
+            onChange={(e) => changeSpellLang(e.target.value as "en-US" | "en-GB" | "bn-BD")}
+          >
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="bn-BD">Bangla</option>
+          </select>
           <button type="button" className="aw-cta ghost" onClick={addPage}>
             <FilePlus size={16} /> New page
           </button>
+          <button type="button" className="aw-cta ghost" onClick={() => docxInputRef.current?.click()}>
+            <UploadIcon size={16} /> Open .docx
+          </button>
+          <input
+            ref={docxInputRef}
+            type="file"
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            hidden
+            onChange={(e) => {
+              void openDocx(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
           <button type="button" className="aw-cta ghost" onClick={() => window.print()}>
             <Printer size={16} /> Print / PDF
           </button>
