@@ -46,7 +46,7 @@ const MARGIN_SCALE: Record<MarginKey, number> = { narrow: 0.55, normal: 1, wide:
 
 type PageDoc = {
   id: string; title: string; doc: JSONContent | null; size: SizeKey; landscape: boolean;
-  margin?: MarginKey; at: number;
+  margin?: MarginKey; header?: string; footer?: string; pageNumbers?: boolean; at: number;
 };
 type Store = { docs: PageDoc[]; activeId: string; seq: number };
 type SaveState = "idle" | "saving" | "saved";
@@ -580,7 +580,17 @@ export default function WriteEditor() {
     "--aw-ph": ph + "mm",
     "--aw-zoom": String(zoom / 100),
   } as CSSProperties;
-  const pageCss = "@page{size:" + wMm + "mm " + hMm + "mm;margin:" + pv + "mm " + ph + "mm}";
+const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
+  const boxStyle = "font-size:9px;color:#6b7280;";
+  let marginBoxes = "";
+  if (active.header) marginBoxes += "@top-center{content:" + cssStr(active.header) + ";" + boxStyle + "}";
+  if (active.footer || active.pageNumbers) {
+    const lead = active.footer ? cssStr(active.footer + (active.pageNumbers ? "   ·   " : "")) : "";
+    const num = active.pageNumbers ? (lead ? " " : "") + '"Page " counter(page)' : "";
+    marginBoxes += "@bottom-center{content:" + lead + num + ";" + boxStyle + "}";
+  }
+  const pageCss =
+    "@page{size:" + wMm + "mm " + hMm + "mm;margin:" + pv + "mm " + ph + "mm;" + marginBoxes + "}";
 
   const downloadDocx = async () => {
     if (!editor || busy) return;
@@ -592,6 +602,9 @@ export default function WriteEditor() {
         landscape: active.landscape,
         marginVMm: pv,
         marginHMm: ph,
+        header: active.header,
+        footer: active.footer,
+        pageNumbers: active.pageNumbers,
       });
       const name = (active.title.trim() || "document").replace(/[\\/:*?"<>|]+/g, "-");
       const url = URL.createObjectURL(blob);
@@ -871,7 +884,33 @@ export default function WriteEditor() {
                 items={MARGIN_KEYS.map((m) => ({ key: m, label: m[0].toUpperCase() + m.slice(1) }))}
                 onPick={(k) => patchActive({ margin: k as MarginKey })}
               />
-              <span className="aw-hint">Applies to this page, print and .docx</span>
+              <Sep />
+              <span className="aw-rlabel">Header</span>
+              <input
+                className="aw-rinput"
+                placeholder="Header text"
+                maxLength={80}
+                value={active.header ?? ""}
+                onChange={(e) => patchActive({ header: e.target.value })}
+                aria-label="Header text"
+              />
+              <span className="aw-rlabel">Footer</span>
+              <input
+                className="aw-rinput"
+                placeholder="Footer text"
+                maxLength={80}
+                value={active.footer ?? ""}
+                onChange={(e) => patchActive({ footer: e.target.value })}
+                aria-label="Footer text"
+              />
+              <label className="aw-check">
+                <input
+                  type="checkbox"
+                  checked={!!active.pageNumbers}
+                  onChange={(e) => patchActive({ pageNumbers: e.target.checked })}
+                />
+                Page numbers
+              </label>
             </>
           )}
 
@@ -957,7 +996,13 @@ export default function WriteEditor() {
 
       <main className="aw-stage">
         <article className="aw-paper" style={paperStyle}>
+          {active.header ? <div className="aw-hf aw-hf-head">{active.header}</div> : null}
           <EditorContent editor={editor} />
+          {active.footer || active.pageNumbers ? (
+            <div className="aw-hf aw-hf-foot">
+              {[active.footer, active.pageNumbers ? "Page #" : ""].filter(Boolean).join("   ·   ")}
+            </div>
+          ) : null}
         </article>
       </main>
 
@@ -1076,6 +1121,9 @@ const CSS = `
 .aw-zoom{display:inline-flex;align-items:center;gap:6px;margin-left:12px}
 .aw-zoom button{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:6px;min-width:24px;height:22px;padding:0 6px;cursor:pointer}
 .aw-zoom input{width:110px;accent-color:#f5c518}
+.aw-hf{font-size:12px;color:#6b7280;text-align:center}
+.aw-hf-head{border-bottom:1px dashed #d7e8dc;padding-bottom:6px;margin-bottom:14px}
+.aw-hf-foot{border-top:1px dashed #d7e8dc;padding-top:6px;margin-top:18px}
 .aw-seg{display:inline-flex;border:1px solid #d7e8dc;border-radius:10px;overflow:hidden;background:#fff}
 .aw-seg button{padding:7px 12px;border:0;background:transparent;font-size:13px;cursor:pointer;color:#17402a}
 .aw-seg button.is-active{background:#00872a;color:#fff}
@@ -1116,6 +1164,7 @@ const CSS = `
   .aw-paper{width:auto;max-width:none;min-height:0!important;padding:0!important;border:0;box-shadow:none;border-radius:0;margin:0}
   .aw-prose{min-height:0}
   .aw-paper{zoom:1!important}
+  .aw-hf{display:none!important}
   .aw-pagebreak{break-after:page;border:0;margin:0;height:0}
   .aw-pagebreak:after{display:none}
 }

@@ -21,14 +21,17 @@ const toHalfPoints = (v: unknown): number | undefined => {
   return Math.max(2, Math.round(pt * 2));
 };
 
-export type DocxPage = { widthMm: number; heightMm: number; landscape: boolean; marginVMm: number; marginHMm: number };
+export type DocxPage = {
+  widthMm: number; heightMm: number; landscape: boolean; marginVMm: number; marginHMm: number;
+  header?: string; footer?: string; pageNumbers?: boolean;
+};
 
 export async function buildDocxBlob(title: string, doc: JSONContent, page?: DocxPage): Promise<Blob> {
   const d: Docx = await import("docx");
   const {
     Document, Packer, Paragraph: P, TextRun, HeadingLevel, AlignmentType, Table: T, TableRow,
     TableCell, WidthType, ShadingType, LevelFormat, BorderStyle, PageOrientation,
-    ExternalHyperlink, PageBreak, LineRuleType,
+    ExternalHyperlink, PageBreak, LineRuleType, Header, Footer, PageNumber,
   } = d;
 
   const headingLevels = [
@@ -203,6 +206,25 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
     style: { paragraph: { indent: { left: 720 * (i + 1), hanging: 360 } } },
   }));
 
+  const grey = { size: 18, color: "6B7280" };
+  const headerPart = page?.header
+    ? {
+        default: new Header({
+          children: [new P({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: page.header, ...grey })] })],
+        }),
+      }
+    : undefined;
+  const footKids: (string | (typeof PageNumber)[keyof typeof PageNumber])[] = [];
+  if (page?.footer) footKids.push(page.footer + (page.pageNumbers ? "   \u00B7   " : ""));
+  if (page?.pageNumbers) footKids.push("Page ", PageNumber.CURRENT, " of ", PageNumber.TOTAL_PAGES);
+  const footerPart = footKids.length
+    ? {
+        default: new Footer({
+          children: [new P({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: footKids, ...grey })] })],
+        }),
+      }
+    : undefined;
+
   const tw = (mm: number) => Math.round((mm / 25.4) * 1440);
   const file = new Document({
     creator: "ALIMXL Write",
@@ -227,6 +249,8 @@ export async function buildDocxBlob(title: string, doc: JSONContent, page?: Docx
             },
           }
         : {},
+      headers: headerPart,
+      footers: footerPart,
       children: children.length ? children : [new P("")],
     }],
   });
