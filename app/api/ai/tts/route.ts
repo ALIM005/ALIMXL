@@ -6,7 +6,6 @@ import { verifyLicense } from "../../../../lib/license-core.mjs";
 import { LICENSE_PUBLIC_KEY_JWK } from "../../../../lib/license-public-key";
 
 export const maxDuration = 30;
-export const runtime = "nodejs";
 
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_TEXT_CHARS = 600;
