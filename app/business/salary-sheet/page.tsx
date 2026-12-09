@@ -1613,7 +1613,7 @@ export default function SalarySheetPage() {
           <p className="eyebrow">Payroll Service</p>
           <h1>Advanced Salary Sheet</h1>
           <p className="subtitle">
-            MongoDB connected enterprise payroll system with salary automation,
+            Enterprise payroll system with salary automation,
             validation, edit, delete, filters, CSV export, printable payslip,
             compliance scoring, anomaly detection and bulk Excel/PDF paste import.
           </p>
@@ -1652,7 +1652,7 @@ export default function SalarySheetPage() {
               <button type="button" onClick={handleAddCustomField}>
                 Add Field
               </button>
-              <p>New fields will be added to form, table and MongoDB record.</p>
+              <p>New fields will be added to the form and table.</p>
             </div>
           )}
         </div>
