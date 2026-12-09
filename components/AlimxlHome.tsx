@@ -3840,6 +3840,22 @@ function AlimxlHomeContent({
           }
         }
 
+        /* axh vip open button */
+        .axh-hero .axh-hero-open {
+          border: 2px solid #f5e65c;
+          background: linear-gradient(
+            #ffffff,
+            #eafbd3 55%,
+            #b9e86b
+          );
+          color: #0b3d12;
+          box-shadow: 0 0 10px rgba(205, 255, 120, 0.6);
+        }
+
+        .axh-hero .axh-hero-open:hover:not(:disabled) {
+          filter: brightness(1.05);
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .axh-root *,
           .axh-root *::before,
