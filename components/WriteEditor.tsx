@@ -483,6 +483,11 @@ const ImagePro = ImageExt.extend({
         parseHTML: (el: HTMLElement) => el.getAttribute("data-align") || "left",
         renderHTML: (attrs: Record<string, unknown>) => ({ "data-align": String(attrs.align || "left") }),
       },
+      wrap: {
+        default: "none",
+        parseHTML: (el: HTMLElement) => el.getAttribute("data-wrap") || "none",
+        renderHTML: (attrs: Record<string, unknown>) => ({ "data-wrap": String(attrs.wrap || "none") }),
+      },
     };
   },
   addNodeView() {
@@ -525,21 +530,24 @@ const ImagePro = ImageExt.extend({
         });
         bar.appendChild(b);
       };
-      mk("Left", () => commit({ align: "left" }));
-      mk("Center", () => commit({ align: "center" }));
-      mk("Right", () => commit({ align: "right" }));
+      mk("Left", () => commit({ align: "left", wrap: "none" }));
+      mk("Center", () => commit({ align: "center", wrap: "none" }));
+      mk("Right", () => commit({ align: "right", wrap: "none" }));
+      mk("Wrap L", () => commit({ align: "left", wrap: "left" }));
+      mk("Wrap R", () => commit({ align: "right", wrap: "right" }));
       mk("Delete", () => {
         const pos = posNow();
         if (typeof pos === "number") editor.view.dispatch(editor.view.state.tr.delete(pos, pos + node.nodeSize));
       });
 
       const apply = () => {
-        const a = node.attrs as { src?: string; alt?: string | null; width?: number | null; align?: string | null };
+        const a = node.attrs as { src?: string; alt?: string | null; width?: number | null; align?: string | null; wrap?: string | null };
         const src = String(a.src ?? "");
         if (img.getAttribute("src") !== src) img.src = src;
         img.alt = a.alt ? String(a.alt) : "";
         img.style.width = a.width ? a.width + "px" : "";
         dom.dataset.align = a.align || "left";
+        dom.dataset.wrap = a.wrap || "none";
       };
       apply();
 
@@ -1791,6 +1799,9 @@ select.aw-cta option{color:#10231a;background:#fff}
 .aw-img.ProseMirror-selectednode .aw-img-bar{display:flex}
 .aw-img-bar button{border:0;background:transparent;font-size:12px;font-weight:600;padding:6px 9px;border-radius:999px;cursor:pointer;color:#10231a}
 .aw-img-bar button:hover{background:#e6f4ea}
+.aw-img[data-wrap="left"]{float:left;margin:6px 14px 6px 0;max-width:60%}
+.aw-img[data-wrap="right"]{float:right;margin:6px 0 6px 14px;max-width:60%}
+.aw-prose::after{content:"";display:block;clear:both}
 .aw-img-size{display:none;position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 6px;border-radius:6px;line-height:1.3}
 .aw-img.is-resizing .aw-img-size{display:block}
 @media print{.aw-h,.aw-img-bar,.aw-img-size{display:none!important}.aw-img-box{outline:0!important}}
