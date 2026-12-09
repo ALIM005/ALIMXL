@@ -8,6 +8,7 @@ import React, {
   useRef,
   useTransition,
 } from "react";
+import Link from "next/link";
  
 /* ============================================================
    TYPES
@@ -690,6 +691,14 @@ export default function SmartPharmacyHub() {
       <header className={cn("sticky top-0 z-40 backdrop-blur-xl border-b", isDark ? "bg-[#0a0f1e]/90" : "bg-white/90", border)}>
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 h-16">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Link href="/" className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors", softBg, hoverBg2)}>
+                <span>🏠</span><span className="hidden sm:inline">হোম</span>
+              </Link>
+              <Link href="/business" className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors", softBg, hoverBg2)}>
+                <span>←</span><span className="hidden sm:inline">Business</span>
+              </Link>
+            </div>
             <div className="flex items-center gap-2.5 shrink-0">
               <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
                 <span className="text-white text-sm">⚕</span>
