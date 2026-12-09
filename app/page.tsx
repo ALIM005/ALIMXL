@@ -5941,6 +5941,34 @@ export default function ExcelStudioPage() {
 
   const [openToolbarMenu, setOpenToolbarMenu] = useState<"new" | "open" | "save" | null>(null);
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>([]);
+  const [writeRecent, setWriteRecent] = useState<{ id: string; name: string; openedAt: string }[]>([]);
+  useEffect(() => {
+    const load = () => {
+      try {
+        const raw = window.localStorage.getItem("alimxl-write-docs-v2");
+        const parsed = raw ? (JSON.parse(raw) as { docs?: { id?: string; title?: string; at?: number }[] }) : null;
+        const docs = parsed && Array.isArray(parsed.docs) ? parsed.docs : [];
+        setWriteRecent(
+          docs
+            .filter((d) => d && typeof d.id === "string" && d.id && typeof d.at === "number" && d.at > 0)
+            .map((d) => ({
+              id: "write:" + d.id,
+              name: (d.title || "").trim() || "Untitled document",
+              openedAt: new Date(d.at as number).toISOString(),
+            })),
+        );
+      } catch {
+        setWriteRecent([]);
+      }
+    };
+    load();
+    window.addEventListener("focus", load);
+    window.addEventListener("storage", load);
+    return () => {
+      window.removeEventListener("focus", load);
+      window.removeEventListener("storage", load);
+    };
+  }, []);
   useEffect(() => {
     saveRecentFilesToStorage(recentFiles);
   }, [recentFiles]);
@@ -17113,7 +17141,7 @@ export default function ExcelStudioPage() {
       {showHomeScreen && (
         <AlimxlHome
           templates={BUILT_IN_TEMPLATES}
-          recentFiles={recentFiles}
+          recentFiles={[...recentFiles, ...writeRecent]}
           onImportData={() => openHomeDataPicker("import")}
           onExportData={() => setHomeDataTools("export")}
           onBackupRestore={() => setHomeDataTools("backup")}
@@ -17165,6 +17193,21 @@ export default function ExcelStudioPage() {
           }}
           onRecent={(id) => {
             const recent = recentFiles.find((item) => item.id === id);
+          if (id.startsWith("write:")) {
+            const docId = id.slice(6);
+            try {
+              const raw = window.localStorage.getItem("alimxl-write-docs-v2");
+              const store = raw ? (JSON.parse(raw) as { docs?: { id?: string }[]; activeId?: string }) : null;
+              if (store && Array.isArray(store.docs) && store.docs.some((d) => d && d.id === docId)) {
+                store.activeId = docId;
+                window.localStorage.setItem("alimxl-write-docs-v2", JSON.stringify(store));
+                window.location.assign("/write");
+                return;
+              }
+            } catch {
+              // fall through
+            }
+          }
 
             if (!recent) return;
 

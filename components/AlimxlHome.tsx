@@ -1818,7 +1818,7 @@ function AlimxlHomeContent({
 
                           <span className="axh-recent-file-name">
                             <strong>{file.name}</strong>
-                            <small>ALIMXL workbook</small>
+                            <small>{String(file.id).startsWith("write:") ? "ALIMXL Write document" : "ALIMXL workbook"}</small>
                           </span>
 
                           <span
