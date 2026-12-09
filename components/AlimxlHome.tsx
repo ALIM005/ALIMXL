@@ -3663,6 +3663,63 @@ function AlimxlHomeContent({
           }
         }
 
+        /* axh compact mobile hero */
+        @media (max-width: 600px) {
+          .axh-hero {
+            min-height: 0;
+          }
+
+          .axh-hero-copy {
+            padding: 14px 14px 14px 14px;
+          }
+
+          .axh-hero-copy > p:first-child {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.3;
+          }
+
+          .axh-hero h1 {
+            margin-top: 2px;
+            font-size: 26px;
+            letter-spacing: -0.5px;
+            line-height: 1.1;
+            white-space: nowrap;
+          }
+
+          .axh-hero-description {
+            margin-top: 4px !important;
+            font-size: 11.5px;
+            line-height: 1.35;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+          }
+
+          .axh-hero-buttons {
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+            padding-right: 50px;
+          }
+
+          .axh-gold-button,
+          .axh-hero-open {
+            flex: 1 1 auto;
+            min-width: 0;
+            gap: 6px;
+            padding: 8px 10px;
+            font-size: 12px !important;
+            white-space: nowrap;
+          }
+
+          .axh-hero-buttons svg {
+            width: 16px;
+            height: 16px;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .axh-root *,
           .axh-root *::before,
