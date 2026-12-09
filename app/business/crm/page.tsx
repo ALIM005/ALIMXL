@@ -596,17 +596,17 @@ export default function CRMPage() {
     <main className="relative min-h-screen overflow-hidden bg-[#050816] text-zinc-100">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.12),transparent_24%),radial-gradient(circle_at_bottom_left,rgba(139,92,246,0.12),transparent_24%)]" />
 
-      <div className="relative z-10 p-4 md:p-6 xl:p-8">
-        <div className="mx-auto max-w-[1900px] space-y-8">
-          <section className="relative overflow-hidden rounded-[38px] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-2xl md:p-8">
+      <div className="relative z-10 px-4 py-2 md:px-6 md:py-3 xl:px-8 xl:py-4">
+        <div className="mx-auto max-w-[1900px] space-y-5">
+          <section className="relative overflow-hidden rounded-[38px] border border-white/10 bg-white/[0.04] px-6 py-3 backdrop-blur-2xl md:px-8 md:py-4">
             <div className="relative flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
               <div className="max-w-3xl">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-500/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-cyan-300">
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-500/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-cyan-300">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
                   AI CRM Intelligence Active
                 </div>
-                <h1 className="text-4xl font-black tracking-tight text-white md:text-6xl">CRM Dashboard</h1>
-                <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-400 md:text-base">
+                <h1 className="text-3xl font-black tracking-tight text-white md:text-4xl">CRM Dashboard</h1>
+                <p className="mt-1 max-w-2xl text-sm leading-5 text-zinc-400 md:text-sm">
                   Customer pipeline, deal tracking and engagement insights. Data is stored offline in this browser.
                 </p>
               </div>
