@@ -2837,25 +2837,25 @@ EMP-001	John Doe	Executive	HR	50000	January	2026	Draft`}
           gap: 14px;
         }
 
-        .field {
+        .form-grid :global(.field) {
           display: flex;
           flex-direction: column;
           gap: 7px;
         }
 
-        .field span {
+        .form-grid :global(.field span) {
           color: #334155;
           font-weight: 800;
           font-size: 13px;
         }
 
-        .field b {
+        .form-grid :global(.field b) {
           color: #ef4444;
         }
 
-        .field input,
-        .field select,
-        .field textarea {
+        .form-grid :global(.field input),
+        .form-grid :global(.field select),
+        .form-grid :global(.field textarea) {
           width: 100%;
           padding: 12px;
           border: 1px solid #d1d5db;
@@ -2863,22 +2863,22 @@ EMP-001	John Doe	Executive	HR	50000	January	2026	Draft`}
           background: #fff;
         }
 
-        .field input[readonly] {
+        .form-grid :global(.field input[readonly]) {
           color: #065f46;
           background: #ecfdf5;
           font-weight: 900;
         }
 
-        .field textarea {
+        .form-grid :global(.field textarea) {
           min-height: 90px;
           resize: vertical;
         }
 
-        .textarea-field {
+        .form-grid :global(.textarea-field) {
           grid-column: span 3;
         }
 
-        .field small {
+        .form-grid :global(.field small) {
           color: #dc2626;
           font-weight: 800;
         }
@@ -3071,7 +3071,7 @@ EMP-001	John Doe	Executive	HR	50000	January	2026	Draft`}
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
 
-          .textarea-field {
+          .form-grid :global(.textarea-field) {
             grid-column: span 2;
           }
 
@@ -3109,7 +3109,7 @@ EMP-001	John Doe	Executive	HR	50000	January	2026	Draft`}
             grid-template-columns: 1fr;
           }
 
-          .textarea-field {
+          .form-grid :global(.textarea-field) {
             grid-column: span 1;
           }
 
