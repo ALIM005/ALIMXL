@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
-import HrBar from "./hr-bar";
+import HrShell from "./hr-shell";
 
 export default function HrLayout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <HrBar />
-      {children}
-    </>
-  );
+  return <HrShell>{children}</HrShell>;
 }
