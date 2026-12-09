@@ -1152,7 +1152,17 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
             />
           </div>
         </div>
-        <div className="aw-actions">
+        <input type="checkbox" id="aw-menu-chk" className="aw-menu-chk" tabIndex={-1} aria-hidden="true" />
+        <label htmlFor="aw-menu-chk" className="aw-menu-btn" aria-label="Menu" title="Menu">☰</label>
+        <div
+          className="aw-actions"
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("button")) {
+              const c = document.getElementById("aw-menu-chk") as HTMLInputElement | null;
+              if (c) c.checked = false;
+            }
+          }}
+        >
           <span className="aw-status">
             {save === "saving" ? "Saving…" : save === "saved" ? "Saved on this device" : save === "full" ? "Storage full — download .docx" : ""}
           </span>
@@ -1840,6 +1850,30 @@ select.aw-cta option{color:#10231a;background:#fff}
 .aw-footer{position:sticky;bottom:0;display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:8px 20px;background:#04290f;color:#c8e6cf;font-size:12px;border-top:2px solid #f5c518}
 .aw-footer-note{margin-left:auto;color:#f5c518}
 @media (max-width:700px){.aw-paper{padding:20px 16px!important;min-height:600px!important}.aw-status{display:none}}
+.aw-menu-chk,.aw-menu-btn{display:none}
+@media (max-width:700px){
+.aw-header{flex-wrap:wrap;gap:8px;padding:8px 10px}
+.aw-back{padding:6px 10px!important;font-size:14px;flex:0 0 auto}
+.aw-logo{display:none}
+.aw-brand{flex:1 1 0;min-width:0;gap:8px}
+.aw-brand-text{min-width:0;flex:1}
+.aw-brand-text strong{display:none}
+.aw-title{width:100%;min-width:0;font-size:15px}
+.aw-menu-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:42px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:10px;color:#fff;font-size:22px;line-height:1;cursor:pointer;user-select:none}
+.aw-actions{display:none;flex:0 0 100%;flex-direction:column;align-items:stretch;gap:6px;padding:8px;background:rgba(0,0,0,.28);border-radius:12px;max-height:62vh;overflow-y:auto}
+.aw-menu-chk:checked ~ .aw-actions{display:flex}
+.aw-actions .aw-cta{width:100%;justify-content:flex-start}
+.aw-tabs{width:calc(100% - 16px);overflow-x:auto;margin-top:6px}
+.aw-ribbon{width:calc(100% - 16px);margin-top:6px;border-radius:12px}
+.aw-rbody{flex-wrap:nowrap;overflow-x:auto;padding:4px 6px;min-height:44px;-webkit-overflow-scrolling:touch}
+.aw-rbody>*{flex:0 0 auto}
+.aw-picklist{position:fixed!important;left:8px;right:8px;top:auto!important;bottom:8px;width:auto;min-width:0;max-height:50vh;z-index:200}
+.aw-stage{padding:8px 6px 24px}
+.aw-footer{flex-wrap:wrap;gap:4px 12px;padding:6px 10px;font-size:12px}
+.aw-footer>span:nth-child(2){display:none}
+.aw-footer-note,.aw-jumpbar{display:none!important}
+.aw-jump{right:14px;bottom:84px;width:42px;height:42px}
+}
 @media print{
   .aw-no-print{display:none!important}
   .aw-root{background:#fff}
