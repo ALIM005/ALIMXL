@@ -15,7 +15,7 @@ import { TaskList, TaskItem } from "@tiptap/extension-list";
 import { Table, TableRow, TableHeader, TableCell } from "@tiptap/extension-table";
 import { Extension, Node as TiptapNode } from "@tiptap/core";
 import ImageExt from "@tiptap/extension-image";
-import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import {
@@ -474,7 +474,7 @@ function ScrollJump() {
 }
 
 const ImagePro = ImageExt.extend({
-  draggable: true,
+  draggable: false,
   addAttributes() {
     return {
       ...this.parent?.(),
@@ -535,6 +535,8 @@ const ImagePro = ImageExt.extend({
       mk("Right", () => commit({ align: "right", wrap: "none" }));
       mk("Wrap L", () => commit({ align: "left", wrap: "left" }));
       mk("Wrap R", () => commit({ align: "right", wrap: "right" }));
+      mk("↑", () => moveBy(-1));
+      mk("↓", () => moveBy(1));
       mk("Delete", () => {
         const pos = posNow();
         if (typeof pos === "number") editor.view.dispatch(editor.view.state.tr.delete(pos, pos + node.nodeSize));
@@ -582,6 +584,205 @@ const ImagePro = ImageExt.extend({
           window.addEventListener("pointerup", up);
         });
       });
+
+      const tailFix = (tr: Transaction) => {
+        const last = tr.doc.lastChild;
+        if (last && last.type.name === "image") {
+          tr.insert(tr.doc.content.size, editor.schema.nodes.paragraph.create());
+        }
+      };
+
+      const moveBy = (dir: -1 | 1) => {
+        const from = posNow();
+        if (typeof from !== "number") return;
+        const $f = editor.state.doc.resolve(from);
+        const parent = $f.parent;
+        const sibIdx = $f.index() + dir;
+        if (sibIdx < 0 || sibIdx >= parent.childCount) return;
+        const sib = parent.child(sibIdx);
+        const tr = editor.state.tr;
+        tr.delete(from, from + node.nodeSize);
+        tr.insert(dir < 0 ? from - sib.nodeSize : from + sib.nodeSize, node);
+        tailFix(tr);
+        editor.view.dispatch(tr.scrollIntoView());
+      };
+
+      const dropAt = (to: number, px: number) => {
+        const from = posNow();
+        if (typeof from !== "number") return;
+        const pr = editor.view.dom.getBoundingClientRect();
+        const rel = pr.width ? (px - pr.left) / pr.width : 0.5;
+        const wrapped = node.attrs.wrap === "left" || node.attrs.wrap === "right";
+        const al = wrapped ? node.attrs.align : rel < 0.33 ? "left" : rel > 0.67 ? "right" : "center";
+        const size = node.nodeSize;
+        const tr = editor.state.tr;
+        if (to === from || to === from + size) {
+          tr.setNodeMarkup(from, undefined, { ...node.attrs, align: al });
+        } else {
+          tr.delete(from, from + size);
+          tr.insert(to > from ? to - size : to, node.type.create({ ...node.attrs, align: al }));
+          tailFix(tr);
+        }
+        editor.view.dispatch(tr.scrollIntoView());
+      };
+
+      let lastTouch = false;
+      box.addEventListener("contextmenu", (e) => {
+        if (lastTouch) e.preventDefault();
+      });
+
+      const startDrag = (ev: PointerEvent) => {
+        const t = ev.target as HTMLElement | null;
+        if (t && t.closest && t.closest(".aw-h, .aw-img-bar")) return;
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
+        const touch = ev.pointerType !== "mouse";
+        lastTouch = touch;
+        const sx = ev.clientX;
+        const sy = ev.clientY;
+        let x = sx;
+        let y = sy;
+        let live = false;
+        let target: number | null = null;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        let raf = 0;
+        let ghost: HTMLElement | null = null;
+        let line: HTMLElement | null = null;
+
+        const blockMove = (e: TouchEvent) => {
+          if (e.cancelable) e.preventDefault();
+        };
+
+        const cleanup = () => {
+          if (timer) clearTimeout(timer);
+          if (raf) cancelAnimationFrame(raf);
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onCancel);
+          window.removeEventListener("touchmove", blockMove);
+          window.removeEventListener("keydown", onKey);
+          if (ghost) ghost.remove();
+          if (line) line.remove();
+          dom.classList.remove("is-dragging");
+          document.body.style.userSelect = "";
+          live = false;
+        };
+
+        const place = () => {
+          const hit = editor.view.posAtCoords({ left: x, top: y });
+          if (!hit) return;
+          const doc = editor.state.doc;
+          const $p = doc.resolve(hit.pos);
+          let bs = -1;
+          let be = -1;
+          if ($p.depth >= 1) {
+            bs = $p.before(1);
+            be = $p.after(1);
+          } else if (hit.inside >= 0) {
+            const nn = doc.nodeAt(hit.inside);
+            if (nn) {
+              bs = hit.inside;
+              be = hit.inside + nn.nodeSize;
+            }
+          }
+          let ins = hit.pos;
+          let ly = y;
+          let lr: DOMRect | null = null;
+          if (bs >= 0) {
+            const bd = editor.view.nodeDOM(bs) as HTMLElement | null;
+            if (bd && bd.getBoundingClientRect) {
+              const r = bd.getBoundingClientRect();
+              const before = y < r.top + r.height / 2;
+              ins = before ? bs : be;
+              ly = before ? r.top : r.bottom;
+              lr = r;
+            }
+          }
+          target = ins;
+          if (line) {
+            const pr = editor.view.dom.getBoundingClientRect();
+            line.style.display = "block";
+            line.style.left = (lr ? lr.left : pr.left) + "px";
+            line.style.width = (lr ? lr.width : pr.width) + "px";
+            line.style.top = ly - 2 + "px";
+          }
+        };
+
+        const tick = () => {
+          if (!live) return;
+          if (ghost) {
+            ghost.style.left = x - 40 + "px";
+            ghost.style.top = y - (touch ? 90 : 30) + "px";
+          }
+          if (y < 110) window.scrollBy(0, -16);
+          else if (y > window.innerHeight - 90) window.scrollBy(0, 16);
+          place();
+          raf = requestAnimationFrame(tick);
+        };
+
+        const start = () => {
+          live = true;
+          const pos = posNow();
+          if (typeof pos === "number") editor.commands.setNodeSelection(pos);
+          dom.classList.add("is-dragging");
+          document.body.style.userSelect = "none";
+          const r = img.getBoundingClientRect();
+          ghost = document.createElement("div");
+          ghost.className = "aw-drag-ghost";
+          const gi = document.createElement("img");
+          gi.src = img.src;
+          gi.draggable = false;
+          gi.style.width = Math.min(160, r.width || 160) + "px";
+          gi.style.height = "auto";
+          ghost.appendChild(gi);
+          line = document.createElement("div");
+          line.className = "aw-drop-line";
+          line.style.display = "none";
+          document.body.append(ghost, line);
+          if (touch) {
+            window.addEventListener("touchmove", blockMove, { passive: false });
+            if (navigator.vibrate) navigator.vibrate(15);
+          }
+          tick();
+        };
+
+        const onMove = (e: PointerEvent) => {
+          if (e.pointerId !== ev.pointerId) return;
+          x = e.clientX;
+          y = e.clientY;
+          if (!live) {
+            const d = Math.hypot(x - sx, y - sy);
+            if (touch) {
+              if (d > 10) cleanup();
+            } else if (d > 5) {
+              start();
+            }
+          }
+        };
+        const onUp = (e: PointerEvent) => {
+          if (e.pointerId !== ev.pointerId) return;
+          const was = live;
+          const tg = target;
+          const px = e.clientX;
+          cleanup();
+          if (was && tg !== null) dropAt(tg, px);
+        };
+        const onCancel = () => cleanup();
+        const onKey = (e: KeyboardEvent) => {
+          if (e.key === "Escape") cleanup();
+        };
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onCancel);
+        window.addEventListener("keydown", onKey);
+        if (touch) {
+          timer = setTimeout(() => {
+            timer = null;
+            start();
+          }, 350);
+        }
+      };
+      box.addEventListener("pointerdown", startDrag);
 
       return {
         dom,
@@ -1799,6 +2000,10 @@ select.aw-cta option{color:#10231a;background:#fff}
 .aw-img.ProseMirror-selectednode .aw-img-bar{display:flex}
 .aw-img-bar button{border:0;background:transparent;font-size:12px;font-weight:600;padding:6px 9px;border-radius:999px;cursor:pointer;color:#10231a}
 .aw-img-bar button:hover{background:#e6f4ea}
+.aw-img-box{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.aw-img.is-dragging{opacity:.35}
+.aw-drag-ghost{position:fixed;z-index:200;pointer-events:none;opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.35);border-radius:6px;overflow:hidden;line-height:0}
+.aw-drop-line{position:fixed;z-index:199;height:4px;background:#00872a;border-radius:2px;pointer-events:none;box-shadow:0 0 0 2px rgba(0,135,42,.25)}
 .aw-img[data-wrap="left"]{float:left;margin:6px 14px 6px 0;max-width:60%}
 .aw-img[data-wrap="right"]{float:right;margin:6px 0 6px 14px;max-width:60%}
 .aw-prose::after{content:"";display:block;clear:both}
