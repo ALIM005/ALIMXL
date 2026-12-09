@@ -42,6 +42,34 @@ function errorMessage(
     return error instanceof Error ? error.message : fallback;
 }
 
+const WRITE_KEY = "alimxl-write-docs-v2";
+
+interface WriteDocRow {
+    id: string;
+    name: string;
+    at: number;
+}
+
+function readWriteDocs(): WriteDocRow[] {
+    if (typeof window === "undefined") return [];
+    try {
+        const raw = window.localStorage.getItem(WRITE_KEY);
+        const parsed = raw
+            ? (JSON.parse(raw) as { docs?: { id?: string; title?: string; at?: number }[] })
+            : null;
+        if (!parsed || !Array.isArray(parsed.docs)) return [];
+        return parsed.docs
+            .filter((d) => d && typeof d.id === "string" && d.id)
+            .map((d) => ({
+                id: d.id as string,
+                name: (d.title || "").trim() || "Untitled document",
+                at: typeof d.at === "number" ? d.at : 0,
+            }));
+    } catch {
+        return [];
+    }
+}
+
 export default function MyFiles({
     open,
     onClose,
@@ -220,6 +248,85 @@ export default function MyFiles({
         } finally {
             actionLock.current = false;
             setBusyId(null);
+        }
+    }
+
+    const [writeDocs, setWriteDocs] = useState<WriteDocRow[]>([]);
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        let cancelled = false;
+
+        void Promise.resolve().then(() => {
+            if (!cancelled) {
+                setWriteDocs(readWriteDocs());
+            }
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [open]);
+
+    function openWriteDoc(id: string) {
+        try {
+            const raw = window.localStorage.getItem(WRITE_KEY);
+            const store = raw
+                ? (JSON.parse(raw) as { docs?: { id?: string }[]; activeId?: string })
+                : null;
+
+            if (!store || !Array.isArray(store.docs) || !store.docs.some((d) => d && d.id === id)) {
+                setError("ডকুমেন্টটি পাওয়া যায়নি।");
+                return;
+            }
+
+            store.activeId = id;
+            window.localStorage.setItem(WRITE_KEY, JSON.stringify(store));
+            window.location.assign("/write");
+        } catch (cause) {
+            setError(errorMessage(cause, "ডকুমেন্ট খোলা যায়নি।"));
+        }
+    }
+
+    function deleteWriteDoc(id: string, name: string) {
+        if (actionLock.current) {
+            return;
+        }
+
+        try {
+            const raw = window.localStorage.getItem(WRITE_KEY);
+            const store = raw
+                ? (JSON.parse(raw) as { docs?: { id?: string }[]; activeId?: string })
+                : null;
+
+            if (!store || !Array.isArray(store.docs)) {
+                setError("ডকুমেন্টের তালিকা পাওয়া যায়নি।");
+                return;
+            }
+
+            if (store.docs.length <= 1) {
+                setError("Write-এ অন্তত একটি ডকুমেন্ট থাকতে হবে, তাই শেষটি ডিলিট করা যাবে না।");
+                return;
+            }
+
+            if (!window.confirm(`"${name}" ডিলিট করবেন?\n\nএই কাজ ফিরিয়ে নেওয়া যাবে না।`)) {
+                return;
+            }
+
+            store.docs = store.docs.filter((d) => !(d && d.id === id));
+
+            if (store.activeId === id) {
+                store.activeId = (store.docs[0] && store.docs[0].id) || "";
+            }
+
+            window.localStorage.setItem(WRITE_KEY, JSON.stringify(store));
+            setWriteDocs(readWriteDocs());
+            setError("");
+        } catch (cause) {
+            setError(errorMessage(cause, "ডকুমেন্ট ডিলিট করা যায়নি।"));
         }
     }
 
@@ -431,6 +538,56 @@ export default function MyFiles({
                                 );
                             })}
                         </ul>
+                    )}
+                {writeDocs.length > 0 && (
+                        <div className="mt-6">
+                            <h3 className="mb-2 text-sm font-bold text-[#106ebe]">
+                                ALIMXL Write ডকুমেন্ট
+                            </h3>
+
+                            <ul className="space-y-3">
+                                {writeDocs.map((doc) => (
+                                    <li
+                                        key={doc.id}
+                                        className="rounded-lg border border-gray-200 p-4"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="wrap-break-word font-semibold">
+                                                    {doc.name}
+                                                </p>
+
+                                                <p className="mt-1 text-xs text-gray-500">
+                                                    {doc.at > 0
+                                                        ? "শেষ সেভ: " + formatDate(new Date(doc.at).toISOString())
+                                                        : "এখনো সেভ হয়নি"}
+                                                </p>
+                                            </div>
+
+                                            <div className="flex shrink-0 gap-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={busy}
+                                                    onClick={() => openWriteDoc(doc.id)}
+                                                    className="rounded-md bg-[#106ebe] px-3 py-2 text-sm text-white hover:bg-[#005a9e] disabled:opacity-50"
+                                                >
+                                                    ওপেন
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    disabled={busy}
+                                                    onClick={() => deleteWriteDoc(doc.id, doc.name)}
+                                                    className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                                >
+                                                    ডিলিট
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     )}
                 </div>
 
