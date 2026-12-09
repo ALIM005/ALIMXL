@@ -718,14 +718,14 @@ export default function CRMPage() {
                 <p className="mt-1 text-sm text-zinc-400">{filtered.length} result(s)</p>
               </div>
               <div className="flex flex-col gap-3 md:flex-row">
-                <div className="flex h-11 overflow-hidden rounded-2xl border border-white/10 text-sm font-semibold">
+                <div className="flex h-11 shrink-0 overflow-hidden rounded-2xl border border-white/10 text-sm font-semibold">
                   {(["table", "board"] as const).map((v) => (
                     <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={cn("px-4", view === v ? "bg-cyan-500/20 text-cyan-300" : "text-zinc-400 hover:bg-white/[0.06]")}>
                       {v === "table" ? "Table" : "Board"}
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={() => setOverdueOnly((v) => !v)} aria-pressed={overdueOnly} className={cn("h-11 rounded-2xl border px-4 text-sm font-semibold", overdueOnly ? "border-rose-400/30 bg-rose-500/15 text-rose-300" : "border-white/10 text-zinc-400 hover:bg-white/[0.06]")}>
+                <button type="button" onClick={() => setOverdueOnly((v) => !v)} aria-pressed={overdueOnly} className={cn("h-11 shrink-0 whitespace-nowrap rounded-2xl border px-4 text-sm font-semibold", overdueOnly ? "border-rose-400/30 bg-rose-500/15 text-rose-300" : "border-white/10 text-zinc-400 hover:bg-white/[0.06]")}>
                   Overdue only
                 </button>
                 <input aria-label="Search customers" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customers..." className={inputCls} />
@@ -912,11 +912,11 @@ export default function CRMPage() {
               </select>
               <input className={inputCls} type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
               <input className={inputCls} type="tel" placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-              <label className="flex items-center gap-3 text-sm text-zinc-400">
+              <label className="flex items-center gap-3 whitespace-nowrap text-sm text-zinc-400">
                 Follow-up
                 <input className={inputCls} type="date" value={form.followUp} onChange={(e) => setForm({ ...form, followUp: e.target.value })} />
               </label>
-              <div className="flex items-center rounded-2xl border border-white/10 px-4 text-sm text-zinc-400">
+              <div className="flex h-11 items-center rounded-2xl border border-white/10 px-4 text-sm text-zinc-400">
                 AI Score: {scoreFor(form.stage, form.status, form.priority)}%
               </div>
             </div>
