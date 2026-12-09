@@ -19,11 +19,17 @@ export default function HrShell({ children }: { children: ReactNode }) {
   return (
     <>
       {!isHub && (
-        <div className="border-b border-[#D9E6DC] bg-white px-4 py-2">
+        <div
+          className="px-4 py-2"
+          style={{
+            background: "linear-gradient(90deg,#003A14 0%,#006228 55%,#00842B 100%)",
+            borderBottom: "3px solid #F5B800",
+          }}
+        >
           <Link
             href="/business/hr"
-            className="text-sm font-semibold hover:underline"
-            style={{ color: "#006B2D", WebkitTextFillColor: "#006B2D" }}
+            className="inline-flex items-center rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-sm font-semibold hover:bg-white/20"
+            style={{ color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" }}
           >
             ← HR ম্যানেজমেন্ট
           </Link>
