@@ -90,6 +90,9 @@ const scoreFor = (stage: Stage, status: Status, priority: Priority) => {
 const hoursAgo = (h: number) =>
   new Date(Date.now() - h * 3600000).toISOString();
 
+const localDay = (d: Date = new Date()) =>
+  d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
 type SeedRow = Omit<Customer, "email" | "phone" | "followUp" | "notes" | "tasks">;
 
 const rawSeed = (): SeedRow[] => [
@@ -103,9 +106,10 @@ const rawSeed = (): SeedRow[] => [
 const makeSeed = (): Customer[] =>
   rawSeed().map((c, i) => ({
     ...c,
+    aiScore: scoreFor(c.stage, c.status, c.priority),
     email: c.name.toLowerCase().replace(/[^a-z]+/g, ".") + "@example.com",
     phone: "",
-    followUp: new Date(Date.now() + (i - 1) * 86400000).toISOString().slice(0, 10),
+    followUp: localDay(new Date(Date.now() + (i - 1) * 86400000)),
     notes: [],
     tasks: [],
   }));
@@ -252,7 +256,7 @@ export default function CRMPage() {
   }, [search, stageFilter, statusFilter, sortBy]);
 
   useEffect(() => {
-    setTodayStr(new Date().toISOString().slice(0, 10));
+    setTodayStr(localDay());
   }, []);
 
   const filtered = useMemo(() => {
@@ -268,7 +272,7 @@ export default function CRMPage() {
         match &&
         (stageFilter === "All" || c.stage === stageFilter) &&
         (statusFilter === "All" || c.status === statusFilter) &&
-        (!overdueOnly || (c.stage !== "Won" && !!c.followUp && c.followUp < new Date().toISOString().slice(0, 10)))
+        (!overdueOnly || (c.stage !== "Won" && !!c.followUp && c.followUp < localDay()))
       );
     });
     return [...list].sort((a, b) => {
@@ -334,7 +338,7 @@ export default function CRMPage() {
     if (late.length) out.push("Overdue follow-up: " + late.map((c) => c.name).join(", ") + ".");
     if (!out.length) out.push("Add customers to generate insights.");
     return out;
-  }, [customers]);
+  }, [customers, todayStr]);
 
   const openAdd = () => {
     setEditingId(null);
@@ -529,7 +533,7 @@ export default function CRMPage() {
         const stage = pick(col(r, "stage"), STAGES, "Lead");
         const status = pick(col(r, "status"), STATUSES, "Pending");
         const priority = pick(col(r, "priority"), PRIORITIES, "Medium");
-        const revenue = Math.max(0, Number(col(r, "revenue")) || 0);
+        const revenue = Math.max(0, Number(col(r, "revenue").replace(/[^0-9.]/g, "")) || 0);
         n++;
         added.push({
           id: "CRM-" + n, name, company, revenue, stage, status, priority,
@@ -852,7 +856,7 @@ export default function CRMPage() {
                         </td>
                         <td className="whitespace-nowrap px-5 py-4 text-sm text-zinc-400">{c.country}</td>
                         <td className="whitespace-nowrap px-5 py-4 text-sm text-zinc-500">{timeAgo(c.lastContact)}</td>
-                        <td className={cn("whitespace-nowrap px-5 py-4 text-sm", c.stage !== "Won" && c.followUp && c.followUp < new Date().toISOString().slice(0, 10) ? "font-semibold text-rose-300" : "text-zinc-400")}>
+                        <td className={cn("whitespace-nowrap px-5 py-4 text-sm", c.stage !== "Won" && c.followUp && c.followUp < localDay() ? "font-semibold text-rose-300" : "text-zinc-400")}>
                           {c.followUp || "-"}
                         </td>
                         <td className="whitespace-nowrap px-5 py-4">
@@ -968,7 +972,7 @@ export default function CRMPage() {
                 <li key={t.id} className="flex items-center gap-2 text-sm text-zinc-300">
                   <input type="checkbox" checked={t.done} onChange={() => toggleTask(detail.id, t.id)} aria-label={"Done: " + t.title} />
                   <span className={cn("flex-1", t.done && "text-zinc-500 line-through")}>{t.title}</span>
-                  <span className={cn("text-xs", !t.done && t.due && t.due < new Date().toISOString().slice(0, 10) ? "text-rose-300" : "text-zinc-500")}>{t.due}</span>
+                  <span className={cn("text-xs", !t.done && t.due && t.due < localDay() ? "text-rose-300" : "text-zinc-500")}>{t.due}</span>
                   <button type="button" aria-label="Delete task" onClick={() => delTask(detail.id, t.id)} className="text-xs text-rose-300">x</button>
                 </li>
               ))}
