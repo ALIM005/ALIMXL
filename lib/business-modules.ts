@@ -29,6 +29,8 @@ export const BUSINESS_MODULES: BusinessModule[] = [
   { slug: "support", title: "Support", icon: "🛟", desc: "হেল্প সেন্টার, যোগাযোগ ও অ্যাক্টিভিটি লগ", items: ["Help center", "Contact", "Activity logs", "Notifications"] },
   { slug: "pharmacy", title: "Pharmacy", icon: "💊", desc: "মেডিসিন স্টক, বিক্রয়, মেয়াদ ও ই-প্রেসক্রিপশন", items: ["Medicine stock", "Sales / POS", "Expiry tracking", "ePrescription"] },
   { slug: "zakat", title: "Zakat Management", icon: "🕌", desc: "যাকাত হিসাব, দাতা-গ্রহীতা ও বিতরণ", items: ["Zakat calculation", "Nisab", "Donors & recipients", "Distribution records"] },
+  { slug: "time-sheet", title: "Time Sheet", icon: "⏱️", desc: "দৈনিক ও মাসিক টাইমশিট, ঘণ্টা ও ওভারটাইম", items: ["Daily time sheet", "Monthly time sheet", "Hours & overtime", "Print / export"] },
+  { slug: "salary-sheet", title: "Salary Sheet", icon: "🧮", desc: "মাসিক বেতন-শিট, ভাতা, কর্তন ও নিট বেতন", items: ["Monthly salary sheet", "Allowances & deductions", "Net salary", "Print / export"] },
 ];
 
 export function findBusinessModule(slug: string): BusinessModule | undefined {
