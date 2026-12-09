@@ -434,6 +434,45 @@ const RIBBON_LABELS: Record<Exclude<RibbonTab, "table">, string> = {
   view: "View",
 };
 
+function ScrollJump() {
+  const [atEnd, setAtEnd] = useState(false);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const update = () => {
+      const el = document.documentElement;
+      const max = el.scrollHeight - window.innerHeight;
+      setVisible(max > 240);
+      setAtEnd(max - window.scrollY < 120);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    const timer = window.setInterval(update, 1000);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <button
+      type="button"
+      className="aw-jump aw-no-print"
+      aria-label={atEnd ? "Go to top of document" : "Go to end of document"}
+      title={atEnd ? "Go to top" : "Go to end"}
+      onClick={() =>
+        window.scrollTo({ top: atEnd ? 0 : document.documentElement.scrollHeight, behavior: "smooth" })
+      }
+    >
+      {atEnd ? "↑" : "↓"}
+    </button>
+  );
+}
+
 const ImagePro = ImageExt.extend({
   draggable: true,
   addAttributes() {
@@ -1559,11 +1598,17 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
         </article>
       </main>
 
+      <ScrollJump />
+
       <footer className="aw-footer aw-no-print">
         <span>{words} words</span>
         <span>{text.length} characters</span>
         <span>
           Page {activeIndex + 1} of {store.docs.length} · {active.size} · {active.landscape ? "Landscape" : "Portrait"}
+        </span>
+        <span className="aw-jumpbar">
+          <button type="button" aria-label="Go to top of document" title="Go to top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Top</button>
+          <button type="button" aria-label="Go to end of document" title="Go to end" onClick={() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" })}>↓ End</button>
         </span>
         <span className="aw-footer-note">Drafts are kept on this device only</span>
         <span className="aw-zoom">
@@ -1598,6 +1643,12 @@ const CSS = `
 .aw-title:focus{border-bottom-color:#f5c518}
 .aw-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .aw-status{font-size:12px;color:#c8e6cf;min-width:120px;text-align:right}
+.aw-jump{position:fixed;right:28px;bottom:170px;z-index:40;width:46px;height:46px;border-radius:50%;border:2px solid #f5c518;background:#0b4f24;color:#fff;font-size:22px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.aw-jump:hover{background:#08763a}
+.aw-jumpbar{display:inline-flex;gap:6px}
+.aw-jumpbar button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
+.aw-jumpbar button:hover{background:rgba(255,255,255,.15)}
+@media print{.aw-jump{display:none!important}}
 .aw-cta{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent}
 .aw-cta.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)}
 .aw-cta.ghost:hover{background:rgba(255,255,255,.2)}
