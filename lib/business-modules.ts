@@ -19,6 +19,16 @@ export const BUSINESS_MODULES: BusinessModule[] = [
   { slug: "assets", title: "Assets", icon: "🏭", desc: "সম্পদ, অবচয় ও রক্ষণাবেক্ষণ", items: ["Asset register", "Depreciation", "Maintenance", "Assignment"] },
   { slug: "reports", title: "Reports", icon: "📊", desc: "বিক্রয়, লাভ-ক্ষতি, স্টক ও বেতন রিপোর্ট", items: ["Sales report", "Profit & loss", "Stock report", "Payroll report"] },
   { slug: "settings", title: "Business Settings", icon: "⚙️", desc: "কোম্পানি, ব্রাঞ্চ, ব্যবহারকারী ও রোল", items: ["Company profile", "Branches", "Users & roles", "Tax & currency"] },
+  { slug: "production", title: "Production", icon: "🏗️", desc: "পরিকল্পনা, কাঁচামাল, মেশিন ও রক্ষণাবেক্ষণ", items: ["Production planning", "Raw materials", "Machine monitoring", "Maintenance & waste"] },
+  { slug: "mfs", title: "MFS & Wallet", icon: "📱", desc: "bKash, Nagad, Rocket ও এজেন্ট লেনদেন", items: ["bKash / Nagad / Rocket", "Send money & cash in/out", "Commission", "Reconciliation"] },
+  { slug: "security", title: "Security", icon: "🔐", desc: "ইউজার রোল, অডিট লগ ও অ্যাক্সেস কন্ট্রোল", items: ["User roles", "Audit logs", "API keys", "Access control"] },
+  { slug: "ai-tools", title: "AI Tools", icon: "🤖", desc: "অ্যাসিস্ট্যান্ট, রিপোর্ট জেনারেটর ও পূর্বাভাস", items: ["AI assistant", "Report generator", "Voice command", "Prediction"] },
+  { slug: "communication", title: "Communication", icon: "💬", desc: "SMS, নোটিফিকেশন ও ক্লায়েন্ট চ্যাট", items: ["SMS", "Notifications", "Client chat", "Social"] },
+  { slug: "ecommerce", title: "E-Commerce", icon: "🛍️", desc: "অনলাইন শপ, অর্ডার ও ডেলিভারি", items: ["Online shop", "Orders", "Delivery", "Customer reviews"] },
+  { slug: "logistics", title: "Logistics", icon: "🚚", desc: "ডেলিভারি ট্র্যাকিং, লাইভ স্টক ও গুদাম", items: ["Delivery tracking", "Live stock tracking", "Warehouse", "QR / barcode scanner"] },
+  { slug: "support", title: "Support", icon: "🛟", desc: "হেল্প সেন্টার, যোগাযোগ ও অ্যাক্টিভিটি লগ", items: ["Help center", "Contact", "Activity logs", "Notifications"] },
+  { slug: "pharmacy", title: "Pharmacy", icon: "💊", desc: "মেডিসিন স্টক, বিক্রয়, মেয়াদ ও ই-প্রেসক্রিপশন", items: ["Medicine stock", "Sales / POS", "Expiry tracking", "ePrescription"] },
+  { slug: "zakat", title: "Zakat Management", icon: "🕌", desc: "যাকাত হিসাব, দাতা-গ্রহীতা ও বিতরণ", items: ["Zakat calculation", "Nisab", "Donors & recipients", "Distribution records"] },
 ];
 
 export function findBusinessModule(slug: string): BusinessModule | undefined {
