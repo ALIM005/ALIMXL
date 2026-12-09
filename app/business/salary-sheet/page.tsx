@@ -24,7 +24,91 @@ type ImportProgress = {
   failed: number;
 };
 
-const API_URL = "/api/payroll-service/salary-sheet";
+const SALARY_DB_NAME = "alimxl-salary-sheet";
+const SALARY_STORE = "records";
+
+function makeLocalId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `SAL-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+}
+
+function openSalaryDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("This browser does not support local storage."));
+      return;
+    }
+    const request = indexedDB.open(SALARY_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(SALARY_STORE)) {
+        request.result.createObjectStore(SALARY_STORE, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () =>
+      reject(request.error ?? new Error("Could not open the local database."));
+  });
+}
+
+async function salaryStoreRun<T>(
+  mode: IDBTransactionMode,
+  action: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
+  const db = await openSalaryDb();
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction(SALARY_STORE, mode);
+    const request = action(tx.objectStore(SALARY_STORE));
+    let result: T | undefined;
+    request.onsuccess = () => {
+      result = request.result;
+    };
+    tx.oncomplete = () => {
+      db.close();
+      resolve(result as T);
+    };
+    tx.onerror = () => {
+      db.close();
+      reject(tx.error ?? new Error("Local database error."));
+    };
+    tx.onabort = () => {
+      db.close();
+      reject(tx.error ?? new Error("Local database transaction was aborted."));
+    };
+  });
+}
+
+async function localListRecords(): Promise<SalaryRecord[]> {
+  try {
+    await navigator.storage?.persist?.();
+  } catch {
+    /* persistence request is optional */
+  }
+  const rows = await salaryStoreRun<SalaryRecord[]>(
+    "readonly",
+    (store) => store.getAll() as IDBRequest<SalaryRecord[]>
+  );
+  return rows.sort((a, b) =>
+    String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? ""))
+  );
+}
+
+async function localSaveRecord(record: SalaryRecord): Promise<SalaryRecord> {
+  const now = new Date().toISOString();
+  const saved: SalaryRecord = {
+    ...record,
+    id: record.id || makeLocalId(),
+    createdAt: record.createdAt || now,
+    updatedAt: now,
+  };
+  await salaryStoreRun("readwrite", (store) => store.put(saved));
+  return saved;
+}
+
+async function localDeleteRecord(id: string): Promise<void> {
+  await salaryStoreRun("readwrite", (store) => store.delete(id));
+}
 
 const coreFields = [
   "Employee ID",
@@ -742,14 +826,8 @@ export default function SalarySheetPage() {
     setLoading(true);
 
     try {
-      const response = await fetch(API_URL, { cache: "no-store" });
-
-      if (!response.ok) {
-        throw new Error("Failed to load salary records");
-      }
-
-      const data = await response.json();
-      setRecords(data.records || []);
+      const loaded = await localListRecords();
+      setRecords(loaded);
     } catch (error) {
       console.error(error);
       showToast("error", "Salary records load করতে সমস্যা হয়েছে।");
@@ -1205,23 +1283,15 @@ export default function SalarySheetPage() {
     setSaving(true);
 
     try {
-      const url = editingId
-        ? `${API_URL}?id=${encodeURIComponent(editingId)}`
-        : API_URL;
+      const existingRecord = editingId
+        ? records.find((record) => record.id === editingId)
+        : undefined;
 
-      const response = await fetch(url, {
-        method: editingId ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(finalData),
+      const savedRecord = await localSaveRecord({
+        ...finalData,
+        id: editingId ?? "",
+        createdAt: existingRecord?.createdAt,
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Save failed");
-      }
-
-      const savedRecord = data.record as SalaryRecord;
 
       setRecords((previous) => {
         if (editingId) {
@@ -1269,13 +1339,7 @@ export default function SalarySheetPage() {
     }
 
     try {
-      const response = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        throw new Error("Delete failed");
-      }
+      await localDeleteRecord(id);
 
       setRecords((previous) => previous.filter((record) => record.id !== id));
       showToast("success", "Salary record deleted successfully.");
@@ -1339,23 +1403,12 @@ export default function SalarySheetPage() {
     );
 
     const isUpdate = importMode === "upsert" && existing?.id;
-    const url = isUpdate
-      ? `${API_URL}?id=${encodeURIComponent(existing!.id)}`
-      : API_URL;
 
-    const response = await fetch(url, {
-      method: isUpdate ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(record),
+    return localSaveRecord({
+      ...record,
+      id: isUpdate ? existing!.id : "",
+      createdAt: isUpdate ? existing!.createdAt : undefined,
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Import save failed");
-    }
-
-    return data.record as SalaryRecord;
   }
 
   async function handleSaveBulkImport() {
