@@ -234,6 +234,7 @@ const paymentMethods = [
 ];
 
 const CUSTOM_FIELDS_KEY = "awm_advanced_salary_custom_fields";
+const COLUMNS_KEY = "awm_advanced_salary_hidden_columns";
 const BULK_IMPORT_CHUNK_SIZE = 12;
 
 function getCurrentMonthName() {
@@ -889,6 +890,40 @@ export default function SalarySheetPage() {
       ).length,
     [filteredRecords]
   );
+
+  const [hiddenColumns, setHiddenColumns] = useState<string[] | null>(null);
+  const [isColumnsOpen, setIsColumnsOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(COLUMNS_KEY);
+      setHiddenColumns(saved ? (JSON.parse(saved) as string[]) : [...extraFields]);
+    } catch {
+      setHiddenColumns([...extraFields]);
+    }
+  }, []);
+
+  const visibleFields = hiddenColumns
+    ? allFields.filter((field) => !hiddenColumns.includes(field))
+    : allFields.filter((field) => !extraFields.includes(field));
+
+  const saveHiddenColumns = (next: string[]) => {
+    setHiddenColumns(next);
+    try {
+      localStorage.setItem(COLUMNS_KEY, JSON.stringify(next));
+    } catch {
+      /* storage blocked */
+    }
+  };
+
+  const toggleColumn = (field: string) => {
+    const current = hiddenColumns ?? [...extraFields];
+    saveHiddenColumns(
+      current.includes(field)
+        ? current.filter((item) => item !== field)
+        : [...current, field]
+    );
+  };
 
   const isBudgetExceeded =
     monthFilter !== "All" &&
@@ -1621,6 +1656,64 @@ export default function SalarySheetPage() {
 
         <div className="header-actions">
           <button
+            className="secondary-header-button"
+            type="button"
+            onClick={() => setIsColumnsOpen((previous) => !previous)}
+          >
+            Columns
+          </button>
+          {isColumnsOpen && (
+            <div
+              style={{
+                position: "absolute",
+                right: 0,
+                top: 58,
+                zIndex: 25,
+                width: 320,
+                maxHeight: 420,
+                overflowY: "auto",
+                padding: 18,
+                borderRadius: 18,
+                color: "#111827",
+                background: "#fff",
+                boxShadow: "0 24px 60px rgba(15, 23, 42, 0.24)",
+              }}
+            >
+              <h3 style={{ margin: "0 0 10px" }}>Show / hide columns</h3>
+              <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => saveHiddenColumns([])}
+                >
+                  Show all
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => saveHiddenColumns([...extraFields])}
+                >
+                  Core only
+                </button>
+              </div>
+              <div style={{ display: "grid", gap: 6 }}>
+                {allFields.map((field) => (
+                  <label
+                    key={field}
+                    style={{ display: "flex", gap: 8, fontSize: 13, fontWeight: 600 }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={visibleFields.includes(field)}
+                      onChange={() => toggleColumn(field)}
+                    />
+                    {field}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          <button
             className="icon-button"
             type="button"
             onClick={() => setIsAddMenuOpen((previous) => !previous)}
@@ -1817,7 +1910,7 @@ export default function SalarySheetPage() {
             <thead>
               <tr>
                 <th className="sticky-col">Actions</th>
-                {allFields.map((field) => (
+                {visibleFields.map((field) => (
                   <th key={field}>{field}</th>
                 ))}
               </tr>
@@ -1845,7 +1938,7 @@ export default function SalarySheetPage() {
                       </button>
                     </td>
 
-                    {allFields.map((field) => (
+                    {visibleFields.map((field) => (
                       <td key={field}>
                         {field === "Payroll Status" ? (
                           <span
@@ -1876,7 +1969,7 @@ export default function SalarySheetPage() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={allFields.length + 1} className="empty">
+                  <td colSpan={visibleFields.length + 1} className="empty">
                     {loading
                       ? "Loading salary data..."
                       : "No salary data found. Click “New Salary Entry” to add data."}
