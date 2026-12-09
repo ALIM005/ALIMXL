@@ -769,6 +769,7 @@ export default function SalarySheetPage() {
   const [customFieldName, setCustomFieldName] = useState("");
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
 
@@ -1687,7 +1688,7 @@ export default function SalarySheetPage() {
           value={String(value)}
           readOnly={isCalculated}
           onChange={(event) => handleInputChange(field, event.target.value)}
-          placeholder={`Enter ${field}`}
+          placeholder={isCalculated ? "Auto" : `Enter ${field}`}
         />
         {error && <small>{error}</small>}
       </label>
@@ -2268,9 +2269,19 @@ EMP-001	John Doe	Executive	HR	50000	January	2026	Draft`}
                 {coreFields.map((field) => renderField(field))}
               </div>
 
-              <h3>Attendance, Allowances, Deductions, Payment & Compliance</h3>
+              <h3>
+                <button
+                  type="button"
+                  className="advanced-toggle"
+                  onClick={() => setShowAdvanced((value) => !value)}
+                >
+                  {showAdvanced || extraFields.some((f) => errors[f]) ? "\u25BC" : "\u25B6"}{" "}
+                  Attendance, Allowances, Deductions, Payment & Compliance ({extraFields.length} fields)
+                </button>
+              </h3>
               <div className="form-grid">
-                {extraFields.map((field) => renderField(field))}
+                {(showAdvanced || extraFields.some((f) => errors[f])) &&
+                  extraFields.map((field) => renderField(field))}
               </div>
 
               {customFields.length > 0 && (
@@ -2876,6 +2887,19 @@ EMP-001	John Doe	Executive	HR	50000	January	2026	Draft`}
 
         .form-grid :global(.textarea-field) {
           grid-column: span 3;
+        }
+
+        .advanced-toggle {
+          width: 100%;
+          padding: 0;
+          border: 0;
+          border-radius: 0;
+          background: transparent;
+          box-shadow: none;
+          color: inherit;
+          font: inherit;
+          text-align: left;
+          cursor: pointer;
         }
 
         .form-grid :global(.field small) {
