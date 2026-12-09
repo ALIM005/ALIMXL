@@ -1135,9 +1135,9 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
       <style>{CSS + pageCss}</style>
 
       <header className="aw-header aw-no-print">
-        <Link href="/" className="aw-back" aria-label="Back to workspace">
+        <Link href="/" className="aw-back" aria-label="Go to Home page" title="Go to Home page">
           <ArrowLeft size={18} />
-          <span>Workspace</span>
+          <span>Home</span>
         </Link>
         <div className="aw-brand">
           <span className="aw-logo"><FileText size={20} /></span>
