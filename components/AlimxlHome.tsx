@@ -1409,7 +1409,7 @@ function AlimxlHomeContent({
                     onClick={() => void runAction(onBlank)}
                   >
                     <Plus size={24} />
-                    Blank Workbook
+                    Blank<span className="axh-hide-sm"> Workbook</span>
                   </button>
 
                   <button
@@ -3798,6 +3798,45 @@ function AlimxlHomeContent({
             flex: 0 0 auto;
             width: 14px;
             height: 14px;
+          }
+        }
+
+        /* axh compact mobile hero v5 */
+        @media (max-width: 600px) {
+          .axh-hide-sm {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+          }
+
+          .axh-gold-button,
+          .axh-hero-open {
+            flex: 1 1 0;
+            padding: 8px 10px;
+            gap: 6px;
+            font-size: 12px !important;
+            letter-spacing: 0;
+          }
+
+          .axh-hero-buttons svg {
+            width: 16px;
+            height: 16px;
+          }
+        }
+
+        /* axh compact mobile hero v4 */
+        @media (max-width: 600px) {
+          .axh-gold-button {
+            flex: 1.35 1 0;
+            padding: 8px 10px;
+          }
+
+          .axh-hero-open {
+            flex: 1 1 0;
+            padding: 8px 8px;
           }
         }
 
