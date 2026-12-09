@@ -41,6 +41,8 @@
     "fast-xml-parser": "^5.12.1",
     "harfbuzzjs": "^1.6.4",
     "jose": "^6.2.12",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "jszip": "^3.10.2",
     "lucide-react": "^1.56.0",
     "mammoth": "^1.13.1",
