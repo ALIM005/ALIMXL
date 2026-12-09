@@ -636,6 +636,7 @@ export default function WriteEditor() {
   const [matchCount, setMatchCount] = useState(0);
   const [matchCur, setMatchCur] = useState(0);
   const findInputRef = useRef<HTMLInputElement | null>(null);
+  const [outlineOpen, setOutlineOpen] = useState(false);
   const docTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeIdRef = useRef(store.activeId);
   const storeRef = useRef(store);
@@ -916,6 +917,26 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
     for (let i = ms.length - 1; i >= 0; i--) tr.insertText(replText, ms[i].from, ms[i].to);
     editor.view.dispatch(tr);
     applyFind(findText, matchCase, 0);
+  };
+
+  const getHeadings = () => {
+    if (!editor) return [];
+    const out: { pos: number; level: number; text: string }[] = [];
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "heading") {
+        out.push({ pos, level: node.attrs.level as number, text: node.textContent });
+      }
+    });
+    return out;
+  };
+
+  const jumpToHeading = (pos: number) => {
+    if (!editor) return;
+    editor.view.dispatch(
+      editor.state.tr
+        .setSelection(TextSelection.create(editor.state.doc, pos + 1))
+        .scrollIntoView(),
+    );
   };
 
   useEffect(() => {
@@ -1508,6 +1529,7 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
           {tab === "view" && (
             <>
               <Btn text label="Find & Replace (Ctrl+F)" active={findOpen} onClick={() => setFindOpen((o) => !o)}>Find &amp; Replace</Btn>
+              <Btn text label="Outline" active={outlineOpen} onClick={() => setOutlineOpen((o) => !o)}>Outline</Btn>
               <Sep />
               <Btn text label="Zoom out" onClick={() => setZoom((z) => Math.max(50, z - 10))}>Zoom −</Btn>
               <Btn text label="Zoom in" onClick={() => setZoom((z) => Math.min(200, z + 10))}>Zoom +</Btn>
@@ -1596,6 +1618,32 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
         </div>
       )}
 
+      {outlineOpen && (
+        <div className="aw-outline aw-no-print" role="dialog" aria-label="Document outline">
+          <div className="aw-outline-head">
+            <span>Outline</span>
+            <button type="button" className="aw-btn" title="Close" aria-label="Close" onClick={() => setOutlineOpen(false)}><X size={16} /></button>
+          </div>
+          <div className="aw-outline-body">
+            {getHeadings().length === 0 ? (
+              <p className="aw-outline-empty">No headings yet. Use Heading 1/2/3 to create sections.</p>
+            ) : (
+              getHeadings().map((h, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="aw-outline-item"
+                  style={{ paddingLeft: 8 + (h.level - 1) * 14 }}
+                  onClick={() => jumpToHeading(h.pos)}
+                >
+                  H{h.level} · {h.text || "(empty)"}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
       <main className="aw-stage">
         <article className="aw-paper" style={paperStyle}>
           {active.header ? <div className="aw-hf aw-hf-head">{active.header}</div> : null}
@@ -1658,6 +1706,13 @@ const CSS = `
 .aw-jumpbar{display:inline-flex;gap:6px}
 .aw-jumpbar button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
 .aw-jumpbar button:hover{background:rgba(255,255,255,.15)}
+.aw-outline{position:fixed;right:16px;top:120px;width:260px;max-height:60vh;overflow:auto;background:#fff;border:1px solid #d7e8dc;border-radius:12px;box-shadow:0 8px 24px rgba(0,60,20,.15);z-index:30;padding:8px}
+.aw-outline-head{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px;margin-bottom:6px}
+.aw-outline-body{display:flex;flex-direction:column;gap:2px}
+.aw-outline-item{text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.aw-outline-item:hover{background:#eef7f0}
+.aw-outline-empty{font-size:12px;color:#666;margin:0}
+@media(max-width:760px){.aw-outline{left:8px;right:8px;top:auto;bottom:70px;width:auto;max-height:40vh}}
 @media print{.aw-jump{display:none!important}}
 .aw-cta{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent}
 .aw-cta.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.3)}
