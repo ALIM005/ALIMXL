@@ -96,7 +96,7 @@ const optionsKeyNew = (options: PrintDialogOptions) => JSON.stringify([
   options.headerFooter.footer.left, options.headerFooter.footer.center, options.headerFooter.footer.right,
 ]);
 /* ============================================================================
- * AWM Excel Studio — Enterprise Spreadsheet Module
+ * ALIMXL Excel Studio — Enterprise Spreadsheet Module
  * Frontend-only page. All cloud/database operations are performed through
  * secure Next.js API routes. No database connection logic is used here.
  * ========================================================================== */
@@ -1887,7 +1887,7 @@ interface WorldCurrency {
 }
 
 /* ============================================================================
- * AWM ERP Sidebar Modules — for the Insert Hyperlink picker
+ * ALIMXL Sidebar Modules — for the Insert Hyperlink picker
  * Names and paths of all modules collected from the sidebar's SIDEBAR_SECTIONS
  * ========================================================================== */
 interface AwmModuleLink {
@@ -1911,8 +1911,8 @@ const AWM_MODULE_LINKS: AwmModuleLink[] = [
   { label: "Prediction AI", href: "/ai/prediction", section: "AI Control Center" },
   { label: "AI Search", href: "/ai/search", section: "AI Control Center" },
   { label: "Excel", href: "/reports/excel", section: "AI Control Center" },
-  { label: "AWM SMS", href: "/communication/awm-sms", section: "AI Control Center" },
-  { label: "AWM Enterprise Social", href: "/community/awm-social", section: "AI Control Center" },
+  { label: "ALIMXL SMS", href: "/communication/awm-sms", section: "AI Control Center" },
+  { label: "ALIMXL Enterprise Social", href: "/community/awm-social", section: "AI Control Center" },
   { label: "Voice Command", href: "/ai/voice-command", section: "AI Control Center" },
   { label: "Multi-language AI", href: "/ai/multi-language", section: "AI Control Center" },
   { label: "AI Report Generator", href: "/ai/report-generator", section: "AI Control Center" },
@@ -27705,7 +27705,7 @@ function HyperlinkPickerDialog({
     <div className="fixed inset-0 z-99999 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
       <div className="flex h-[80vh] w-full max-w-2xl flex-col rounded-2xl border border-[#D2D0CE] bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#D2D0CE] px-6 py-4">
-          <h3 className="text-lg font-black text-[#106EBE]">Insert Hyperlink — AWM ERP Module</h3>
+          <h3 className="text-lg font-black text-[#106EBE]">Insert Hyperlink — ALIMXL Module</h3>
           <button onClick={onClose} className="rounded-lg border border-[#D2D0CE] bg-[#F3F2F1] px-3 py-1 text-sm font-bold hover:bg-[#E1DFDD]">
             Close
           </button>

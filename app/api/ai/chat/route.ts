@@ -6,6 +6,7 @@ import { HELP_COPY, HELP_FACTS, HELP_TEAM } from "../../../../lib/help-content";
 import { verifyLicense } from "../../../../lib/license-core.mjs";
 import { LICENSE_PUBLIC_KEY_JWK } from "../../../../lib/license-public-key";
 import { parseMapping } from "../../../../lib/ai/salary-from-timesheet";
+import { SOFTWARE_MAP } from "../../../../lib/ai/software-map";
 
 export const maxDuration = 30;
 
@@ -214,6 +215,20 @@ function buildSystemPrompt(): string {
   ].join("\n");
 }
 
+function buildSoftwarePrompt(): string {
+  return [
+    buildSystemPrompt(),
+    "",
+    "SOFTWARE ANALYST MODE:",
+    "You are also the analyst of the whole ALIMXL software. Use the SOFTWARE MAP below as additional confirmed facts about its pages, modules, routes and buttons.",
+    "Explain what each module does, where a feature is found and how to use it step by step, in the user's language. You may compare modules and suggest which module fits a task, but only from the SOFTWARE MAP and FACTS.",
+    "If something is not in the SOFTWARE MAP or FACTS, say you do not have that information. Pages marked placeholder are not built yet. Never reveal source code, API keys, license codes, environment variables or internal configuration. You cannot see any user's saved data.",
+    "",
+    "SOFTWARE MAP:",
+    SOFTWARE_MAP,
+  ].join("\n");
+}
+
 function readReply(data: unknown): string {
   if (!isRecord(data) || !Array.isArray(data.candidates)) return "";
   const first: unknown = data.candidates[0];
@@ -310,6 +325,7 @@ export async function POST(request: Request) {
     }
 
     const messages = parseMessages(body);
+    const softwareMode = isRecord(body) && body.mode === "software";
     if (!messages) {
       return fail(requestId, 400, "INVALID_MESSAGES", "বার্তা ঠিকভাবে পাঠানো হয়নি। সর্বোচ্চ ৩০০০ অক্ষর লিখতে পারবেন।");
     }
@@ -333,7 +349,7 @@ export async function POST(request: Request) {
           "x-goog-api-key": apiKey,
         },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+          systemInstruction: { parts: [{ text: softwareMode ? buildSoftwarePrompt() : buildSystemPrompt() }] },
           contents: messages.map((m) => ({
             role: m.role === "assistant" ? "model" : "user",
             parts: [{ text: m.content }],

@@ -1527,7 +1527,7 @@ export default function SalarySheetPage() {
           <div class="header">
             <div>
               <h1>Salary Pay Slip</h1>
-              <div class="muted">AWM-ERP Payroll Service</div>
+              <div class="muted">ALIMXL Payroll Service</div>
             </div>
             <div>
               <strong>${escapeHtml(record["Payroll Month"] || "")} ${escapeHtml(

@@ -80,7 +80,7 @@ export default function LoginPage() {
           <div className="relative hidden min-h-162.5 flex-col justify-between overflow-hidden bg-linear-to-br from-[#063d2a] via-[#087347] to-[#0d9a63] p-12 text-white md:flex">
             <div className="absolute -right-28 -top-24 h-96 w-96 rounded-full border-42 border-white/10" />
             <div className="absolute -bottom-28 -left-20 h-80 w-80 rounded-full border-36 border-amber-300/15" />
-            <div className="relative flex items-center gap-3"><div className="rounded-2xl bg-white/15 p-3"><FileSpreadsheet size={30}/></div><div><div className="text-2xl font-black tracking-wide">ALIMXL</div><div className="text-xs tracking-[.28em] text-emerald-100">AWM EXCEL STUDIO</div></div></div>
+            <div className="relative flex items-center gap-3"><div className="rounded-2xl bg-white/15 p-3"><FileSpreadsheet size={30}/></div><div><div className="text-2xl font-black tracking-wide">ALIMXL</div><div className="text-xs tracking-[.28em] text-emerald-100">SPREADSHEET STUDIO</div></div></div>
             <div className="relative max-w-md"><p className="mb-4 text-xs font-bold uppercase tracking-[.3em] text-emerald-100">Your work. Your space.</p><h1 className="text-5xl font-black leading-[1.12]">Work smarter.<br/><span className="text-amber-300">Create more.</span></h1><p className="mt-6 max-w-sm text-base leading-7 text-emerald-50/90">A focused workspace for your spreadsheets, templates and everyday productivity.</p></div>
             <p className="relative text-xs text-emerald-100/80">Secure account access · Guest mode remains available</p>
           </div>

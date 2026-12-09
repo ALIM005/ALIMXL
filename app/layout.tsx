@@ -9,7 +9,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "ALIMXL",
 
-  description: "ALIMXL — AWM Excel Studio",
+  description: "ALIMXL — Spreadsheet Studio",
 
   applicationName: "ALIMXL",
 

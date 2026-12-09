@@ -1,0 +1,6 @@
+# ALIMXL AI feature notes. One line per feature, in this format:
+# /route: what it does, where the button or menu is, and any limits.
+# The AI reads this file. Do NOT put passwords, API keys or license codes here.
+# Lines starting with # are ignored.
+# Format example (replace with real facts):
+# /your/route: What it does, where to find it, any limits.

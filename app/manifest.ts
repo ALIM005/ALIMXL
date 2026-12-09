@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "ALIMXL",
     short_name: "ALIMXL",
-    description: "ALIMXL — AWM Excel Studio",
+    description: "ALIMXL — Spreadsheet Studio",
     start_url: "/",
     scope: "/",
     display: "standalone",
