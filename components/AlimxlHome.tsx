@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Briefcase as BusinessIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   Component,
@@ -107,7 +108,7 @@ export interface AlimxlHomeProps {
 
 type HomeTab = "home" | "new" | "templates" | "recent" | "favorites";
 type RecentSort = "newest" | "name";
-type HomeRoute = "/settings" | "/photo-studio" | "/write";
+type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/business";
 type DialogKind = "help" | "notifications" | "compare" | null;
 type SearchScope = "files" | "templates";
 
@@ -164,6 +165,7 @@ const ROUTE_LABELS: Record<HomeRoute, string> = {
   "/settings": "Settings",
   "/photo-studio": "Photo Studio",
   "/write": "ALIMXL Write",
+  "/business": "ALIMXL Business",
 };
 
 const CATEGORY_COLORS = [
@@ -1075,6 +1077,7 @@ function AlimxlHomeContent({
       case "files": void runAction(onMyFiles); break;
       case "photo": navigateToTool("/photo-studio"); break;
       case "write": navigateToTool("/write"); break;
+      case "business": navigateToTool("/business"); break;
       case "settings": navigateToTool("/settings"); break;
       case "import": if (onImportData) void runAction(onImportData); break;
       case "export": if (onExportData) void runAction(onExportData); break;
@@ -1089,6 +1092,7 @@ function AlimxlHomeContent({
     { key: "open", label: "Open File", icon: FolderOpen, disabled: busy },
     { key: "files", label: "My Files", icon: HardDrive, disabled: busy },
     { key: "write", label: "ALIMXL Write", icon: WriteIcon, disabled: busy },
+    { key: "business", label: "ALIMXL Business", icon: BusinessIcon, disabled: busy },
     { key: "recent", label: "Recent Files", icon: Clock, active: tab === "recent" },
     { key: "templates", label: "Templates", icon: LayoutGrid, active: tab === "templates" },
     { key: "favorites", label: "Favorites", icon: Star, active: tab === "favorites" },
