@@ -3784,6 +3784,23 @@ function AlimxlHomeContent({
           }
         }
 
+        /* axh compact mobile hero v3 */
+        @media (max-width: 600px) {
+          .axh-gold-button,
+          .axh-hero-open {
+            padding: 8px 4px;
+            gap: 4px;
+            font-size: 11px !important;
+            letter-spacing: -0.2px;
+          }
+
+          .axh-hero-buttons svg {
+            flex: 0 0 auto;
+            width: 14px;
+            height: 14px;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .axh-root *,
           .axh-root *::before,
