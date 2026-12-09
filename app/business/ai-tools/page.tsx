@@ -1,13 +1,13 @@
 "use client";
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Copy, Loader2, Mic, Plus, Send, Square, Trash2, Volume2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { Check, ChevronDown, Copy, Loader2, Mic, Plus, Send, Trash2, Volume2 } from "lucide-react";
 import { getStoredLicenseCode } from "../../../lib/license";
 import ProGate from "../../../components/ProGate";
+import VoiceButton from "../../../components/VoiceButton";
 
 type Lang = "bn" | "en" | "ar";
-type Phase = "idle" | "recording" | "thinking" | "speaking";
 interface Msg {
   id: string;
   role: "user" | "assistant";
@@ -24,19 +24,14 @@ const INK = { color: "#201F1E", WebkitTextFillColor: "#201F1E" } as const;
 const MUTED = { color: "#605E5C", WebkitTextFillColor: "#605E5C" } as const;
 const WHITE = { color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" } as const;
 
-const L: Record<
-  Lang,
-  { label: string; speech: string; name: string; ph: string; rec: string; think: string; talk: string; tip: string; sugg: string[] }
-> = {
+const L: Record<Lang, { label: string; speech: string; name: string; ph: string; think: string; tip: string; sugg: string[] }> = {
   bn: {
     label: "বাংলা",
     speech: "bn-BD",
     name: "Bengali",
     ph: "একটি বার্তা লিখুন…",
-    rec: "শুনছি… কথা শেষ হলে মাইক আবার ক্লিক করুন",
     think: "AI ভাবছে…",
-    talk: "AI বলছে… থামাতে মাইক ক্লিক করুন",
-    tip: "মাইক ক্লিক করে বলুন, আবার ক্লিক করলে AI উত্তর বলবে",
+    tip: "মাইকে ১ বার ক্লিক করে বললে লেখা হবে; ২ বার ক্লিক করলে লাইভ কথোপকথন",
     sugg: ["ALIMXL-এ কী কী মডিউল আছে?", "Salary Sheet কীভাবে ব্যবহার করব?", "Zakat হিসাব কীভাবে করব?"],
   },
   en: {
@@ -44,10 +39,8 @@ const L: Record<
     speech: "en-US",
     name: "English",
     ph: "Write a message…",
-    rec: "Listening… click the mic again when you finish",
     think: "AI is thinking…",
-    talk: "AI is speaking… click the mic to stop",
-    tip: "Click the mic and speak; click again and the AI answers aloud",
+    tip: "Click the mic once to dictate; double-click for live voice conversation",
     sugg: ["What modules does ALIMXL have?", "How do I use the Salary Sheet?", "How do I calculate Zakat?"],
   },
   ar: {
@@ -55,10 +48,8 @@ const L: Record<
     speech: "ar-SA",
     name: "Arabic",
     ph: "اكتب رسالة…",
-    rec: "أستمع… اضغط على الميكروفون مرة أخرى عند الانتهاء",
     think: "الذكاء الاصطناعي يفكر…",
-    talk: "الذكاء الاصطناعي يتحدث… اضغط للإيقاف",
-    tip: "اضغط على الميكروفون وتحدث، ثم اضغط مرة أخرى ليجيب بصوته",
+    tip: "اضغط على الميكروفون مرة للإملاء، ومرتين للمحادثة الصوتية المباشرة",
     sugg: ["ما هي وحدات ALIMXL؟", "كيف أستخدم كشف الرواتب؟", "كيف أحسب الزكاة؟"],
   },
 };
@@ -88,29 +79,56 @@ function chunks(text: string): string[] {
   return out.filter(Boolean);
 }
 
+function inline(s: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let last = 0;
+  let k = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s))) {
+    if (m.index > last) out.push(s.slice(last, m.index));
+    const tok = m[0];
+    if (tok.startsWith("**")) out.push(<strong key={k++}>{tok.slice(2, -2)}</strong>);
+    else
+      out.push(
+        <code key={k++} className="rounded bg-[#F3F2F1] px-1 text-[12px]">
+          {tok.slice(1, -1)}
+        </code>,
+      );
+    last = m.index + tok.length;
+  }
+  if (last < s.length) out.push(s.slice(last));
+  return out;
+}
+
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("\n").map((ln, i) => (
+        <div key={i} className={ln.trim() === "" ? "h-2" : ""}>
+          {inline(ln.replace(/^(\s*)-\s+/, "$1• "))}
+        </div>
+      ))}
+    </>
+  );
+}
+
 export default function AiToolsPage() {
   const [lang, setLang] = useState<Lang>("bn");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
-  const recRef = useRef<any>(null);
-  const finalRef = useRef("");
-  const liveRef = useRef("");
-  const baseRef = useRef("");
-  const stoppingRef = useRef(false);
-  const failedRef = useRef(false);
   const busyRef = useRef(false);
-  const tokenRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const taRef = useRef<HTMLTextAreaElement | null>(null);
   const msgsRef = useRef<Msg[]>([]);
   const langRef = useRef<Lang>("bn");
-  const sendRef = useRef<(t: string, v: boolean) => void>(() => {});
 
   useEffect(() => {
     msgsRef.current = messages;
@@ -146,16 +164,15 @@ export default function AiToolsPage() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages, phase]);
+  }, [messages, loading]);
+
+  useEffect(() => {
+    if (!input && taRef.current) taRef.current.style.height = "auto";
+  }, [input]);
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
-      stoppingRef.current = true;
-      failedRef.current = true;
-      try {
-        recRef.current?.abort();
-      } catch {}
       if (typeof window !== "undefined") window.speechSynthesis?.cancel();
     };
   }, []);
@@ -164,16 +181,11 @@ export default function AiToolsPage() {
     const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
     if (!synth) {
       setError("এই ব্রাউজারে ভয়েস আউটপুট নেই।");
-      setPhase("idle");
       return;
     }
     synth.cancel();
-    const token = ++tokenRef.current;
     const parts = chunks(stripForSpeech(text).slice(0, 3000));
-    if (!parts.length) {
-      setPhase("idle");
-      return;
-    }
+    if (!parts.length) return;
     const voices = synth.getVoices();
     const code = L[l].speech.toLowerCase();
     const voice =
@@ -182,173 +194,68 @@ export default function AiToolsPage() {
     if (!voice && voices.length > 0 && l !== "en") {
       setError(`এই ডিভাইসে ${L[l].label} ভয়েস ইনস্টল নেই; ডিভাইসের ভয়েস/ভাষা সেটিংস দেখুন।`);
     }
-    setPhase("speaking");
-    parts.forEach((p, i) => {
+    parts.forEach((p) => {
       const u = new SpeechSynthesisUtterance(p);
       u.lang = L[l].speech;
       if (voice) u.voice = voice;
-      const done = () => {
-        if (tokenRef.current === token && i === parts.length - 1) setPhase("idle");
-      };
-      u.onend = done;
-      u.onerror = done;
       synth.speak(u);
     });
   }, []);
 
-  const send = useCallback(
-    async (text: string, viaVoice: boolean) => {
-      const raw = text.trim();
-      if (!raw) {
-        setPhase("idle");
-        return;
-      }
-      if (busyRef.current) return;
-      busyRef.current = true;
-      const l = langRef.current;
-      const content = raw.slice(0, MAX_INPUT);
-      const user: Msg = { id: uid(), role: "user", content, voice: viaVoice };
-      const next = [...msgsRef.current, user];
-      setMessages(next);
-      setInput("");
-      setError(raw.length > MAX_INPUT ? `লেখা ${MAX_INPUT} অক্ষরে কাটা হয়েছে।` : null);
-      setPhase("thinking");
+  const send = useCallback(async (text: string, viaVoice: boolean): Promise<string | null> => {
+    const raw = text.trim();
+    if (!raw || busyRef.current) return null;
+    busyRef.current = true;
+    const l = langRef.current;
+    const content = raw.slice(0, MAX_INPUT);
+    const user: Msg = { id: uid(), role: "user", content, voice: viaVoice };
+    const next = [...msgsRef.current, user];
+    setMessages(next);
+    setInput("");
+    setError(raw.length > MAX_INPUT ? `লেখা ${MAX_INPUT} অক্ষরে কাটা হয়েছে।` : null);
+    setLoading(true);
 
-      const controller = new AbortController();
-      abortRef.current = controller;
-      const payload = next.slice(-MAX_HISTORY).map((m, i, arr) => ({
-        role: m.role,
-        content: i === arr.length - 1 ? `${m.content}\n\n[Reply in ${L[l].name}]` : m.content.slice(0, 3900),
-      }));
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const payload = next.slice(-MAX_HISTORY).map((m, i, arr) => ({
+      role: m.role,
+      content: i === arr.length - 1 ? `${m.content}\n\n[Reply in ${L[l].name}]` : m.content.slice(0, 3900),
+    }));
 
-      const fail = (message: string) => {
-        setError(message);
-        setMessages((prev) => prev.filter((m) => m.id !== user.id));
-        setInput(content);
-        setPhase("idle");
-      };
-
-      try {
-        const res = await fetch("/api/ai/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-alimxl-license": getStoredLicenseCode() },
-          body: JSON.stringify({ messages: payload, mode: "software" }),
-          signal: controller.signal,
-        });
-        const data: unknown = await res.json().catch(() => null);
-        const rec = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
-        if (!res.ok || typeof rec.reply !== "string" || !rec.reply) {
-          fail(typeof rec.error === "string" ? rec.error : "AI উত্তর দিতে পারেনি। আবার চেষ্টা করুন।");
-          return;
-        }
-        const reply = rec.reply;
-        setMessages((prev) => [...prev, { id: uid(), role: "assistant", content: reply }]);
-        if (viaVoice) speak(reply, l);
-        else setPhase("idle");
-      } catch (e) {
-        if (e instanceof DOMException && e.name === "AbortError") {
-          setPhase("idle");
-          return;
-        }
-        fail("নেটওয়ার্ক সমস্যা। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
-      } finally {
-        busyRef.current = false;
-      }
-    },
-    [speak],
-  );
-
-  useEffect(() => {
-    sendRef.current = (t, v) => void send(t, v);
-  }, [send]);
-
-  const startRec = () => {
-    const w = window as any;
-    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) {
-      setError("এই ব্রাউজারে ভয়েস ইনপুট নেই। Chrome বা Edge ব্যবহার করুন।");
-      return;
-    }
-    tokenRef.current++;
-    window.speechSynthesis?.cancel();
-    setError(null);
-    finalRef.current = "";
-    liveRef.current = "";
-    baseRef.current = input.trim();
-    stoppingRef.current = false;
-    failedRef.current = false;
-
-    const r = new Ctor();
-    r.lang = L[lang].speech;
-    r.continuous = true;
-    r.interimResults = true;
-
-    r.onresult = (e: any) => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        const t: string = res[0].transcript;
-        if (res.isFinal) finalRef.current += t + " ";
-        else interim += t;
-      }
-      liveRef.current = (finalRef.current + interim).trim();
-      setInput((baseRef.current ? baseRef.current + " " : "") + liveRef.current);
+    const fail = (message: string): null => {
+      setError(message);
+      setMessages((prev) => prev.filter((m) => m.id !== user.id));
+      setInput(content);
+      return null;
     };
 
-    r.onerror = (e: any) => {
-      if (e.error === "no-speech" || e.error === "aborted") return;
-      failedRef.current = true;
-      setError(
-        e.error === "not-allowed" || e.error === "service-not-allowed"
-          ? "মাইক্রোফোনের অনুমতি দেওয়া হয়নি। ব্রাউজারের সাইট সেটিংসে অনুমতি দিন।"
-          : "ভয়েস ইনপুটে সমস্যা হয়েছে। আবার চেষ্টা করুন।",
-      );
-    };
-
-    r.onend = () => {
-      if (!stoppingRef.current && !failedRef.current) {
-        try {
-          r.start();
-          return;
-        } catch {}
-      }
-      recRef.current = null;
-      if (stoppingRef.current && !failedRef.current) {
-        const full = ((baseRef.current ? baseRef.current + " " : "") + liveRef.current).trim();
-        sendRef.current(full, true);
-      } else {
-        setPhase("idle");
-      }
-    };
-
-    recRef.current = r;
     try {
-      r.start();
-      setPhase("recording");
-    } catch {
-      recRef.current = null;
-      setError("মাইক চালু করা যায়নি। আবার চেষ্টা করুন।");
+      const res = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-alimxl-license": getStoredLicenseCode() },
+        body: JSON.stringify({ messages: payload, mode: "software" }),
+        signal: controller.signal,
+      });
+      const data: unknown = await res.json().catch(() => null);
+      const rec = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
+      if (!res.ok || typeof rec.reply !== "string" || !rec.reply) {
+        return fail(typeof rec.error === "string" ? rec.error : "AI উত্তর দিতে পারেনি। আবার চেষ্টা করুন।");
+      }
+      const reply = rec.reply;
+      setMessages((prev) => [...prev, { id: uid(), role: "assistant", content: reply }]);
+      return reply;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return null;
+      return fail("নেটওয়ার্ক সমস্যা। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+    } finally {
+      busyRef.current = false;
+      setLoading(false);
     }
-  };
+  }, []);
 
-  const stopRec = () => {
-    stoppingRef.current = true;
-    setPhase("thinking");
-    try {
-      recRef.current?.stop();
-    } catch {
-      sendRef.current(((baseRef.current ? baseRef.current + " " : "") + liveRef.current).trim(), true);
-    }
-  };
-
-  const onMic = () => {
-    setMenu(false);
-    if (phase === "recording") stopRec();
-    else if (phase === "speaking") {
-      tokenRef.current++;
-      window.speechSynthesis?.cancel();
-      setPhase("idle");
-    } else if (phase === "idle") startRec();
+  const askForVoice = async (text: string): Promise<string | null> => {
+    const reply = await send(text, true);
+    return reply ? stripForSpeech(reply) : null;
   };
 
   const copyText = async (id: string, t: string) => {
@@ -378,21 +285,12 @@ export default function AiToolsPage() {
 
   const clearChat = () => {
     abortRef.current?.abort();
-    tokenRef.current++;
     window.speechSynthesis?.cancel();
     setMessages([]);
     setError(null);
-    setPhase("idle");
   };
 
   const t = L[lang];
-  const status = phase === "recording" ? t.rec : phase === "thinking" ? t.think : phase === "speaking" ? t.talk : t.tip;
-  const micBg =
-    phase === "recording"
-      ? "bg-red-600 animate-pulse"
-      : phase === "speaking"
-        ? "bg-emerald-600 animate-pulse"
-        : "hover:bg-[#F3F2F1]";
 
   return (
     <ProGate featureId="ai-assistant">
@@ -438,7 +336,7 @@ export default function AiToolsPage() {
                   key={s}
                   type="button"
                   dir="auto"
-                  onClick={() => sendRef.current(s, false)}
+                  onClick={() => void send(s, false)}
                   className="block w-full rounded-xl border border-[#E1DFDD] bg-white px-4 py-3 text-start text-sm hover:border-[#6B21A8]"
                   style={INK}
                 >
@@ -459,7 +357,7 @@ export default function AiToolsPage() {
                   }
                   style={m.role === "user" ? WHITE : INK}
                 >
-                  {m.content}
+                  {m.role === "user" ? m.content : <Rich text={m.content} />}
                 </div>
                 <div className={`mt-1 flex items-center gap-1 ${m.role === "user" ? "justify-end" : ""}`}>
                   {m.voice && <Mic size={12} aria-label="voice" style={MUTED} />}
@@ -496,7 +394,7 @@ export default function AiToolsPage() {
           </p>
         )}
         <p className="pb-1 text-center text-xs" style={MUTED}>
-          {status}
+          {loading ? t.think : t.tip}
         </p>
 
         <div className="relative flex items-end gap-1 rounded-2xl border border-[#D2D0CE] bg-white px-2 py-2 shadow-sm">
@@ -510,10 +408,10 @@ export default function AiToolsPage() {
             <Plus size={18} />
           </button>
           <textarea
+            ref={taRef}
             value={input}
             rows={1}
             dir="auto"
-            readOnly={phase === "recording"}
             placeholder={t.ph}
             onChange={(e) => {
               setInput(e.target.value.slice(0, MAX_INPUT));
@@ -523,38 +421,25 @@ export default function AiToolsPage() {
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                sendRef.current(input, false);
+                void send(input, false);
               }
             }}
             className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-1 py-2 text-sm outline-none"
             style={INK}
           />
           <div className="relative flex shrink-0 items-center">
-            <button
-              type="button"
-              onClick={onMic}
-              disabled={phase === "thinking"}
-              aria-label={phase === "recording" ? "Stop and send" : phase === "speaking" ? "Stop speaking" : "Start voice"}
-              className={`flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-60 ${micBg}`}
-              style={phase === "recording" || phase === "speaking" ? WHITE : INK}
-            >
-              {phase === "recording" ? (
-                <Square size={14} fill="currentColor" />
-              ) : phase === "speaking" ? (
-                <Volume2 size={16} />
-              ) : phase === "thinking" ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <Mic size={18} />
-              )}
-            </button>
+            <VoiceButton
+              lang={t.speech}
+              onTranscript={(tx) => setInput((prev) => ((prev ? prev + " " : "") + tx).slice(0, MAX_INPUT))}
+              onAsk={askForVoice}
+              onNotice={(msg) => setError(msg)}
+            />
             <button
               type="button"
               onClick={() => setMenu((v) => !v)}
-              disabled={phase !== "idle"}
               aria-label="Language"
               aria-expanded={menu}
-              className="flex h-9 w-6 items-center justify-center rounded-md hover:bg-[#F3F2F1] disabled:opacity-40"
+              className="flex h-9 w-6 items-center justify-center rounded-md hover:bg-[#F3F2F1]"
               style={MUTED}
             >
               <ChevronDown size={14} />
@@ -582,13 +467,13 @@ export default function AiToolsPage() {
           </div>
           <button
             type="button"
-            onClick={() => sendRef.current(input, false)}
-            disabled={phase !== "idle" || !input.trim()}
+            onClick={() => void send(input, false)}
+            disabled={loading || !input.trim()}
             aria-label="Send"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#6B21A8] disabled:opacity-40"
             style={WHITE}
           >
-            <Send size={16} />
+            {loading ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
           </button>
         </div>
       </div>
