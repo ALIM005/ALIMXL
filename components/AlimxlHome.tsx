@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Briefcase as BusinessIcon, GraduationCap as IeltsIcon } from "lucide-react";
+import AiVoiceOrb from "./AiVoiceOrb";
 import { useRouter } from "next/navigation";
 import {
   Component,
@@ -1223,6 +1224,7 @@ function AlimxlHomeContent({
 
 
         <div className="axh-top-actions">
+          <AiVoiceOrb />
           <span
             className="axh-network"
             data-online={

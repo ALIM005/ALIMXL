@@ -12,6 +12,8 @@ type Props = {
   onNotice?: (message: string) => void;
   lang?: string;
   disabled?: boolean;
+  variant?: "default" | "orb";
+  onSecond?: () => void;
 };
 
 const DOUBLE_CLICK_MS = 250;
@@ -168,6 +170,8 @@ export default function VoiceButton({
   onNotice,
   lang = "bn-BD",
   disabled = false,
+  variant = "default",
+  onSecond,
 }: Props) {
   const [mode, setMode] = useState<Mode>("idle");
   const modeRef = useRef<Mode>("idle");
@@ -175,10 +179,10 @@ export default function VoiceButton({
   const recRef = useRef<any>(null);
   const stopRecRef = useRef<(() => void) | null>(null);
   const clickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cb = useRef({ onTranscript, onAsk, onNotice });
+  const cb = useRef({ onTranscript, onAsk, onNotice, onSecond });
 
   useEffect(() => {
-    cb.current = { onTranscript, onAsk, onNotice };
+    cb.current = { onTranscript, onAsk, onNotice, onSecond };
   });
 
   const update = useCallback((m: Mode) => {
@@ -341,6 +345,15 @@ export default function VoiceButton({
 
   const handleClick = () => {
     if (disabled) return;
+    if (variant === "orb") {
+      if (modeRef.current === "idle") {
+        startLive();
+        return;
+      }
+      stopAll();
+      cb.current.onSecond?.();
+      return;
+    }
     if (modeRef.current === "recording") {
       stopRecRef.current?.();
       return;
@@ -376,6 +389,32 @@ export default function VoiceButton({
         ? "bg-white text-purple-700 hover:bg-purple-50"
         : "bg-purple-600 text-white";
 
+  if (variant === "orb") {
+    const orbLabel = mode === "idle" ? "ALIMXL AI: ক্লিক করে ভয়েসে কথা বলুন" : "আবার ক্লিক করলে ALIMXL AI পেজ খুলবে";
+    const orbTone =
+      mode === "idle"
+        ? "bg-[#FFD21F] text-[#0B2E17] hover:brightness-105"
+        : mode === "listening"
+          ? "bg-[#FFD21F] text-[#0B2E17] ring-4 ring-white/50 animate-pulse"
+          : mode === "thinking"
+            ? "bg-white text-[#0B2E17]"
+            : "bg-white text-[#00682A] ring-4 ring-[#FFD21F]/70 animate-pulse";
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={disabled}
+        aria-label={orbLabel}
+        aria-pressed={mode !== "idle"}
+        title={orbLabel}
+        data-mode={mode}
+        style={{ touchAction: "manipulation" }}
+        className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white/70 shadow-md transition " + orbTone}
+      >
+        {mode === "thinking" ? <Loader2 size={16} className="animate-spin" /> : mode === "speaking" ? <Volume2 size={16} /> : <Mic size={16} />}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
