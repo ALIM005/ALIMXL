@@ -19,7 +19,6 @@ const SPECS: Spec[] = [
   { label: "Platforms", value: "Runs in laptop and mobile web browsers. Chrome and Edge can install it as an app with offline spreadsheet use." },
   { label: "File formats", value: "Import and export of .xlsx and CSV files, direct PDF export, print preview and print with page setup." },
   { label: "Languages", value: "English, Bangla and Arabic. Numbers can be shown in International, Lakh-Crore, Bangla or Arabic style." },
-  { label: "Known limitation", value: "HTML printing of a 100,000-row sheet takes about 13 minutes. Faster large printing is in progress." },
 ];
 
 const MODULES: Spec[] = [
