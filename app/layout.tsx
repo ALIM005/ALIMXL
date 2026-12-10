@@ -7,9 +7,42 @@ import SettingsProvider from "../components/SettingsProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ALIMXL",
+  metadataBase: new URL("https://www.alimxl.app"),
 
-  description: "ALIMXL — Spreadsheet Studio",
+  title: "ALIMXL | Spreadsheet, Business ERP, IELTS & AI Workspace",
+
+  description:
+    "ALIMXL is a web workspace with spreadsheets, business modules (accounting, HR, payroll, inventory, logistics, MFS, CRM), IELTS practice, a photo studio and a Bangla voice AI assistant.",
+
+  keywords: [
+    "ALIMXL",
+    "spreadsheet",
+    "business ERP",
+    "accounting software",
+    "HR and payroll",
+    "inventory management",
+    "IELTS practice",
+    "Bangla AI assistant",
+    "photo studio",
+  ],
+
+  creator: "Smart Family IT Solutions World",
+
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "ALIMXL",
+    title: "ALIMXL | Spreadsheet, Business ERP, IELTS & AI Workspace",
+    description:
+      "Spreadsheets, business tools, IELTS practice, a photo studio and a Bangla voice AI assistant in one workspace.",
+  },
+
+  twitter: {
+    card: "summary",
+    title: "ALIMXL | Spreadsheet, Business ERP, IELTS & AI Workspace",
+    description:
+      "Spreadsheets, business tools, IELTS practice, a photo studio and a Bangla voice AI assistant in one workspace.",
+  },
 
   applicationName: "ALIMXL",
 
@@ -36,6 +69,22 @@ export const viewport: Viewport = {
   themeColor: "#106ebe",
 };
 
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "ALIMXL",
+  url: "https://www.alimxl.app",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  softwareVersion: "10.0.0",
+  description:
+    "Web workspace with spreadsheets, business modules (accounting, HR, payroll, inventory, logistics, MFS, CRM), IELTS practice, a photo studio and a Bangla voice AI assistant.",
+  publisher: {
+    "@type": "Organization",
+    name: "Smart Family IT Solutions World",
+  },
+};
+
 interface RootLayoutProps {
   children: ReactNode;
 }
@@ -46,6 +95,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c"),
+          }}
+        />
         <SettingsProvider>
           {children}
 

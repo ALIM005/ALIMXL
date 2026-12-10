@@ -127,10 +127,10 @@ export const APP_BRAND = {
     edition: "Free Local Edition",
 
     tagline:
-      "Your spreadsheet and creative workspace.",
+      "Spreadsheets, business tools, IELTS and AI in one workspace.",
 
     description:
-      "Create workbooks, explore templates and edit images.",
+      "Create workbooks, manage accounting, HR, payroll, inventory and sales, practise IELTS, edit photos and use the Bangla voice AI assistant.",
 
     attribution:
       `A software product by ${COMPANY_NAME}.`,
@@ -190,10 +190,10 @@ export const APP_BRAND = {
     title: "Welcome to ALIMXL",
 
     subtitle:
-      "Your spreadsheet and creative workspace.",
+      "Spreadsheets, business tools, IELTS and AI in one workspace.",
 
     description:
-      "Create workbooks, explore ready-made templates and edit images. " +
+      "Create workbooks, manage accounting, HR, payroll, inventory and sales, practise IELTS, edit photos and use the Bangla voice AI assistant. " +
       "No account is required to get started.",
 
     primaryButton: "Enter Workspace",
@@ -311,8 +311,8 @@ export const WELCOME_TRANSLATIONS = {
     },
     "welcome": {
       "title": "Welcome to ALIMXL",
-      "subtitle": "Your spreadsheet. Your creative workspace.",
-      "description": "Create workbooks, explore ready-made templates, and edit images — all from your workspace.",
+      "subtitle": "Spreadsheets, business tools, IELTS and AI in one workspace.",
+      "description": "Create workbooks, manage accounting, HR, payroll, inventory and sales, practise IELTS, edit photos and use the Bangla voice AI assistant — all from your workspace.",
       "primaryButton": "Enter Workspace",
       "websiteButton": "Visit company website",
       "emailButton": "Email the company",

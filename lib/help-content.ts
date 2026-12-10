@@ -86,8 +86,8 @@ export const HELP_COPY: Record<HelpLang, HelpCopy> = {
     about: {
       heading: "About ALIMXL",
       version: "Version",
-      tagline: "Your spreadsheet and creative workspace.",
-      description: "Create workbooks, explore templates and edit images.",
+      tagline: "Spreadsheets, business tools, IELTS and AI in one workspace.",
+      description: "Create workbooks, manage accounting, HR, payroll, inventory and sales, practise IELTS, edit photos and use the Bangla voice AI assistant.",
       attribution: "A software product by Smart Family IT Solutions World.",
       founder: "Founder & CEO",
       address: "Address",
