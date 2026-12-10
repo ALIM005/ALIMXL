@@ -15,7 +15,10 @@ import {
 
 import {
   ArrowRight,
+  Bot,
+  Briefcase,
   Building2,
+  GraduationCap,
   Check,
   ExternalLink,
   FileSpreadsheet,
@@ -76,7 +79,7 @@ interface WelcomeThemeStyle extends CSSProperties {
 }
 
 
-const FEATURE_ICONS = [FileSpreadsheet, FolderOpen, ImageIcon] as const;
+const FEATURE_ICONS = [FileSpreadsheet, FolderOpen, ImageIcon, Briefcase, GraduationCap, Bot] as const;
 
 
 const FOCUS_CLASS =

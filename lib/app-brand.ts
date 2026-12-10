@@ -335,6 +335,18 @@ export const WELCOME_TRANSLATIONS = {
       {
         "title": "Photo Studio",
         "description": "Edit images and export your finished work."
+      },
+      {
+        "title": "Business tools",
+        "description": "Accounting, HR, payroll, inventory, sales and more in one place."
+      },
+      {
+        "title": "IELTS practice",
+        "description": "Practise for IELTS inside your workspace."
+      },
+      {
+        "title": "AI assistant",
+        "description": "Ask questions and get help from the Bangla voice AI assistant."
       }
     ],
     "services": [
@@ -391,6 +403,18 @@ export const WELCOME_TRANSLATIONS = {
       {
         "title": "ফটো স্টুডিও",
         "description": "ছবি সম্পাদনা করে আপনার কাজ এক্সপোর্ট করুন।"
+      },
+      {
+        "title": "ব্যবসায়িক টুলস",
+        "description": "হিসাব, এইচআর, পেরোল, ইনভেন্টরি, বিক্রয় ও আরও অনেক কিছু এক জায়গায়।"
+      },
+      {
+        "title": "আইইএলটিএস অনুশীলন",
+        "description": "আপনার কর্মক্ষেত্রের ভেতরেই আইইএলটিএস অনুশীলন করুন।"
+      },
+      {
+        "title": "এআই সহকারী",
+        "description": "বাংলা ভয়েস এআই সহকারীর কাছে প্রশ্ন করুন ও সাহায্য নিন।"
       }
     ],
     "services": [
@@ -447,6 +471,18 @@ export const WELCOME_TRANSLATIONS = {
       {
         "title": "استوديو الصور",
         "description": "حرّر الصور وصدّر عملك النهائي."
+      },
+      {
+        "title": "أدوات الأعمال",
+        "description": "المحاسبة والموارد البشرية والرواتب والمخزون والمبيعات وغيرها في مكان واحد."
+      },
+      {
+        "title": "تدريب IELTS",
+        "description": "تدرّب على اختبار IELTS داخل مساحة عملك."
+      },
+      {
+        "title": "المساعد الذكي",
+        "description": "اسأل واحصل على المساعدة من مساعد الذكاء الاصطناعي الصوتي باللغة البنغالية."
       }
     ],
     "services": [
