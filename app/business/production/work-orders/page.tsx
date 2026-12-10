@@ -1,5 +1,6 @@
 "use client";
 
+import { logActivity } from "../../support/activity";
 import { useMemo, useState } from "react";
 import { WO_KEY } from "../data";
 import {
@@ -85,6 +86,7 @@ export default function WorkOrdersPage() {
       { id: nextId("WO", p.map((o) => o.id)), product: form.product.trim(), line: form.line.trim() || "-", qty, produced: 0, scrap: 0, due: form.due, status: "Planned" },
       ...p,
     ]);
+    logActivity("Work Orders", `New work order: ${form.product.trim()} x ${qty}`);
     setForm({ product: "", line: "", qty: "", due: inDays(7) });
     setAdding(false);
   };
@@ -94,6 +96,7 @@ export default function WorkOrdersPage() {
     const b = Number(out.scrap) || 0;
     if (a < 0 || b < 0 || (a === 0 && b === 0)) return;
     setOrders((p) => p.map((o) => (o.id === logId ? { ...o, produced: o.produced + a, scrap: o.scrap + b } : o)));
+    logActivity("Work Orders", `${logId}: output +${a}, scrap +${b}`);
     setOut({ produced: "", scrap: "" });
     setLogId(null);
   };
@@ -151,13 +154,13 @@ export default function WorkOrdersPage() {
                   <td className={td}><Badge kind={KIND[o.status]}>{o.status}</Badge></td>
                   <td className={td}>
                     <div className="flex flex-wrap gap-1.5">
-                      {ACTION[o.status] && <button className={btnGhost} onClick={() => advance(o.id)}>{ACTION[o.status]}</button>}
+                      {ACTION[o.status] && <button className={btnGhost} onClick={() => { logActivity("Work Orders", `${o.id}: ${ACTION[o.status]}`); advance(o.id); }}>{ACTION[o.status]}</button>}
                       {o.status === "In Progress" && <button className={btnGhost} onClick={() => setLogId(o.id)}>Log output</button>}
                       {o.status !== "Completed" && o.status !== "Cancelled" && (
-                        <button className={btnGhost} onClick={() => setOrders((pr) => pr.map((x) => (x.id === o.id ? { ...x, status: "Cancelled" } : x)))}>Cancel</button>
+                        <button className={btnGhost} onClick={() => { logActivity("Work Orders", `${o.id} cancelled`); setOrders((pr) => pr.map((x) => (x.id === o.id ? { ...x, status: "Cancelled" } : x))); }}>Cancel</button>
                       )}
                       {(o.status === "Planned" || o.status === "Cancelled") && (
-                        <button className={btnGhost} onClick={() => window.confirm(`Delete ${o.id}?`) && setOrders((pr) => pr.filter((x) => x.id !== o.id))}>Delete</button>
+                        <button className={btnGhost} onClick={() => window.confirm(`Delete ${o.id}?`) && (logActivity("Work Orders", `${o.id} deleted`), setOrders((pr) => pr.filter((x) => x.id !== o.id)))}>Delete</button>
                       )}
                     </div>
                   </td>

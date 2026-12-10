@@ -1,5 +1,6 @@
 "use client";
 
+import { logActivity } from "../../support/activity";
 import { useMemo, useState } from "react";
 import { MAT_KEY, seedMaterials } from "../data";
 import type { Mat } from "../data";
@@ -45,6 +46,7 @@ export default function MaterialsPage() {
       },
       ...p,
     ]);
+    logActivity("Raw Materials", `New material: ${form.name.trim()}`);
     setForm(blank);
     setAdding(false);
   };
@@ -52,6 +54,7 @@ export default function MaterialsPage() {
   const applyMove = () => {
     if (!move || !(amt > 0) || tooMuch) return;
     setMats((p) => p.map((m) => (m.id === move.id ? { ...m, stock: m.stock + move.dir * amt } : m)));
+    logActivity("Raw Materials", `${target?.name ?? move.id}: ${move.dir === 1 ? "received" : "issued"} ${amt}`);
     setAmount("");
     setMove(null);
   };
@@ -104,7 +107,7 @@ export default function MaterialsPage() {
                     <div className="flex flex-wrap gap-1.5">
                       <button className={btnGhost} onClick={() => setMove({ id: m.id, dir: 1 })}>Receive</button>
                       <button className={btnGhost} onClick={() => setMove({ id: m.id, dir: -1 })}>Issue</button>
-                      <button className={btnGhost} onClick={() => window.confirm(`Delete ${m.name}?`) && setMats((p) => p.filter((x) => x.id !== m.id))}>Delete</button>
+                      <button className={btnGhost} onClick={() => window.confirm(`Delete ${m.name}?`) && (logActivity("Raw Materials", `${m.name} deleted`), setMats((p) => p.filter((x) => x.id !== m.id)))}>Delete</button>
                     </div>
                   </td>
                 </tr>

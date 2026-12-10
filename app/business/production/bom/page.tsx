@@ -1,5 +1,6 @@
 "use client";
 
+import { logActivity } from "../../support/activity";
 import { useState } from "react";
 import { BOM_KEY, MAT_KEY, seedBom, seedMaterials } from "../data";
 import type { Bom, Mat } from "../data";
@@ -35,6 +36,7 @@ export default function BomPage() {
   const addBom = () => {
     if (!name.trim()) return;
     setBoms((p) => [...p, { id: nextId("BOM", p.map((b) => b.id)), product: name.trim(), lines: [] }]);
+    logActivity("BOM", `New BOM: ${name.trim()}`);
     setName("");
     setAdding(false);
   };
@@ -49,6 +51,7 @@ export default function BomPage() {
         return { ...b, lines: has ? b.lines.map((l) => (l.mat === line.mat ? { ...l, qty } : l)) : [...b.lines, { mat: line.mat, qty }] };
       }),
     );
+    logActivity("BOM", `${lineFor}: component ${line.mat} x ${qty}`);
     setLine({ mat: "", qty: "" });
     setLineFor(null);
   };
@@ -113,7 +116,7 @@ export default function BomPage() {
                 </div>
                 <div className="flex gap-1.5">
                   <button className={btnGhost} onClick={() => setLineFor(b.id)}>+ Component</button>
-                  <button className={btnGhost} onClick={() => window.confirm(`Delete ${b.product} BOM?`) && setBoms((p) => p.filter((x) => x.id !== b.id))}>Delete</button>
+                  <button className={btnGhost} onClick={() => window.confirm(`Delete ${b.product} BOM?`) && (logActivity("BOM", `${b.product} BOM deleted`), setBoms((p) => p.filter((x) => x.id !== b.id)))}>Delete</button>
                 </div>
               </div>
             </section>

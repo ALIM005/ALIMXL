@@ -1,5 +1,6 @@
 "use client";
 
+import { logActivity } from "../../support/activity";
 import { useMemo, useState } from "react";
 import { OEE_KEY } from "../data";
 import { Badge, Empty, Field, Modal, PageHead, Stat, btnGhost, btnPrimary, inputCls, nextId, pct, td, th, tableWrap, today, useStore } from "../ui";
@@ -72,6 +73,7 @@ export default function OeePage() {
   const save = () => {
     if (!valid) return;
     setRecs((p) => [{ id: nextId("OEE", p.map((r) => r.id)), date: f.date, machine: f.machine.trim(), shift: f.shift as Rec["shift"], ...draft }, ...p]);
+    logActivity("OEE", `Shift record: ${f.machine.trim()} (${f.date})`);
     setF(blank);
     setAdding(false);
   };
@@ -118,7 +120,7 @@ export default function OeePage() {
                   <td className={td}>{pct(x.q)}</td>
                   <td className={td}><Badge kind={kindOf(x.oee)}>{pct(x.oee)}</Badge></td>
                   <td className={td}>
-                    <button className={btnGhost} onClick={() => window.confirm("Delete this record?") && setRecs((p) => p.filter((y) => y.id !== r.id))}>Delete</button>
+                    <button className={btnGhost} onClick={() => window.confirm("Delete this record?") && (logActivity("OEE", `${r.machine} record deleted`), setRecs((p) => p.filter((y) => y.id !== r.id)))}>Delete</button>
                   </td>
                 </tr>
               );
