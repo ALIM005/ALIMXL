@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Briefcase as BusinessIcon } from "lucide-react";
+import { Briefcase as BusinessIcon, GraduationCap as IeltsIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   Component,
@@ -108,7 +108,7 @@ export interface AlimxlHomeProps {
 
 type HomeTab = "home" | "new" | "templates" | "recent" | "favorites";
 type RecentSort = "newest" | "name";
-type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/business";
+type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/business" | "/ielts";
 type DialogKind = "help" | "notifications" | "compare" | null;
 type SearchScope = "files" | "templates";
 
@@ -166,6 +166,7 @@ const ROUTE_LABELS: Record<HomeRoute, string> = {
   "/photo-studio": "Photo Studio",
   "/write": "ALIMXL Write",
   "/business": "ALIMXL Business",
+  "/ielts": "ALIMXL IELTS",
 };
 
 const CATEGORY_COLORS = [
@@ -1078,6 +1079,7 @@ function AlimxlHomeContent({
       case "photo": navigateToTool("/photo-studio"); break;
       case "write": navigateToTool("/write"); break;
       case "business": navigateToTool("/business"); break;
+      case "ielts": navigateToTool("/ielts"); break;
       case "settings": navigateToTool("/settings"); break;
       case "import": if (onImportData) void runAction(onImportData); break;
       case "export": if (onExportData) void runAction(onExportData); break;
@@ -1093,6 +1095,7 @@ function AlimxlHomeContent({
     { key: "files", label: "My Files", icon: HardDrive, disabled: busy },
     { key: "write", label: "ALIMXL Write", icon: WriteIcon, disabled: busy },
     { key: "business", label: "ALIMXL Business", icon: BusinessIcon, disabled: busy },
+    { key: "ielts", label: "ALIMXL IELTS", icon: IeltsIcon, disabled: busy },
     { key: "recent", label: "Recent Files", icon: Clock, active: tab === "recent" },
     { key: "templates", label: "Templates", icon: LayoutGrid, active: tab === "templates" },
     { key: "favorites", label: "Favorites", icon: Star, active: tab === "favorites" },
