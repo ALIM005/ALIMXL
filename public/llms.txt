@@ -1,0 +1,19 @@
+# ALIMXL
+
+> ALIMXL is a web workspace with spreadsheets, business modules, IELTS practice, a photo studio and a Bangla voice AI assistant. It is a product of Smart Family IT Solutions World.
+
+## Key facts
+
+- Each sheet supports up to 2,000,000 data rows and 100,000 columns. The grid keeps 11 extra rows beyond 2,000,000, so a full 2,000,000-row entry or import does not fail.
+- Works in laptop and mobile web browsers. Chrome and Edge can install it as an app with offline spreadsheet use.
+- Import and export of .xlsx and CSV files, direct PDF export, print preview and print.
+- Languages: English, Bangla and Arabic.
+- Modules: spreadsheet workspace, ALIMXL Business (accounting, assets, attendance, HR, payroll, inventory, logistics, purchase, sales, e-commerce, production, projects, time sheets, CRM, MFS, communication, pharmacy, zakat, reports, security, support), ALIMXL IELTS, ALIMXL Write, Photo Studio and an AI assistant.
+- Founder and CEO: H. M. Alim Uddin.
+
+## Links
+
+- [Website](https://www.alimxl.app/)
+- [About and specifications](https://www.alimxl.app/about)
+- [Company website](https://smartfamilyitsolutionsworld.com)
+- Contact: smartfamilyitsolutionsworld@gmail.com

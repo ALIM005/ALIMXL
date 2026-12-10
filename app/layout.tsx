@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "ALIMXL | Spreadsheet, Business ERP, IELTS & AI Workspace",
 
   description:
-    "ALIMXL is a web workspace with spreadsheets, business modules (accounting, HR, payroll, inventory, logistics, MFS, CRM), IELTS practice, a photo studio and a Bangla voice AI assistant.",
+    "ALIMXL is a web workspace with spreadsheets, business modules (accounting, HR, payroll, inventory, logistics, MFS, CRM), IELTS practice, a photo studio and a Bangla voice AI assistant. Each sheet supports up to 2,000,000 rows and 100,000 columns.",
 
   keywords: [
     "ALIMXL",
@@ -79,6 +79,13 @@ const JSON_LD = {
   softwareVersion: "10.0.0",
   description:
     "Web workspace with spreadsheets, business modules (accounting, HR, payroll, inventory, logistics, MFS, CRM), IELTS practice, a photo studio and a Bangla voice AI assistant.",
+  featureList: [
+    "Up to 2,000,000 data rows and 100,000 columns per sheet",
+    "Works in laptop and mobile web browsers",
+    "Install as an app with offline spreadsheet use",
+    "Business modules: accounting, HR, payroll, inventory, logistics, MFS, CRM",
+    "IELTS practice, photo studio and a Bangla voice AI assistant",
+  ],
   publisher: {
     "@type": "Organization",
     name: "Smart Family IT Solutions World",

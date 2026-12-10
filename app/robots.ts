@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: "/api/",
     },
-    sitemap: "https://alimxl.com/sitemap.xml",
+    sitemap: "https://www.alimxl.app/sitemap.xml",
   };
 }

@@ -185,7 +185,7 @@ function buildSystemPrompt(): string {
     `- Product: ${f.productName}, ${f.edition}.`,
     `- ${about.tagline} ${about.description}`,
     `- Company: ${f.company}. ${about.founder}: ${f.founder}.`,
-    "- Each sheet supports roughly up to 2 million rows and 100,000 columns.",
+    "- Each sheet supports up to 2,000,000 data rows and 100,000 columns. The grid keeps 11 extra rows beyond 2,000,000, so a full 2,000,000-row entry or import does not fail.",
     "- In the developer's test, a 100,000-row sheet gave a 5,883-page print preview in Microsoft Edge without freezing, with Bangla text and page settings correct.",
     "- It works in laptop and mobile browsers.",
     "- Keyboard shortcuts in the grid: Ctrl+D fills the selected range down from its top row. Ctrl+R fills the selected range right from its left column. Ctrl+G or F5 opens Go To, where the user can type a cell, a range or a named range. PageDown and PageUp move about one screen of rows.",
