@@ -180,6 +180,52 @@ const GUIDE_SECTIONS: GuideSection[] = [
     ],
   },
   {
+    icon: "offline",
+    title: {
+      bn: "যেখানে ইন্টারনেট লাগে",
+      en: "What needs the internet",
+    },
+    steps: [
+      {
+        bn: "AI সহকারী ও ভয়েস কথোপকথন ইন্টারনেট ছাড়া চলে না।",
+        en: "The AI assistant and voice conversation need an internet connection.",
+      },
+      {
+        bn: "লগইন, অ্যাকাউন্ট ও লাইসেন্স যাচাই ইন্টারনেট চায়।",
+        en: "Login, account and license checks need an internet connection.",
+      },
+      {
+        bn: "কোম্পানির ওয়েবসাইট ও ইমেইল পাঠানো ইন্টারনেট চায়।",
+        en: "The company website and sending email need an internet connection.",
+      },
+      {
+        bn: "ALIMXL Business, IELTS ও অন্যান্য পেজ একবার ইন্টারনেট চালু রেখে খুললে অফলাইনে ভালোভাবে চলে। কোনো পেজ অফলাইনে না খুললে ইন্টারনেট চালু করে একবার খুলুন।",
+        en: "ALIMXL Business, IELTS and other pages work best offline after you have opened them once while online. If a page does not open offline, reconnect and open it once.",
+      },
+    ],
+  },
+  {
+    icon: "warning",
+    title: {
+      bn: "আপনার ডেটা ও ব্যাকআপ",
+      en: "Your data and backups",
+    },
+    steps: [
+      {
+        bn: "লোকাল সেভ করা কাজ শুধু এই ডিভাইসে থাকে। লোকাল সেভ আলাদা ব্যাকআপ নয়, তাই নিয়মিত ব্যাকআপ এক্সপোর্ট করুন।",
+        en: "Work saved locally stays on this device only. A local save is not an independent backup, so export backups regularly.",
+      },
+      {
+        bn: "ALIMXL Business-এর ব্যাকআপ পেজ (Security ও Settings) থেকে ব্যবসার ডেটার ব্যাকআপ নিন।",
+        en: "Use the Backup pages in ALIMXL Business (Security and Settings) to back up your business data.",
+      },
+      {
+        bn: "গুরুত্বপূর্ণ আর্থিক বা ব্যবসায়িক কাজে ব্যবহারের আগে হিসাবের ফলাফল যাচাই করুন এবং নিয়মিত আলাদা backup রাখুন।",
+        en: "For important financial or business work, verify calculation results and keep regular separate backups.",
+      },
+    ],
+  },
+  {
     icon: "warning",
     tone: "warning",
     title: {
@@ -1796,14 +1842,12 @@ export default function OfflineSetup() {
               <p className="alx-intro">
                 {showBengali && (
                   <span lang="bn">
-                    একবার ইনস্টল করলে ইন্টারনেট ছাড়াই স্প্রেডশিটের কাজ করা যায়।
-                    নিচের ধাপগুলো অনুসরণ করুন।
+                    একবার ইনস্টল করলে ALIMXL অ্যাপের মতো দ্রুত খোলে এবং ইন্টারনেট ছাড়াই স্প্রেডশিটের কাজ করা যায়। নিচের ধাপগুলো অনুসরণ করুন।
                   </span>
                 )}
                 {showEnglish && (
                   <span lang="en">
-                    Once installed, you can work on spreadsheets without an
-                    internet connection. Follow the steps below.
+                    Once installed, ALIMXL opens like an app and your spreadsheets keep working without an internet connection. Follow the steps below.
                   </span>
                 )}
               </p>
