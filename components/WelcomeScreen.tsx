@@ -22,6 +22,7 @@ import {
   Check,
   ExternalLink,
   FileSpreadsheet,
+  FileText,
   FolderOpen,
   HardDrive,
   Image as ImageIcon,
@@ -79,7 +80,7 @@ interface WelcomeThemeStyle extends CSSProperties {
 }
 
 
-const FEATURE_ICONS = [FileSpreadsheet, FolderOpen, ImageIcon, Briefcase, GraduationCap, Bot] as const;
+const FEATURE_ICONS = [FileSpreadsheet, FileText, ImageIcon, Briefcase, GraduationCap, Bot] as const;
 
 
 const FOCUS_CLASS =

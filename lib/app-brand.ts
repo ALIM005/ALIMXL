@@ -325,12 +325,12 @@ export const WELCOME_TRANSLATIONS = {
     },
     "features": [
       {
-        "title": "Workbooks",
-        "description": "Create and edit spreadsheets for your everyday work."
+        "title": "Workbooks & templates",
+        "description": "Create and edit spreadsheets, or start from a ready-made template."
       },
       {
-        "title": "Ready-made templates",
-        "description": "Start with a template instead of an empty sheet."
+        "title": "ALIMXL Write",
+        "description": "Write and edit documents in your workspace."
       },
       {
         "title": "Photo Studio",
@@ -393,12 +393,12 @@ export const WELCOME_TRANSLATIONS = {
     },
     "features": [
       {
-        "title": "ওয়ার্কবুক",
-        "description": "দৈনন্দিন কাজের স্প্রেডশিট তৈরি ও সম্পাদনা করুন।"
+        "title": "ওয়ার্কবুক ও টেমপ্লেট",
+        "description": "স্প্রেডশিট তৈরি ও সম্পাদনা করুন, অথবা তৈরি টেমপ্লেট দিয়ে শুরু করুন।"
       },
       {
-        "title": "প্রস্তুত টেমপ্লেট",
-        "description": "খালি শিটের বদলে টেমপ্লেট দিয়ে শুরু করুন।"
+        "title": "ALIMXL Write",
+        "description": "আপনার কর্মক্ষেত্রেই ডকুমেন্ট লিখুন ও সম্পাদনা করুন।"
       },
       {
         "title": "ফটো স্টুডিও",
@@ -461,12 +461,12 @@ export const WELCOME_TRANSLATIONS = {
     },
     "features": [
       {
-        "title": "المصنفات",
-        "description": "أنشئ جداول البيانات وحرّرها لأعمالك اليومية."
+        "title": "المصنفات والقوالب",
+        "description": "أنشئ جداول البيانات وعدّلها، أو ابدأ من قالب جاهز."
       },
       {
-        "title": "قوالب جاهزة",
-        "description": "ابدأ بقالب بدلًا من ورقة فارغة."
+        "title": "ALIMXL Write",
+        "description": "اكتب المستندات وعدّلها داخل مساحة عملك."
       },
       {
         "title": "استوديو الصور",
