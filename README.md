@@ -1,8 +1,14 @@
 ALIMXL
 ├─ app
+│  ├─ about
+│  │  └─ page.tsx
 │  ├─ api
 │  │  ├─ ai
-│  │  │  └─ remove-background
+│  │  │  ├─ chat
+│  │  │  │  └─ route.ts
+│  │  │  ├─ remove-background
+│  │  │  │  └─ route.ts
+│  │  │  └─ tts
 │  │  │     └─ route.ts
 │  │  ├─ auth
 │  │  │  ├─ forgot-password
@@ -27,10 +33,308 @@ ALIMXL
 │  │  │  └─ trial
 │  │  │     └─ route.ts
 │  │  └─ route.ts
+│  ├─ business
+│  │  ├─ accounting
+│  │  │  ├─ accounting-shell.tsx
+│  │  │  ├─ accounts
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ journal
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ ledger
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ statements
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ transactions
+│  │  │  │  └─ page.tsx
+│  │  │  └─ trial-balance
+│  │  │     └─ page.tsx
+│  │  ├─ ai-tools
+│  │  │  └─ page.tsx
+│  │  ├─ assets
+│  │  │  ├─ assets-shell.tsx
+│  │  │  ├─ assignments
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ depreciation
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ maintenance
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  └─ register
+│  │  │     └─ page.tsx
+│  │  ├─ attendance
+│  │  │  ├─ attendance-shell.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ monthly
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ register
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ shifts
+│  │  │  │  └─ page.tsx
+│  │  │  └─ staff
+│  │  │     └─ page.tsx
+│  │  ├─ business-nav.tsx
+│  │  ├─ communication
+│  │  │  ├─ campaigns
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ communication-shell.tsx
+│  │  │  ├─ compose
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ contacts
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ log
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ settings
+│  │  │  │  └─ page.tsx
+│  │  │  └─ templates
+│  │  │     └─ page.tsx
+│  │  ├─ crm
+│  │  │  └─ page.tsx
+│  │  ├─ ecommerce
+│  │  │  ├─ customers
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ orders
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ products
+│  │  │  │  └─ page.tsx
+│  │  │  └─ shop-shell.tsx
+│  │  ├─ hr
+│  │  │  ├─ attendance
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ contracts
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ disciplinary-actions
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ employee-profile
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ employees
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ hr-shell.tsx
+│  │  │  ├─ id-card-generator
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ leave-management
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ performance
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ promotions
+│  │  │  │  └─ page.tsx
+│  │  │  └─ scanner
+│  │  │     └─ page.tsx
+│  │  ├─ inventory
+│  │  │  ├─ delivery-tracking
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ inventory-shell.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ live-stock-tracking
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ logistics
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ purchase-orders
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ qr-barcode-scanner
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ stock
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ suppliers
+│  │  │  │  └─ page.tsx
+│  │  │  └─ warehouse
+│  │  │     └─ page.tsx
+│  │  ├─ layout.tsx
+│  │  ├─ logistics
+│  │  │  ├─ data.ts
+│  │  │  ├─ deliveries
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ logistics-shell.tsx
+│  │  │  ├─ movements
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ scanner
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ stock
+│  │  │  │  └─ page.tsx
+│  │  │  └─ warehouses
+│  │  │     └─ page.tsx
+│  │  ├─ mfs
+│  │  │  ├─ commission
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ mfs-shell.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ reconcile
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ settings
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ transactions
+│  │  │  │  └─ page.tsx
+│  │  │  └─ wallets
+│  │  │     └─ page.tsx
+│  │  ├─ page.tsx
+│  │  ├─ payroll
+│  │  │  ├─ advances
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ payroll-shell.tsx
+│  │  │  ├─ profiles
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ runs
+│  │  │  │  └─ page.tsx
+│  │  │  └─ settings
+│  │  │     └─ page.tsx
+│  │  ├─ pharmacy
+│  │  │  └─ page.tsx
+│  │  ├─ production
+│  │  │  ├─ bom
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ materials
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ oee
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ production-shell.tsx
+│  │  │  ├─ ui.tsx
+│  │  │  └─ work-orders
+│  │  │     └─ page.tsx
+│  │  ├─ projects
+│  │  │  ├─ board
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ list
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ projects-shell.tsx
+│  │  │  ├─ time
+│  │  │  │  └─ page.tsx
+│  │  │  └─ timeline
+│  │  │     └─ page.tsx
+│  │  ├─ purchase
+│  │  │  ├─ aging
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ bills
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ orders
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ purchase-shell.tsx
+│  │  │  └─ suppliers
+│  │  │     └─ page.tsx
+│  │  ├─ reports
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ lib.ts
+│  │  │  ├─ page.tsx
+│  │  │  ├─ production
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ report-bar.tsx
+│  │  │  ├─ reports-shell.tsx
+│  │  │  ├─ sales
+│  │  │  │  └─ page.tsx
+│  │  │  └─ stock
+│  │  │     └─ page.tsx
+│  │  ├─ salary-sheet
+│  │  │  └─ page.tsx
+│  │  ├─ sales
+│  │  │  ├─ aging
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ customers
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ doc-editor.tsx
+│  │  │  ├─ doc-view.tsx
+│  │  │  ├─ invoices
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ quotations
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ sales-shell.tsx
+│  │  │  └─ settings-modal.tsx
+│  │  ├─ security
+│  │  │  ├─ audit
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ backup
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ checklist
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ lib.ts
+│  │  │  ├─ page.tsx
+│  │  │  ├─ roles
+│  │  │  │  └─ page.tsx
+│  │  │  └─ security-shell.tsx
+│  │  ├─ settings
+│  │  │  ├─ backup
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ branches
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ company
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ settings-shell.tsx
+│  │  │  ├─ tax
+│  │  │  │  └─ page.tsx
+│  │  │  └─ users
+│  │  │     └─ page.tsx
+│  │  ├─ support
+│  │  │  ├─ activity-logs
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ activity.ts
+│  │  │  ├─ contact
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ help-center
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ notifications
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ page.tsx
+│  │  │  └─ support-shell.tsx
+│  │  ├─ time-sheet
+│  │  │  ├─ approvals
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ data.ts
+│  │  │  ├─ entry
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ layout.tsx
+│  │  │  ├─ page.tsx
+│  │  │  ├─ reports
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ settings
+│  │  │  │  └─ page.tsx
+│  │  │  └─ time-sheet-shell.tsx
+│  │  ├─ zakat
+│  │  │  └─ page.tsx
+│  │  └─ [slug]
+│  │     └─ page.tsx
 │  ├─ dynamic-arrays
 │  │  └─ page.tsx
 │  ├─ favicon.ico
 │  ├─ globals.css
+│  ├─ ielts
+│  │  └─ page.tsx
 │  ├─ layout.tsx
 │  ├─ login
 │  │  └─ page.tsx
@@ -41,11 +345,15 @@ ALIMXL
 │  ├─ robots.ts
 │  ├─ settings
 │  │  └─ page.tsx
-│  └─ sitemap.ts
-├─ apply-file-menu-fix.mjs
+│  ├─ sitemap.ts
+│  └─ write
+│     └─ page.tsx
 ├─ components
 │  ├─ AccountMenu.tsx
+│  ├─ AiAssistant.tsx
+│  ├─ AiVoiceOrb.tsx
 │  ├─ AlimxlHome.tsx
+│  ├─ BusinessHub.tsx
 │  ├─ MyFiles.tsx
 │  ├─ OfflineSetup.tsx
 │  ├─ PdfTableImport.tsx
@@ -65,8 +373,10 @@ ALIMXL
 │  ├─ RecoveryDrafts.tsx
 │  ├─ SettingsProvider.tsx
 │  ├─ UpgradeDialog.tsx
+│  ├─ VoiceButton.tsx
 │  ├─ WelcomeGate.tsx
-│  └─ WelcomeScreen.tsx
+│  ├─ WelcomeScreen.tsx
+│  └─ WriteEditor.tsx
 ├─ docs
 │  ├─ manual-production-checklist.csv
 │  ├─ manual-test-log.csv
@@ -82,10 +392,11 @@ ALIMXL
 │  │  └─ production-gates.xlsx
 │  └─ STATUS.md
 ├─ eslint.config.mjs
-├─ fix-lint-all.mjs
-├─ fix-mailto.mjs
-├─ fix-ts-export.mjs
 ├─ lib
+│  ├─ ai
+│  │  ├─ feature-notes.txt
+│  │  ├─ salary-from-timesheet.ts
+│  │  └─ software-map.ts
 │  ├─ app-brand.ts
 │  ├─ app-settings.ts
 │  ├─ auth-db.ts
@@ -94,6 +405,7 @@ ALIMXL
 │  ├─ big-cells.mjs
 │  ├─ bn-shaping.ts
 │  ├─ built-in-templates.ts
+│  ├─ business-modules.ts
 │  ├─ chart-geometry.d.mts
 │  ├─ chart-geometry.mjs
 │  ├─ copy-cells.ts
@@ -152,10 +464,12 @@ ALIMXL
 │  ├─ workbook-backup.mjs
 │  ├─ workbook-integrity.d.mts
 │  ├─ workbook-integrity.mjs
+│  ├─ write-docx.ts
 │  ├─ xlsx-conditional-formatting.mjs
 │  ├─ xlsx-data-validation.mjs
 │  ├─ xlsx-format-io.mjs
 │  └─ xlsx-named-ranges.mjs
+├─ mammoth-browser.d.ts
 ├─ next.config.ts
 ├─ package-lock.json
 ├─ package.json
@@ -165,6 +479,7 @@ ALIMXL
 │  │  ├─ noto-bn-700.ttf
 │  │  ├─ noto-lat-400.ttf
 │  │  └─ noto-lat-700.ttf
+│  ├─ google4b74fcc4f8d22dbf.html
 │  ├─ hb
 │  │  ├─ harfbuzz.js
 │  │  ├─ harfbuzz.wasm
@@ -174,6 +489,7 @@ ALIMXL
 │  │  ├─ icon-192.png
 │  │  ├─ icon-512.png
 │  │  └─ icon-maskable-512.png
+│  ├─ llms.txt
 │  ├─ pdf-import
 │  │  ├─ asset-manifest.json
 │  │  ├─ cmaps
@@ -383,6 +699,7 @@ ALIMXL
 │  └─ sw.js
 ├─ README.md
 ├─ scripts
+│  ├─ gen-software-map.mjs
 │  ├─ generate-result-sheets.mjs
 │  ├─ license-doctor.mjs
 │  ├─ license-tools.mjs
