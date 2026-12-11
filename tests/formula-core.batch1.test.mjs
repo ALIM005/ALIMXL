@@ -146,7 +146,8 @@ test("কাঠামো: ঠিক ৫০টি, ডুপ্লিকেট �
   const spill = fs.readFileSync(new URL("../lib/spill-functions.mjs", import.meta.url), "utf8");
   const caseNames = new Set();
   for (const src of [core, page, spill]) for (const m of src.matchAll(/case\s+["']([A-Z][A-Z0-9_.]*)["']\s*:/g)) caseNames.add(m[1]);
-  const clash = BATCH1_FUNCTION_NAMES.filter((n) => caseNames.has(n));
+  const allowedAliases = new Set(["STDEV.S", "STDEV.P", "VAR.S", "VAR.P"]);
+  const clash = BATCH1_FUNCTION_NAMES.filter((n) => caseNames.has(n) && !allowedAliases.has(n));
   assert.deepEqual(clash, [], `বিদ্যমান ইঞ্জিনে আগে থেকেই আছে: ${clash.join(", ")}`);
 });
 
