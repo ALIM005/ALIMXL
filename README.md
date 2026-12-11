@@ -740,3 +740,6 @@ ALIMXL
 │  ├─ xlsx-named-ranges.test.mjs
 │  └─ xlsx-round-trip.test.mjs
 └─ tsconfig.json
+
+## Formula changes
+See docs/CHANGELOG.md for the history of formula function additions (branch add-52-functions).

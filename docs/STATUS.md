@@ -1,18 +1,18 @@
 # ALIMXL — যাচাই অবস্থা
 
-- কমিট: `c8e8be8` (2026-12-03 16:38:42 +0600); uncommitted পরিবর্তন: হ্যাঁ (uncommitted পরিবর্তন আছে)
+- কমিট: `0c900c3` (2026-12-12 03:49:13 +0600); uncommitted পরিবর্তন: হ্যাঁ (uncommitted পরিবর্তন আছে)
 - প্রমাণ-স্তর: A = কোড/কমান্ড চালিয়ে, B = হিউরিস্টিক, C = মালিকের দাবি, D = অযাচাই
 - এই ফাইল `node scripts/generate-result-sheets.mjs` দিয়ে তৈরি। হাতে সম্পাদনা করবেন না।
 
 ## কোড থেকে যাচাই (A)
-- মেনু action: 200টি (base `eed994e`-এ 94টি, নতুন 106টি)
-- plans.ts: ready true 8, false 59
+- মেনু action: 202টি (base `eed994e`-এ 94টি, নতুন 108টি)
+- plans.ts: ready true 11, false 59
 - =SUM(MyR) (নামকৃত রেঞ্জ ফর্মুলায়): #NAME?
-- 444টি নামের তালিকায় ইঞ্জিনে অনুপস্থিত: 92টি (স্পিল ইঞ্জিনে আছে: 21টি)
+- 444টি নামের তালিকায় ইঞ্জিনে অনুপস্থিত: 36টি (স্পিল ইঞ্জিনে আছে: 21টি)
 - ODS-এর উল্লেখ page.tsx-এ: 0
-- page.tsx: 27816 লাইন; page.tsx উল্লেখ করা টেস্ট: 2টি ফাইল
-- রুটে অস্থায়ী স্ক্রিপ্ট: apply-file-menu-fix.mjs, fix-lint-all.mjs, fix-mailto.mjs, fix-ts-export.mjs
-- declared টেস্ট (স্ট্যাটিক গণনা): 403; টেস্ট চালানো: tests 446, pass 445, fail 0, todo 1
+- page.tsx: 29835 লাইন; page.tsx উল্লেখ করা টেস্ট: 2টি ফাইল
+- রুটে অস্থায়ী স্ক্রিপ্ট: নেই
+- declared টেস্ট (স্ট্যাটিক গণনা): 425; টেস্ট চালানো: tests 468, pass 468, fail 0, todo 0
 
 ## ইঞ্জিনে আছে, page.tsx-এ নেই (সংখ্যা: missing-features / page.tsx)
 - Slicer: 36 / 0

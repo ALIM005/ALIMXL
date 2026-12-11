@@ -71,6 +71,8 @@
 "FILE_SAVE_COPY","আগে ছিল","-","B"
 "FILE_SAVE_REMOTE","আগে ছিল","-","B"
 "FILE_SEND","নতুন","Performs action in code","B"
+"FILE_SHARE_PDF","নতুন","Performs action in code","B"
+"FILE_SHARE_XLSX","নতুন","Performs action in code","B"
 "FILE_TEMPLATES","আগে ছিল","-","B"
 "FILE_VERSIONS","নতুন","Opens dialog/panel/toggle (UI)","B"
 "FILE_WIZARDS","নতুন","Opens dialog/panel/toggle (UI)","B"
