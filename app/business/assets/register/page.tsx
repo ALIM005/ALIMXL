@@ -182,7 +182,7 @@ export default function RegisterPage() {
               <Field label="Received in"><select className={inputCls} value={disp.method} onChange={(e) => setDisp({ ...disp, method: e.target.value })}><option>Bank</option><option>Cash</option></select></Field>
             </div>
           )}
-          <p className="mb-3 text-xs text-[#4B6355]">Depreciation stops from the month of disposal. The gain or loss is posted to Accounting with the next "Post to accounting". This cannot be undone here.</p>
+          <p className="mb-3 text-xs text-[#4B6355]">Depreciation stops from the month of disposal. The gain or loss is posted to Accounting with the next &quot;Post to accounting&quot;. This cannot be undone here.</p>
           <div className="flex justify-end gap-2"><button className={btnGhost} onClick={() => setDisposing(null)}>Cancel</button><button className={btnPrimary} onClick={dispose}>Confirm disposal</button></div>
         </Modal>
       )}

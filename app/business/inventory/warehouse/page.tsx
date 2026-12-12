@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import {
   Warehouse,
   Boxes,
@@ -24,7 +24,11 @@ interface InventoryItem {
 }
 
 export default function WarehousePage() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<
     "All" | InventoryItem["status"]
@@ -68,10 +72,6 @@ export default function WarehousePage() {
       status: "In Stock",
     },
   ]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const filtered = useMemo(() => {
     return items.filter((i) => {

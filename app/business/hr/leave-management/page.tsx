@@ -169,7 +169,11 @@ const SkeletonRow = () => (
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function Page() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [loading, setLoading] = useState(true);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>(INITIAL_REQUESTS);
   const [search, setSearch] = useState('');
@@ -180,7 +184,6 @@ export default function Page() {
   const [confirmAction, setConfirmAction] = useState<{ id: string; action: LeaveStatus } | null>(null);
 
   useEffect(() => {
-    setMounted(true);
     const t = setTimeout(() => setLoading(false), 800);
     return () => clearTimeout(t);
   }, []);

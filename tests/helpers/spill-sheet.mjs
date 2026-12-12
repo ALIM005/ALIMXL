@@ -1,6 +1,6 @@
 
 import {evaluateFormulaCore} from '../../lib/formula-core.mjs';
-import {evaluateSpillFunction,isSpillFunction} from '../../lib/spill-functions.mjs';
+import {evaluateSpillFunction} from '../../lib/spill-functions.mjs';
 export function makeSheet(cells){
   const colNum=(s)=>[...s].reduce((n,c)=>n*26+c.charCodeAt(0)-64,0);
   const colStr=(n)=>{let s='';while(n>0){s=String.fromCharCode(65+(n-1)%26)+s;n=Math.floor((n-1)/26)}return s};

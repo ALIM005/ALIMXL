@@ -7,6 +7,7 @@ import React, {
   useMemo,
   useRef,
   useTransition,
+  useSyncExternalStore,
 } from "react";
  
 /* ============================================================
@@ -214,7 +215,6 @@ export default function SmartPharmacyHub() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searchFocused, setSearchFocused] = useState(false);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [products, setProducts] = useState<PharmacyProduct[]>([]);
@@ -240,7 +240,17 @@ export default function SmartPharmacyHub() {
   const [pulse, setPulse] = useState(false);
   const [contactModal, setContactModal] = useState<Supplier | null>(null);
   const [wastageModal, setWastageModal] = useState<WastageRecord | null>(null);
-  const [currentDate, setCurrentDate] = useState<string>("");
+  const currentDate = useSyncExternalStore(
+  () => () => {},
+  () =>
+    new Date().toLocaleDateString("en-SA", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }),
+  () => ""
+);
  
   /* ---------------- boot ---------------- */
   useEffect(() => {
@@ -269,19 +279,10 @@ export default function SmartPharmacyHub() {
     return () => clearInterval(t);
   }, []);
  
-  /* ---------------- current date (client only, avoids hydration mismatch) ---------------- */
-  useEffect(() => {
-    setCurrentDate(
-      new Date().toLocaleDateString("en-SA", { weekday: "long", year: "numeric", month: "long", day: "numeric" })
-    );
-  }, []);
  
   /* ---------------- search ---------------- */
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      return;
-    }
+  const searchResults = useMemo<SearchResult[]>(() => {
+    if (!searchQuery.trim()) return [];
     const q = searchQuery.toLowerCase();
     const results: SearchResult[] = [
       ...products
@@ -320,8 +321,9 @@ export default function SmartPharmacyHub() {
           icon: "🚚",
         })),
     ];
-    setSearchResults(results.slice(0, 6));
+    return results.slice(0, 6);
   }, [searchQuery, products, patients, suppliers]);
+
  
   /* ---------------- AI calc ---------------- */
   const runAICalculation = useCallback(async () => {
@@ -1033,7 +1035,7 @@ export default function SmartPharmacyHub() {
               <div className={cn("sm:col-span-2 rounded-2xl border p-5 backdrop-blur-sm", border, cardBg)}>
                 <h2 className="text-sm font-bold flex items-center gap-2 mb-4">
                   <span className="w-6 h-6 rounded-lg bg-emerald-500/20 flex items-center justify-center text-xs">📈</span>
-                  Today's Performance
+                  Today&apos;s Performance
                 </h2>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
                   {[

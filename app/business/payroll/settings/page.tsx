@@ -74,7 +74,7 @@ export default function PayrollSettingsPage() {
             </div>
           ))}
         </div>
-        <p className="mt-2 text-xs text-[#4B6355]">Right column is the tax rate in %. Leave the last limit empty for "everything above".</p>
+        <p className="mt-2 text-xs text-[#4B6355]">Right column is the tax rate in %. Leave the last limit empty for &quot;everything above&quot;.</p>
         <button className={`${btnGhost} mt-3`} onClick={() => setSlabs((p) => [...p, { upTo: "", rate: "0" }])}>+ Add band</button>
       </div>
 

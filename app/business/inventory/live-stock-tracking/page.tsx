@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   Activity,
   Boxes,
@@ -23,12 +23,14 @@ type StockItem = {
 };
 
 export default function LiveStockTrackingPage() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [online, setOnline] = useState(true);
 
   useEffect(() => {
-    setMounted(true);
-
     const interval = setInterval(() => {
       setOnline((prev) => !prev);
     }, 4000);

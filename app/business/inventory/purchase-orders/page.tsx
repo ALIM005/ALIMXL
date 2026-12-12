@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import {
   ClipboardList,
   Search,
@@ -26,7 +26,11 @@ interface PurchaseOrder {
 }
 
 export default function PurchaseOrdersPage() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<POStatus | "All">("All");
 
@@ -68,10 +72,6 @@ export default function PurchaseOrdersPage() {
       eta: "-",
     },
   ]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const filtered = useMemo(() => {
     return orders.filter((o) => {

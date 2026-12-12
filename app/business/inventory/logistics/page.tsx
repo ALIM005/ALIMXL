@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import {
   Truck,
   Package,
@@ -22,7 +22,11 @@ interface Shipment {
 }
 
 export default function LogisticsPage() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Shipment["status"] | "All">("All");
 
@@ -49,10 +53,6 @@ export default function LogisticsPage() {
       eta: "2026-07-02",
     },
   ]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const filtered = useMemo(() => {
     return shipments.filter((s) => {

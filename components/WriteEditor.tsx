@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode,
+  useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode,
 } from "react";
 import { useEditor, EditorContent, type Editor, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -820,8 +820,12 @@ function docText(node: JSONContent | null | undefined): string {
 }
 
 export default function WriteEditor() {
-  const [store, setStore] = useState<Store>(INITIAL);
-  const [ready, setReady] = useState(false);
+  const [store, setStore] = useState<Store>(() => loadStore() ?? INITIAL);
+  const ready = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [save, setSave] = useState<SaveState>("idle");
   const [spellOn, setSpellOn] = useState(false);
   const [spellLang, setSpellLang] = useState<"en-US" | "en-GB" | "bn-BD">("en-US");
@@ -907,14 +911,8 @@ export default function WriteEditor() {
   useEffect(() => { editorRef.current = editor; }, [editor]);
 
   useEffect(() => {
-    const s = loadStore();
-    if (s) setStore(s);
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
     if (!ready) return;
-    setSave("saving");
+    const savingTimer = window.setTimeout(() => setSave("saving"), 0);
     const t = setTimeout(() => {
       try {
         window.localStorage.setItem(KEY, JSON.stringify(store));
@@ -923,7 +921,10 @@ export default function WriteEditor() {
         setSave("full");
       }
     }, 400);
-    return () => clearTimeout(t);
+    return () => {
+      window.clearTimeout(savingTimer);
+      clearTimeout(t);
+    };
   }, [store, ready]);
 
   useEffect(() => {
@@ -1090,7 +1091,10 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
   };
 
   useEffect(() => {
-    applyFind(findOpen ? findText : "", matchCase, 0);
+    const t = window.setTimeout(() => {
+      applyFind(findOpen ? findText : "", matchCase, 0);
+    }, 0);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, findOpen, findText, matchCase]);
 
@@ -1323,10 +1327,14 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
 
   useEffect(() => {
     if (pendingDocx !== null && active.title === pendingDocx) {
-      setPendingDocx(null);
-      void downloadDocx();
+      const t = window.setTimeout(() => {
+        setPendingDocx(null);
+        void downloadDocx();
+      }, 0);
+      return () => window.clearTimeout(t);
     }
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingDocx, active.title]);
 
   const text = editor ? editor.getText() : "";
 

@@ -183,18 +183,18 @@ const LazyContractsBars = lazy(async () => ({
 }));
 
 function useThemeMode() {
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const stored = window.localStorage.getItem("contracts-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return stored ? stored === "dark" : prefersDark;
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const root = document.documentElement;
-    const savedTheme = window.localStorage.getItem("contracts-theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const nextDark = savedTheme ? savedTheme === "dark" : prefersDark;
-
-    setIsDark(nextDark);
-    root.classList.toggle("dark", nextDark);
+    root.classList.toggle("dark", isDark);
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = (event: MediaQueryListEvent) => {
@@ -206,7 +206,7 @@ function useThemeMode() {
 
     media.addEventListener("change", handler);
     return () => media.removeEventListener("change", handler);
-  }, []);
+  }, [isDark]);
 
   const toggleTheme = () => {
     if (typeof window === "undefined") return;
@@ -632,7 +632,11 @@ function InsightCard({
 }
 
 export default function Page() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [hydrated, setHydrated] = useState(false);
   const [contracts] = useState<Contract[]>(INITIAL_CONTRACTS);
 
@@ -646,7 +650,6 @@ export default function Page() {
   const { isDark, toggleTheme } = useThemeMode();
 
   useEffect(() => {
-    setMounted(true);
     const timer = window.setTimeout(() => setHydrated(true), 650);
     return () => window.clearTimeout(timer);
   }, []);

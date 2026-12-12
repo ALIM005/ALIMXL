@@ -762,10 +762,19 @@ function resolveImportHeader(header: string, fields: string[]) {
 
 export default function SalarySheetPage() {
   const [records, setRecords] = useState<SalaryRecord[]>([]);
-  const [formData, setFormData] = useState<SalaryRecord>(createEmptyForm([], true));
+  const [customFields, setCustomFields] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem(CUSTOM_FIELDS_KEY);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [formData, setFormData] = useState<SalaryRecord>(() =>
+    createEmptyForm(customFields, true)
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
-
-  const [customFields, setCustomFields] = useState<string[]>([]);
   const [customFieldName, setCustomFieldName] = useState("");
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -806,23 +815,6 @@ export default function SalarySheetPage() {
     [customFields]
   );
 
-  useEffect(() => {
-    try {
-      const savedCustomFields = localStorage.getItem(CUSTOM_FIELDS_KEY);
-      const parsedCustomFields: string[] = savedCustomFields
-        ? JSON.parse(savedCustomFields)
-        : [];
-
-      setCustomFields(parsedCustomFields);
-      setFormData(createEmptyForm(parsedCustomFields));
-    } catch {
-      setCustomFields([]);
-      setFormData(createEmptyForm([]));
-    }
-
-    loadRecords();
-  }, []);
-
   async function loadRecords() {
     setLoading(true);
 
@@ -836,6 +828,25 @@ export default function SalarySheetPage() {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void localListRecords()
+      .then((loaded) => {
+        if (!cancelled) setRecords(loaded);
+      })
+      .catch((error) => {
+        console.error(error);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const departments = useMemo(() => {
     const list = records
@@ -970,17 +981,16 @@ export default function SalarySheetPage() {
     [filteredRecords]
   );
 
-  const [hiddenColumns, setHiddenColumns] = useState<string[] | null>(null);
-  const [isColumnsOpen, setIsColumnsOpen] = useState(false);
-
-  useEffect(() => {
+  const [hiddenColumns, setHiddenColumns] = useState<string[] | null>(() => {
+    if (typeof window === "undefined") return null;
     try {
       const saved = localStorage.getItem(COLUMNS_KEY);
-      setHiddenColumns(saved ? (JSON.parse(saved) as string[]) : [...extraFields]);
+      return saved ? (JSON.parse(saved) as string[]) : [...extraFields];
     } catch {
-      setHiddenColumns([...extraFields]);
+      return [...extraFields];
     }
-  }, []);
+  });
+  const [isColumnsOpen, setIsColumnsOpen] = useState(false);
 
   const visibleFields = hiddenColumns
     ? allFields.filter((field) => !hiddenColumns.includes(field))
@@ -1315,9 +1325,11 @@ export default function SalarySheetPage() {
           ? "Salary record successfully updated."
           : "Salary record successfully saved."
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      showToast("error", error.message || "Salary data save করতে সমস্যা হয়েছে।");
+      const message =
+        error instanceof Error ? error.message : "Salary data save করতে সমস্যা হয়েছে।";
+      showToast("error", message);
     } finally {
       setSaving(false);
     }
@@ -1494,9 +1506,10 @@ export default function SalarySheetPage() {
       }
 
       loadRecords();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      showToast("error", error.message || "Bulk import failed.");
+      const message = error instanceof Error ? error.message : "Bulk import failed.";
+      showToast("error", message);
     } finally {
       setBulkSaving(false);
     }

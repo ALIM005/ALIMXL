@@ -6,6 +6,7 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 type Stage = "Lead" | "Qualified" | "Proposal" | "Negotiation" | "Won";
@@ -222,8 +223,12 @@ const StatCard = memo(function StatCard({
 });
 
 export default function CRMPage() {
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+  const [customers, setCustomers] = useState<Customer[]>(() => loadCustomers());
+  const hydrated = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState<"All" | Stage>("All");
   const [statusFilter, setStatusFilter] = useState<"All" | Status>("All");
@@ -237,26 +242,24 @@ export default function CRMPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [noteText, setNoteText] = useState("");
-  const [todayStr, setTodayStr] = useState("");
+  const [todayStr] = useState(() => localDay());
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [taskText, setTaskText] = useState("");
   const [taskDue, setTaskDue] = useState("");
   const [overdueOnly, setOverdueOnly] = useState(false);
-
-  useEffect(() => {
-    setCustomers(loadCustomers());
-    setHydrated(true);
-  }, []);
 
   useEffect(() => {
     if (hydrated) persistCustomers(customers);
   }, [customers, hydrated]);
 
   useEffect(() => {
-    setPage(0);
+    const t = window.setTimeout(() => setPage(0), 0);
+    return () => window.clearTimeout(t);
   }, [search, stageFilter, statusFilter, sortBy]);
 
   useEffect(() => {
-    setTodayStr(localDay());
+    const id = window.setInterval(() => setNowMs(Date.now()), 60000);
+    return () => window.clearInterval(id);
   }, []);
 
   const filtered = useMemo(() => {
@@ -331,14 +334,14 @@ export default function CRMPage() {
     if (neg.length) out.push(neg.length + " deal(s) in negotiation worth " + money(neg.reduce((s, c) => s + c.revenue, 0)) + ".");
     const risky = customers.filter((c) => c.status === "At Risk");
     if (risky.length) out.push("Churn risk: " + risky.map((c) => c.company).join(", ") + ".");
-    const stale = customers.filter((c) => c.stage !== "Won" && Date.now() - new Date(c.lastContact).getTime() > 3 * 86400000);
+    const stale = customers.filter((c) => c.stage !== "Won" && nowMs - new Date(c.lastContact).getTime() > 3 * 86400000);
     if (stale.length) out.push(stale.length + " open account(s) not contacted for over 3 days.");
     const today = todayStr;
     const late = customers.filter((c) => c.stage !== "Won" && c.followUp && c.followUp < today);
     if (late.length) out.push("Overdue follow-up: " + late.map((c) => c.name).join(", ") + ".");
     if (!out.length) out.push("Add customers to generate insights.");
     return out;
-  }, [customers, todayStr]);
+  }, [customers, todayStr, nowMs]);
 
   const openAdd = () => {
     setEditingId(null);

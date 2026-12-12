@@ -205,18 +205,18 @@ const LazyRealtimeBars = lazy(async () => ({
 }));
 
 function useThemeMode() {
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const stored = window.localStorage.getItem("attendance-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return stored ? stored === "dark" : prefersDark;
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const root = document.documentElement;
-    const stored = window.localStorage.getItem("attendance-theme");
-    const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const nextDark = stored ? stored === "dark" : systemPrefersDark;
-
-    setIsDark(nextDark);
-    root.classList.toggle("dark", nextDark);
+    root.classList.toggle("dark", isDark);
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = (event: MediaQueryListEvent) => {
@@ -228,7 +228,7 @@ function useThemeMode() {
 
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
-  }, []);
+  }, [isDark]);
 
   const toggleTheme = () => {
     if (typeof window === "undefined") return;
@@ -662,7 +662,11 @@ function InsightCard({
 }
 
 export default function Page() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [hydrated, setHydrated] = useState(false);
   const [stats, setStats] = useState<AttendanceStats>(INITIAL_STATS);
   const [attendanceLogs, setAttendanceLogs] = useState<AttendanceLog[]>(INITIAL_LOGS);
@@ -679,7 +683,6 @@ export default function Page() {
   const logRegionRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setMounted(true);
     const timer = window.setTimeout(() => {
       setHydrated(true);
       setLastUpdated(new Date());

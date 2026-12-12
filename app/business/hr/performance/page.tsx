@@ -50,8 +50,16 @@ const StatusPulse = lazy(() =>
 );
 
 export default function Page() {
-  const [mounted, setMounted] = useState(false);
-  const [darkMode, setDarkMode] = useState(true);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const savedTheme = window.localStorage.getItem("erp-performance-theme");
+    return savedTheme ? savedTheme === "dark" : true;
+  });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortKey, setSortKey] = useState<"score" | "name">("score");
@@ -103,16 +111,6 @@ export default function Page() {
     underReview: 4,
     totalEvaluated: 142,
   };
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("erp-performance-theme");
-
-    if (savedTheme) {
-      setDarkMode(savedTheme === "dark");
-    }
-
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     localStorage.setItem(

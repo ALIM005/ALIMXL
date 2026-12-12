@@ -33,14 +33,12 @@ export default function ProjectListPage() {
   const now = today();
   const m = (n: number) => money(settings.currency, n);
   const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? "-";
-  const rate = (id: string) => labourRate(id, profiles, cfg);
-
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
     return projects
       .filter((p) => (filter === "All" || p.status === filter) && (!t || `${p.name} ${p.client} ${p.id}`.toLowerCase().includes(t)))
       .map((p) => {
-        const cost = projectCost(p, tasks, times, exps, rate);
+        const cost = projectCost(p, tasks, times, exps, (id) => labourRate(id, profiles, cfg));
         const e = evm(p, tasks, cost.total, now);
         return { p, cost, e, h: health(p, e, now) };
       });
@@ -129,7 +127,7 @@ export default function ProjectListPage() {
         </table>
         {rows.length === 0 && <Empty text="No projects match." />}
       </div>
-      <p className="mt-3 text-xs text-[#4B6355]">CPI = earned value / actual cost, SPI = earned value / planned value (earned value method). Above 1 is better than plan. Labour cost = logged hours x the person's hourly rate from Payroll pay profiles.</p>
+      <p className="mt-3 text-xs text-[#4B6355]">CPI = earned value / actual cost, SPI = earned value / planned value (earned value method). Above 1 is better than plan. Labour cost = logged hours x the person&apos;s hourly rate from Payroll pay profiles.</p>
 
       {editing && (
         <Modal title={editing === "new" ? "New project" : "Edit project"} wide onClose={() => setEditing(null)}>

@@ -3,7 +3,6 @@
 import React, {
   Fragment,
   useCallback,
-  useEffect,
   useMemo,
   useState,
 } from "react";
@@ -128,9 +127,7 @@ export default function ZakatManagementPage() {
   const [selectedMadhab, setSelectedMadhab] =
     useState<MadhabType>("Hanafi");
 
-  const [records, setRecords] = useState<
-    RecordType[]
-  >([]);
+  const [records, setRecords] = useState<RecordType[]>(() => loadRecords());
 
   const [loading, setLoading] =
     useState<boolean>(false);
@@ -178,10 +175,6 @@ export default function ZakatManagementPage() {
     },
     []
   );
-
-  useEffect(() => {
-    fetchRecords();
-  }, [fetchRecords]);
 
   /* =========================================================
      CALCULATIONS

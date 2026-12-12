@@ -121,7 +121,7 @@ export default function AccountingHubPage() {
         className="mt-4 rounded-xl border px-4 py-3 text-sm"
         style={{ background: "#FFF6D6", borderColor: "#F0D36B", ...tone("#6B4B00") }}
       >
-        হিসাবের তথ্য এই ব্রাউজারেই সংরক্ষিত হয় (সার্ভারে নয়)। পোস্ট করা এন্ট্রি মোছা যায় না, ভুল হলে রিভার্স করতে হয়। নমুনা ৩টি এন্ট্রি দেখানোর জন্য দেওয়া, "Clear all entries" দিয়ে মুছে নিজের হিসাব শুরু করুন। Purchase, Payroll ও E-Commerce এখনো হিসাবের সঙ্গে যুক্ত নয়।
+        হিসাবের তথ্য এই ব্রাউজারেই সংরক্ষিত হয় (সার্ভারে নয়)। পোস্ট করা এন্ট্রি মোছা যায় না, ভুল হলে রিভার্স করতে হয়। নমুনা ৩টি এন্ট্রি দেখানোর জন্য দেওয়া, &quot;Clear all entries&quot; দিয়ে মুছে নিজের হিসাব শুরু করুন। Purchase, Payroll ও E-Commerce এখনো হিসাবের সঙ্গে যুক্ত নয়।
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

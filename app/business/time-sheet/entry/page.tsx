@@ -33,7 +33,10 @@ export default function EntryPage() {
   const dates = weekDates(week);
 
   useEffect(() => {
-    setRows(sheets.find((s) => s.id === sheetId(who, week))?.rows.map((r) => ({ ...r, hours: [...r.hours] })) ?? []);
+    const t = window.setTimeout(() => {
+      setRows(sheets.find((s) => s.id === sheetId(who, week))?.rows.map((r) => ({ ...r, hours: [...r.hours] })) ?? []);
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [who, week]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const t = useMemo(() => totals(rows, cfg), [rows, cfg]);
