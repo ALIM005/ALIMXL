@@ -265,7 +265,6 @@ const BackCard: React.FC<{ data: CardData }> = ({ data }) => (
  
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function Page() {
-  const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'front' | 'back' | 'both'>('both');
   const [saved, setSaved] = useState(false);
@@ -287,7 +286,6 @@ export default function Page() {
   });
  
   useEffect(() => {
-    setMounted(true);
     const t = setTimeout(() => setLoading(false), 700);
     return () => clearTimeout(t);
   }, []);
@@ -324,17 +322,6 @@ export default function Page() {
       email: 'info@alimxl.app',
     });
   }, []);
- 
-  if (!mounted) {
-    return (
-      <div className="min-h-screen bg-[#080e1a] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-slate-500 font-mono text-xs tracking-widest">INITIALIZING</span>
-        </div>
-      </div>
-    );
-  }
  
   return (
     <>

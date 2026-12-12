@@ -44,8 +44,16 @@ const StatusBadge = lazy(() =>
 );
 
 export default function Page() {
-  const [mounted, setMounted] = useState(false);
-  const [darkMode, setDarkMode] = useState(true);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const savedTheme = window.localStorage.getItem("promotion-theme");
+    return savedTheme ? savedTheme === "dark" : true;
+  });
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -89,16 +97,6 @@ export default function Page() {
     eligiblePool: 18,
     aiAccuracy: "96.2%",
   };
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem("promotion-theme");
-
-    if (savedTheme) {
-      setDarkMode(savedTheme === "dark");
-    }
-
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     localStorage.setItem(

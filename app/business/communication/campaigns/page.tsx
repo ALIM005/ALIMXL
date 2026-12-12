@@ -64,7 +64,7 @@ export default function CampaignsPage() {
     if (inQuiet(hm, cfg.quietFrom, cfg.quietTo) && !window.confirm(`Quiet hours are active (${cfg.quietFrom} to ${cfg.quietTo}). Send anyway?`)) return;
     const link = linkFor(channel, r.address, tpl?.name ?? "", r.text);
     if (channel === "WhatsApp") window.open(link, "_blank", "noopener");
-    else window.location.href = link;
+    else window.location.assign(link);
     logOne(r, "Handed off");
     logActivity("Communication", `Campaign ${channel}: ${r.c.name}`);
   };

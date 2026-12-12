@@ -49,7 +49,7 @@ export default function CommissionPage() {
         </table>
         {rows.length === 0 && <Empty text="No transactions in this month." />}
       </div>
-      <p className="mt-3 text-xs text-[#4B6355]">Commission shown is what you recorded on each transaction. Compare it with the provider's own statement.</p>
+      <p className="mt-3 text-xs text-[#4B6355]">Commission shown is what you recorded on each transaction. Compare it with the provider&apos;s own statement.</p>
     </main>
   );
 }

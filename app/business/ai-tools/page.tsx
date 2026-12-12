@@ -187,15 +187,43 @@ function Rich({ text }: { text: string }) {
 }
 
 export default function AiToolsPage() {
-  const [lang, setLang] = useState<Lang>("bn");
-  const [chats, setChats] = useState<Chat[]>([]);
+  const [lang, setLang] = useState<Lang>(() => {
+    if (typeof window === "undefined") return "bn";
+    const stored = window.localStorage.getItem(KEY_LANG);
+    return stored === "bn" || stored === "en" || stored === "ar" ? stored : "bn";
+  });
+  const [chats, setChats] = useState<Chat[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      let list: Chat[] = [];
+      const raw = window.localStorage.getItem(KEY_CHATS);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed.filter(isChat);
+      } else {
+        const old = window.localStorage.getItem(KEY_OLD);
+        if (old) {
+          const parsed: unknown = JSON.parse(old);
+          if (Array.isArray(parsed)) {
+            const messages = parsed.filter(isMsg);
+            const firstUser = messages.find((m) => m.role === "user");
+            if (firstUser) {
+              list = [{ id: uid(), title: makeTitle(firstUser.content), updated: Date.now(), messages }];
+            }
+          }
+        }
+      }
+      return list.slice(0, MAX_CHATS);
+    } catch {
+      return [];
+    }
+  });
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -216,38 +244,10 @@ export default function AiToolsPage() {
 
   useEffect(() => {
     try {
-      let list: Chat[] = [];
-      const raw = localStorage.getItem(KEY_CHATS);
-      if (raw) {
-        const p: unknown = JSON.parse(raw);
-        if (Array.isArray(p)) list = p.filter(isChat);
-      } else {
-        const old = localStorage.getItem(KEY_OLD);
-        if (old) {
-          const p: unknown = JSON.parse(old);
-          if (Array.isArray(p)) {
-            const msgs = p.filter(isMsg);
-            const firstUser = msgs.find((m) => m.role === "user");
-            if (firstUser) {
-              list = [{ id: uid(), title: makeTitle(firstUser.content), updated: Date.now(), messages: msgs }];
-            }
-          }
-        }
-      }
-      setChats(list.slice(0, MAX_CHATS));
-      const l = localStorage.getItem(KEY_LANG);
-      if (l === "bn" || l === "en" || l === "ar") setLang(l);
-    } catch {}
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    try {
       localStorage.setItem(KEY_CHATS, JSON.stringify(chats.slice(0, MAX_CHATS)));
       localStorage.setItem(KEY_LANG, lang);
     } catch {}
-  }, [chats, lang, ready]);
+  }, [chats, lang]);
 
   useEffect(() => {
     let alive = true;

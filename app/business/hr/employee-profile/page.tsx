@@ -235,18 +235,18 @@ const LazyActivityBars = lazy(async () => ({
 ========================================================= */
 
 function useThemeMode() {
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const stored = window.localStorage.getItem("employee-profile-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return stored ? stored === "dark" : prefersDark;
+  });
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const root = document.documentElement;
-    const stored = window.localStorage.getItem("employee-profile-theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const nextDark = stored ? stored === "dark" : prefersDark;
-
-    setIsDark(nextDark);
-    root.classList.toggle("dark", nextDark);
+    root.classList.toggle("dark", isDark);
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const listener = (event: MediaQueryListEvent) => {
@@ -258,7 +258,7 @@ function useThemeMode() {
 
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
-  }, []);
+  }, [isDark]);
 
   const toggleTheme = () => {
     if (typeof window === "undefined") return;
@@ -601,7 +601,11 @@ function SegmentedControl<T extends string>({
 ========================================================= */
 
   export default function Page() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [hydrated, setHydrated] = useState(false);
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("overview");
@@ -613,7 +617,6 @@ function SegmentedControl<T extends string>({
   const initials = useMemo(() => getInitials(profile.name), [profile.name]);
 
   useEffect(() => {
-    setMounted(true);
     const timer = window.setTimeout(() => setHydrated(true), 650);
     return () => window.clearTimeout(timer);
   }, []);

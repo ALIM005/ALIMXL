@@ -514,23 +514,33 @@ function UniversalScanner({ scannerType = 'camera' }: { scannerType?: ScannerTyp
   const pathname = usePathname();
   const initialSelection = getInitialSelection(scannerType);
 
-  const [selectedCategory, setSelectedCategory] = useState<HardwareCategory>(initialSelection.category);
-  const [selectedSubModule, setSelectedSubModule] = useState<ScannerType>(initialSelection.subModule);
+  const [selectedCategory] = useState<HardwareCategory>(initialSelection.category);
+  const [selectedSubModule] = useState<ScannerType>(initialSelection.subModule);
   const [targetModuleCode, setTargetModuleCode] = useState<TargetErpModuleCode>('HRM-EMP');
 
   const [isScanning, setIsScanning] = useState(false);
   const [isDeviceSyncing, setIsDeviceSyncing] = useState(false);
   const [deviceOnline, setDeviceOnline] = useState(true);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(() => {
+    const savedLast = loadJSON<ScannerResult>(LAST_RESULT_STORAGE_KEY);
+    return savedLast?.preview ?? null;
+  });
   const [error, setError] = useState<ScannerError | null>(null);
   const [consoleMessage, setConsoleMessage] = useState('System ready for universal capture.');
   const [scannerStatus, setScannerStatus] = useState<ScannerStatus>('idle');
-  const [historyLogs, setHistoryLogs] = useState<AuditEntry[]>([]);
-  const [latestResult, setLatestResult] = useState<ScannerResult | null>(null);
+  const [historyLogs, setHistoryLogs] = useState<AuditEntry[]>(
+    () => loadJSON<AuditEntry[]>(HISTORY_STORAGE_KEY) ?? []
+  );
+  const [latestResult, setLatestResult] = useState<ScannerResult | null>(
+    () => loadJSON<ScannerResult>(LAST_RESULT_STORAGE_KEY)
+  );
   const [showPreviewPanel, setShowPreviewPanel] = useState(true);
   const [showSettingsPanel, setShowSettingsPanel] = useState(false);
   const [showHistoryDetails, setShowHistoryDetails] = useState(true);
-  const [settings, setSettings] = useState<SettingsState>(INITIAL_SETTINGS);
+  const [settings, setSettings] = useState<SettingsState>(() => {
+    const savedSettings = loadJSON<Partial<SettingsState>>(SETTINGS_STORAGE_KEY);
+    return savedSettings ? { ...INITIAL_SETTINGS, ...savedSettings } : INITIAL_SETTINGS;
+  });
   const [isUploading, setIsUploading] = useState(false);
 
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -540,20 +550,6 @@ function UniversalScanner({ scannerType = 'camera' }: { scannerType?: ScannerTyp
 
   const targetModule = useMemo(() => getTargetModule(targetModuleCode), [targetModuleCode]);
   const currentPath = pathname ?? '/';
-
-  useEffect(() => {
-    const savedHistory = loadJSON<AuditEntry[]>(HISTORY_STORAGE_KEY);
-    if (savedHistory?.length) setHistoryLogs(savedHistory);
-
-    const savedSettings = loadJSON<Partial<SettingsState>>(SETTINGS_STORAGE_KEY);
-    if (savedSettings) setSettings((prev) => ({ ...prev, ...savedSettings }));
-
-    const savedLast = loadJSON<ScannerResult>(LAST_RESULT_STORAGE_KEY);
-    if (savedLast) {
-      setLatestResult(savedLast);
-      if (savedLast.preview) setPreviewUrl(savedLast.preview);
-    }
-  }, []);
 
   useEffect(() => {
     try {
@@ -576,17 +572,6 @@ function UniversalScanner({ scannerType = 'camera' }: { scannerType?: ScannerTyp
       }
     } catch {}
   }, [latestResult]);
-
-  useEffect(() => {
-    const nextSelection = getInitialSelection(scannerType);
-    setSelectedCategory(nextSelection.category);
-    setSelectedSubModule(nextSelection.subModule);
-  }, [scannerType]);
-
-  useEffect(() => {
-    const options = HARDWARE_OPTIONS[selectedCategory];
-    if (!options.includes(selectedSubModule)) setSelectedSubModule(options[0]);
-  }, [selectedCategory, selectedSubModule]);
 
   useEffect(() => {
     return () => {

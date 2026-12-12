@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, memo, useCallback } from "react";
+import React, { useMemo, useState, memo, useCallback, useSyncExternalStore } from "react";
 import {
   Search,
   Filter,
@@ -32,13 +32,15 @@ const INITIAL_DATA: InventoryItem[] = [
 type SortKey = "name" | "stock" | "category";
 
 export default function InventoryPage() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [sortKey, setSortKey] = useState<SortKey>("stock");
   const [asc, setAsc] = useState(false);
-
-  useEffect(() => setMounted(true), []);
 
   const categories = useMemo(() => {
     const set = new Set(INITIAL_DATA.map((i) => i.category));

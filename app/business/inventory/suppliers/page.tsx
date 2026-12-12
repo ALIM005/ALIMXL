@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import {
   Users,
   Search,
@@ -26,7 +26,11 @@ interface Supplier {
 }
 
 export default function SupplierManagementPage() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"All" | Supplier["status"]>("All");
 
@@ -72,10 +76,6 @@ export default function SupplierManagementPage() {
       performance: 65,
     },
   ]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const filtered = useMemo(() => {
     return suppliers.filter((s) => {

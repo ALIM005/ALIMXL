@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ScanLine,
   Barcode,
@@ -25,7 +25,11 @@ interface ScanLog {
 }
 
 export default function BarcodeScannerPage() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [active, setActive] = useState(false);
   const [scanType, setScanType] = useState<ScanType>("QR");
   const [input, setInput] = useState("");
@@ -33,10 +37,6 @@ export default function BarcodeScannerPage() {
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const startCamera = async () => {
     try {
