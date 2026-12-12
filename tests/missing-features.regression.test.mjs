@@ -19,8 +19,8 @@ test("bond: Microsoft documented examples", () => {
   close(run("RECEIVED", { settlement: "2008-02-15", maturity: "2008-05-15", investment: 1000000, discount: 0.0575, basis: 2 }), 1014584.654, 1e-2);
   close(run("YIELDDISC", { settlement: "2008-02-16", maturity: "2008-03-01", pr: 99.795, redemption: 100, basis: 2 }), 0.052823, 1e-6);
   close(run("ACCRINT", { issue: "2008-03-01", first_interest: "2008-08-31", settlement: "2008-05-01", rate: 0.1, par: 1000, frequency: 2, basis: 0 }), 16.666667, 1e-5);
-  // two quasi-coupon periods (180/180 + 178/180) -> 50 * 1.98889 ; regression value (not an Excel-published example)
-  close(run("ACCRINT", { issue: "2008-03-01", first_interest: "2008-08-31", settlement: "2009-02-28", rate: 0.1, par: 1000, frequency: 2, basis: 0 }), 50 * (1 + 178 / 180), 1e-9);
+  // two full coupon periods, including the February month-end period -> 100
+  close(run("ACCRINT", { issue: "2008-03-01", first_interest: "2008-08-31", settlement: "2009-02-28", rate: 0.1, par: 1000, frequency: 2, basis: 0 }), 100, 1e-9);
 });
 test("YEARFRAC-style year length for discount securities (basis 1)", () => {
   // within one year and no 29 Feb -> 365 ; includes 29 Feb 2024 -> 366
