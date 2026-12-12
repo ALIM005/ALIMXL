@@ -856,7 +856,6 @@ export default function WriteEditor() {
   const editorRef = useRef<Editor | null>(null);
 
   const active = store.docs.find((d) => d.id === store.activeId) ?? store.docs[0];
-  const activeIndex = store.docs.findIndex((d) => d.id === active.id);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const startContent = useMemo(() => active.doc ?? "<p></p>", [store.activeId, ready]);
@@ -1083,6 +1082,40 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
       window.removeEventListener("beforeprint", measure);
     };
   }, [fitOn, editor, fitAvailPx, wMm, ph, active.id]);
+
+  const [pageInfo, setPageInfo] = useState({ cur: 1, total: 1 });
+  const pageUsablePx = Math.max(50, ((hMm - 2 * pv) * 96) / 25.4);
+
+  useEffect(() => {
+    if (!editor) return;
+    const calc = () => {
+      if (fitOn) {
+        setPageInfo((p) => (p.cur === 1 && p.total === 1 ? p : { cur: 1, total: 1 }));
+        return;
+      }
+      const dom = editor.view.dom as HTMLElement;
+      const local = dom.offsetHeight;
+      if (!local) return;
+      const rect = dom.getBoundingClientRect();
+      const k = rect.height / local || 1;
+      const total = Math.max(1, Math.ceil((local - 2) / pageUsablePx));
+      let cur = 1;
+      try {
+        const c = editor.view.coordsAtPos(editor.state.selection.head);
+        cur = Math.min(total, Math.max(1, Math.floor((c.top - rect.top) / k / pageUsablePx) + 1));
+      } catch {
+        cur = 1;
+      }
+      setPageInfo((p) => (p.cur === cur && p.total === total ? p : { cur, total }));
+    };
+    calc();
+    editor.on("update", calc);
+    editor.on("selectionUpdate", calc);
+    return () => {
+      editor.off("update", calc);
+      editor.off("selectionUpdate", calc);
+    };
+  }, [editor, fitOn, pageUsablePx, zoom]);
 
   const downloadDocx = async () => {
     if (!requireFeature("write-docx-export", (f) => setUpgradeFeatureId(f.id))) return;
@@ -1385,6 +1418,7 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
   }, [pendingDocx, active.title]);
 
   const text = editor ? editor.getText() : "";
+  const charCount = editor ? editor.getText({ blockSeparator: "" }).length : 0;
 
   const applySpell = (on: boolean, lang: string) => {
     if (!editor) return;
@@ -1957,9 +1991,9 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
 
       <footer className="aw-footer aw-no-print">
         <span>{words} words</span>
-        <span>{text.length} characters</span>
+        <span>{charCount} characters</span>
         <span>
-          Page {activeIndex + 1} of {store.docs.length} · {active.size} · {active.landscape ? "Landscape" : "Portrait"}
+          Page {pageInfo.cur} of {pageInfo.total} · {active.size} · {active.landscape ? "Landscape" : "Portrait"}
         </span>
         <span className="aw-jumpbar">
           <button type="button" aria-label="Go to top of document" title="Go to top" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>↑ Top</button>
