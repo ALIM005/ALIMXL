@@ -1,0 +1,4 @@
+docs/FUNCTIONS.json text eol=lf
+docs/FUNCTIONS.md text eol=lf
+scripts/function-seed.txt text eol=lf
+scripts/*.mjs text eol=lf
