@@ -14,12 +14,14 @@
     "lint:fix": "eslint . --fix",
     "lint:strict": "eslint . --max-warnings=0",
     "check": "npm run typecheck && npm run lint",
-    "check:strict": "npm run typecheck && npm run lint:strict",
+    "check:strict": "npm run functions:check && npm run typecheck && npm run lint:strict",
     "verify": "npm run check:strict && npm run build",
     "electron:dev": "npm run pdf:assets && concurrently \"next dev\" \"wait-on http://localhost:3000/alimxl && npx electron .\"",
     "electron:build": "npm run build && electron-builder",
     "ai:update": "node scripts/gen-software-map.mjs",
-    "prebuild": "node scripts/gen-software-map.mjs"
+    "prebuild": "npm run functions:check && node scripts/gen-software-map.mjs",
+    "functions:gen": "node scripts/gen-function-manifest.mjs",
+    "functions:check": "node scripts/gen-function-manifest.mjs --check"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

@@ -1,0 +1,5331 @@
+{
+  "generatedBy": "scripts/gen-function-manifest.mjs",
+  "count": 526,
+  "unsupportedExcel": [
+    "COPILOT",
+    "DATESTRING",
+    "DETECTLANGUAGE",
+    "FIELDVALUE",
+    "NUMBERSTRING",
+    "STOCKHISTORY",
+    "TRANSLATE"
+  ],
+  "functions": [
+    {
+      "name": "ABS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ACCRINT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ACCRINTM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-11.mjs"
+      ]
+    },
+    {
+      "name": "ACOS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ACOSH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ACOT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ACOTH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ADDRESS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/help-content.ts",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "AGGREGATE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "AMORDEGRC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-11.mjs"
+      ]
+    },
+    {
+      "name": "AMORLINC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-11.mjs"
+      ]
+    },
+    {
+      "name": "AMOUNTWORDS",
+      "engine": "core",
+      "custom": true,
+      "files": [
+        "app/page.tsx"
+      ]
+    },
+    {
+      "name": "AND",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ARABIC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "AREAS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-8.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ARRAYTOTEXT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ASC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ASIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ASINH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ATAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ATAN2",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ATANH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "AVEDEV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "AVERAGE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "AVERAGEA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "AVERAGEIF",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "AVERAGEIFS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BAHTTEXT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BANGLADATE",
+      "engine": "core",
+      "custom": true,
+      "files": [
+        "app/page.tsx",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BANGLAMONTH",
+      "engine": "core",
+      "custom": true,
+      "files": [
+        "app/page.tsx"
+      ]
+    },
+    {
+      "name": "BANGLAMONTHOF",
+      "engine": "core",
+      "custom": true,
+      "files": [
+        "app/page.tsx"
+      ]
+    },
+    {
+      "name": "BANGLAWEEKDAY",
+      "engine": "core",
+      "custom": true,
+      "files": [
+        "app/page.tsx"
+      ]
+    },
+    {
+      "name": "BASE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "lib/extra-functions-3.mjs",
+        "lib/formula-lambda-core.mjs",
+        "lib/print-frame.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BESSELI",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BESSELJ",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BESSELK",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-10.mjs"
+      ]
+    },
+    {
+      "name": "BESSELY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-10.mjs"
+      ]
+    },
+    {
+      "name": "BETA.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs",
+        "lib/formula-advanced-9.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BETA.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BETADIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-9.mjs"
+      ]
+    },
+    {
+      "name": "BETAINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BIJOY2UNICODE",
+      "engine": "core",
+      "custom": true,
+      "files": [
+        "app/page.tsx"
+      ]
+    },
+    {
+      "name": "BIN2DEC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BIN2HEX",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BIN2OCT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BINOM.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BINOM.DIST.RANGE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-9.mjs"
+      ]
+    },
+    {
+      "name": "BINOM.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BINOMDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BITAND",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BITLSHIFT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BITOR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BITRSHIFT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BITXOR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BYCOL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-lambda-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "BYROW",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-lambda-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CALL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-13.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "CEILING",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CEILING.MATH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CEILING.PRECISE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-9.mjs"
+      ]
+    },
+    {
+      "name": "CELL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-advanced-8.mjs",
+        "lib/missing-features.mjs",
+        "lib/print-i18n.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHAR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHIDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHIINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHISQ.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHISQ.DIST.RT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHISQ.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHISQ.INV.RT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "CHISQ.TEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHITEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHOOSE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHOOSECOLS",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CHOOSEROWS",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CLEAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-advanced-9.mjs",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CODE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/currency.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COLUMN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/big-cells.mjs",
+        "lib/built-in-templates.ts",
+        "lib/formula-advanced-14.mjs",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "lib/print-pages.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COLUMNS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/PdfTableImport.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COMBIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COMBINA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COMPLEX",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CONCAT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/direct-pdf.ts",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CONCATENATE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CONFIDENCE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CONFIDENCE.NORM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CONFIDENCE.T",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CONVERT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/built-in-templates.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CORREL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COSH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COTH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "COUNT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COUNTA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COUNTBLANK",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COUNTIF",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/built-in-templates.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COUNTIFS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COUPDAYBS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "COUPDAYS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "COUPDAYSNC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "COUPNCD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "COUPNUM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "COUPPCD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "COVAR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COVARIANCE.P",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "COVARIANCE.S",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CRITBINOM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CSC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs"
+      ]
+    },
+    {
+      "name": "CSCH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "CUBEKPIMEMBER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "CUBEMEMBER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "CUBEMEMBERPROPERTY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "CUBERANKEDMEMBER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "CUBESET",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "CUBESETCOUNT",
+      "engine": "registry",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "CUBEVALUE",
+      "engine": "registry",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "CUMIPMT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "CUMPRINC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DATE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "components/MyFiles.tsx",
+        "components/ProLicenseSection.tsx",
+        "components/RecoveryDrafts.tsx",
+        "components/WelcomeGate.tsx",
+        "components/WriteEditor.tsx",
+        "lib/app-settings.ts",
+        "lib/batch1-functions.mjs",
+        "lib/copy-pdf-assets.mjs",
+        "lib/date-time-engine.ts",
+        "lib/direct-pdf.ts",
+        "lib/formula-advanced-11.mjs",
+        "lib/formula-advanced-12.mjs",
+        "lib/formula-core.mjs",
+        "lib/license-grants.mjs",
+        "lib/local-workbooks.ts",
+        "lib/missing-features.mjs",
+        "lib/print-pages.ts",
+        "lib/recovery-policy.mjs",
+        "lib/workbook-backup.mjs",
+        "lib/xlsx-data-validation.mjs",
+        "lib/xlsx-format-io.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DATEDIF",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DATEVALUE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DAVERAGE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DAY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DAYS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DAYS360",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-advanced-11.mjs",
+        "lib/formula-advanced-12.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DBCS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DCOUNT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DCOUNTA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DDB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DEC2BIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DEC2HEX",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DEC2OCT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DECIMAL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "lib/xlsx-data-validation.mjs"
+      ]
+    },
+    {
+      "name": "DEGREES",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DELTA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DEVSQ",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DGET",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DISC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "DMAX",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DMIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DOLLAR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DOLLARDE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DOLLARFR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DPRODUCT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DROP",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DSTDEV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DSTDEVP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "DSUM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DURATION",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DVAR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "DVARP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "EDATE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "EFFECT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ENCODEURL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "EOMONTH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ERF",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ERF.PRECISE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ERFC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "lib/formula-advanced-4.mjs",
+        "lib/formula-advanced-5.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ERFC.PRECISE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ERROR.TYPE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "EUROCONVERT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "EVEN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "EXACT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "EXP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-advanced-10.mjs",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "EXPAND",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "EXPON.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "EXPONDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "F.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-2.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "F.DIST.RT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-2.mjs",
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "F.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-2.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "F.INV.RT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-2.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "F.TEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FACT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FACTDOUBLE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FALSE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "components/OfflineSetup.tsx",
+        "components/WriteEditor.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-1.mjs",
+        "lib/formula-advanced-2.mjs",
+        "lib/formula-advanced-3.mjs",
+        "lib/formula-advanced-4.mjs",
+        "lib/formula-advanced-5.mjs",
+        "lib/formula-advanced-7.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-spill.mjs",
+        "lib/missing-features.mjs",
+        "lib/spill-engine.mjs",
+        "lib/spill-functions.mjs",
+        "lib/xlsx-format-io.mjs",
+        "lib/xlsx-named-ranges.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FILTER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "components/BusinessHub.tsx",
+        "components/MyFiles.tsx",
+        "components/OfflineSetup.tsx",
+        "components/WriteEditor.tsx",
+        "lib/built-in-templates.ts",
+        "lib/currency.ts",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-6.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "lib/missing-features.mjs",
+        "lib/plans.ts",
+        "lib/print-pages.ts",
+        "lib/remove-duplicates.mjs",
+        "lib/spill-dependency.mjs",
+        "lib/spill-functions.mjs",
+        "lib/xlsx-conditional-formatting.mjs",
+        "lib/xlsx-data-validation.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FILTERXML",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-8.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FIND",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "components/WriteEditor.tsx",
+        "lib/business-modules.ts",
+        "lib/currency.ts",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-spill.mjs",
+        "lib/write-docx.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FINDB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FISHER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FISHERINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FIXED",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/print-frame.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FLOOR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FLOOR.MATH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FLOOR.PRECISE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-9.mjs"
+      ]
+    },
+    {
+      "name": "FORECAST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FORECAST.ETS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FORECAST.ETS.CONFINT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-14.mjs"
+      ]
+    },
+    {
+      "name": "FORECAST.ETS.SEASONALITY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-14.mjs"
+      ]
+    },
+    {
+      "name": "FORECAST.ETS.STAT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-14.mjs"
+      ]
+    },
+    {
+      "name": "FORECAST.LINEAR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FORMULATEXT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FREQUENCY",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-1.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FTEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "FVSCHEDULE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GAMMA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GAMMA.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GAMMA.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GAMMADIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GAMMAINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GAMMALN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GAMMALN.PRECISE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs"
+      ]
+    },
+    {
+      "name": "GAUSS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GCD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GEOMEAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GESTEP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GETPIVOTDATA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-8.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GROUPBY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "GROWTH",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-1.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HARMEAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HEX2BIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "HEX2DEC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HEX2OCT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "HIJRIDATE",
+      "engine": "core",
+      "custom": true,
+      "files": [
+        "app/page.tsx",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HLOOKUP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HOUR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HSTACK",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HYPERLINK",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HYPGEOM.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "HYPGEOMDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IF",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/RecoveryDrafts.tsx",
+        "lib/built-in-templates.ts",
+        "lib/chart-geometry.mjs",
+        "lib/formula-core.mjs",
+        "lib/recovery-store.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IFERROR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IFNA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IFS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMABS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMAGE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "components/WriteEditor.tsx",
+        "lib/formula-advanced-8.mjs",
+        "lib/missing-features.mjs",
+        "lib/print-i18n.ts",
+        "lib/write-docx.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMAGINARY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMARGUMENT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMCONJUGATE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMCOS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMCOSH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMCOT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMCSC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMCSCH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMDIV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMEXP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMLN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMLOG10",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMLOG2",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMPOWER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMPRODUCT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMREAL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMSEC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMSECH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMSIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMSINH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "IMSQRT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMSUB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMSUM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-6.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IMTAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "(seed)"
+      ]
+    },
+    {
+      "name": "INDEX",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "INDIRECT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "INFO",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "components/OfflineSetup.tsx",
+        "lib/formula-advanced-8.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "INT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "INTERCEPT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "INTRATE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "IPMT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "IRR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISBLANK",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISERR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-1.mjs",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISERROR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISEVEN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISFORMULA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISLOGICAL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISNA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISNONTEXT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISNUMBER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISO.CEILING",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-9.mjs"
+      ]
+    },
+    {
+      "name": "ISODD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISOMITTED",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-8.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISOWEEKNUM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISPMT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISREF",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/batch1-functions.mjs",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-8.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ISTEXT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "JIS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "KURT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LAMBDA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-8.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LARGE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LCM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LEFT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/WriteEditor.tsx",
+        "lib/built-in-templates.ts",
+        "lib/direct-pdf.ts",
+        "lib/formula-core.mjs",
+        "lib/print-i18n.ts",
+        "lib/print-pages.ts",
+        "lib/xlsx-format-io.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LEFTB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LEN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LENB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LET",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LINEST",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-1.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LOG",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LOG10",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LOGEST",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-1.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LOGINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-9.mjs"
+      ]
+    },
+    {
+      "name": "LOGNORM.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LOGNORM.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs"
+      ]
+    },
+    {
+      "name": "LOGNORMDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LOOKUP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-advanced-13.mjs",
+        "lib/formula-advanced-8.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "LOWER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MAKEARRAY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-lambda-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MAP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "components/MyFiles.tsx",
+        "components/OfflineSetup.tsx",
+        "components/PdfTableImport.tsx",
+        "components/VoiceButton.tsx",
+        "components/WriteEditor.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/big-cells.mjs",
+        "lib/built-in-templates.ts",
+        "lib/chart-geometry.mjs",
+        "lib/csv-chunked.mjs",
+        "lib/currency.ts",
+        "lib/date-time-engine.ts",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-10.mjs",
+        "lib/formula-advanced-14.mjs",
+        "lib/formula-advanced-7.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "lib/formula-lambda-spill.mjs",
+        "lib/local-workbooks.ts",
+        "lib/missing-features.mjs",
+        "lib/print-layout.ts",
+        "lib/spill-dependency.mjs",
+        "lib/spill-engine.mjs",
+        "lib/spill-functions.mjs",
+        "lib/write-docx.ts",
+        "lib/xlsx-conditional-formatting.mjs",
+        "lib/xlsx-data-validation.mjs",
+        "lib/xlsx-format-io.mjs",
+        "lib/xlsx-named-ranges.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MATCH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MAX",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MAXA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MAXIFS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MDETERM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MDURATION",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MEDIAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/PdfTableImport.tsx",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MID",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MIDB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AccountMenu.tsx",
+        "components/AiAssistant.tsx",
+        "components/AlimxlHome.tsx",
+        "components/WriteEditor.tsx",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MINA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MINIFS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MINUTE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MINVERSE",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MIRR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MMULT",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MOD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MODE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MODE.MULT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MODE.SNGL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MONTH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MROUND",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MULTINOMIAL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "MUNIT",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "N",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/built-in-templates.ts",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-lambda-spill.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NEGBINOM.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NEGBINOMDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NETWORKDAYS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NETWORKDAYS.INTL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/date-time-engine.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NOMINAL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NORM.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-4.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NORM.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-4.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NORM.S.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-4.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NORM.S.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-4.mjs",
+        "lib/formula-advanced-9.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NORMDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NORMINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NORMSDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NORMSINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NOT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "components/OfflineSetup.tsx",
+        "components/SettingsProvider.tsx",
+        "components/WelcomeScreen.tsx",
+        "components/WriteEditor.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NOW",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/csv-chunked.mjs",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NPER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NPV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "NUMBERVALUE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "OCT2BIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "OCT2DEC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "OCT2HEX",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "ODD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ODDFPRICE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-12.mjs"
+      ]
+    },
+    {
+      "name": "ODDFYIELD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-12.mjs"
+      ]
+    },
+    {
+      "name": "ODDLPRICE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-12.mjs"
+      ]
+    },
+    {
+      "name": "ODDLYIELD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-12.mjs"
+      ]
+    },
+    {
+      "name": "OFFSET",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "OR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PDURATION",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PEARSON",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PERCENTILE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PERCENTILE.EXC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PERCENTILE.INC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PERCENTOF",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PERCENTRANK",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PERCENTRANK.EXC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs"
+      ]
+    },
+    {
+      "name": "PERCENTRANK.INC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PERMUT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PERMUTATIONA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PHI",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PHONETIC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PI",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PIVOTBY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PMT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "POISSON",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "POISSON.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "POWER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PPMT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PRICE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PRICEDISC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "PRICEMAT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-11.mjs"
+      ]
+    },
+    {
+      "name": "PROB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PRODUCT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PROPER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "PV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "QUARTILE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "QUARTILE.EXC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "QUARTILE.INC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "QUOTIENT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RADIANS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RAND",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RANDARRAY",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RANDBETWEEN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RANK",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RANK.AVG",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RANK.EQ",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RATE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/built-in-templates.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RECEIVED",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "REDUCE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/SettingsProvider.tsx",
+        "lib/formula-lambda-core.mjs",
+        "lib/missing-features.mjs",
+        "lib/xlsx-format-io.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "REGEXEXTRACT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "REGEXREPLACE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "REGEXTEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "REGISTER.ID",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "REPLACE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/VoiceButton.tsx",
+        "components/WriteEditor.tsx",
+        "lib/auth-db.ts",
+        "lib/batch1-functions.mjs",
+        "lib/built-in-templates.ts",
+        "lib/date-time-engine.ts",
+        "lib/device-files.ts",
+        "lib/direct-pdf.ts",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-6.mjs",
+        "lib/formula-advanced-7.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-spill.mjs",
+        "lib/license-core.mjs",
+        "lib/license-issue.mjs",
+        "lib/missing-features.mjs",
+        "lib/print-i18n.ts",
+        "lib/print-render.ts",
+        "lib/write-docx.ts",
+        "lib/xlsx-conditional-formatting.mjs",
+        "lib/xlsx-data-validation.mjs",
+        "lib/xlsx-format-io.mjs",
+        "lib/xlsx-named-ranges.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "REPLACEB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "REPT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RIGHT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/WriteEditor.tsx",
+        "lib/built-in-templates.ts",
+        "lib/direct-pdf.ts",
+        "lib/formula-core.mjs",
+        "lib/print-i18n.ts",
+        "lib/print-pages.ts",
+        "lib/write-docx.ts",
+        "lib/xlsx-format-io.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RIGHTB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ROMAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ROUND",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/BusinessHub.tsx",
+        "components/OfflineSetup.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ROUNDDOWN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ROUNDUP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ROW",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/copy-cells.ts",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "lib/missing-features.mjs",
+        "lib/print-layout.ts",
+        "lib/print-pages.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ROWS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/PdfTableImport.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RRI",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RSQ",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "RTD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-13.mjs"
+      ]
+    },
+    {
+      "name": "SCAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-lambda-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SEARCH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SEARCHB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SEC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SECH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs"
+      ]
+    },
+    {
+      "name": "SECOND",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SEQUENCE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/spill-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SERIESSUM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SHEET",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-advanced-8.mjs",
+        "lib/missing-features.mjs",
+        "lib/print-i18n.ts",
+        "lib/xlsx-format-io.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SHEETS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/RecoveryDrafts.tsx",
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SIGN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/auth-session.ts",
+        "lib/formula-core.mjs",
+        "lib/license-issue.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SINH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-10.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SKEW",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SKEW.P",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SLN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SLOPE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SMALL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SORT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "components/PdfTableImport.tsx",
+        "components/WriteEditor.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/bn-shaping.ts",
+        "lib/chart-geometry.mjs",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-1.mjs",
+        "lib/formula-advanced-14.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "lib/local-workbooks.ts",
+        "lib/missing-features.mjs",
+        "lib/print-i18n.ts",
+        "lib/print-pages.ts",
+        "lib/spill-functions.mjs",
+        "lib/xlsx-data-validation.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SORTBY",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SQRT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SQRTPI",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "STANDARDIZE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "STDEV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "STDEV.P",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "STDEV.S",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "STDEVA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "STDEVP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "STDEVPA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "STEYX",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUBSTITUTE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUBTOTAL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/built-in-templates.ts",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUMIF",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/built-in-templates.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUMIFS",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUMPRODUCT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUMSQ",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUMX2MY2",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUMX2PY2",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SUMXMY2",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SWITCH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "SYD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "T",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/print-i18n.ts",
+        "lib/write-docx.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "T.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "T.DIST.2T",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "T.DIST.RT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "T.INV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "T.INV.2T",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-3.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "T.TEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TAKAWORDS",
+      "engine": "core",
+      "custom": true,
+      "files": [
+        "app/page.tsx",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TAKE",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TANH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TBILLEQ",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-11.mjs"
+      ]
+    },
+    {
+      "name": "TBILLPRICE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TBILLYIELD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-11.mjs"
+      ]
+    },
+    {
+      "name": "TDIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TEXT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/WriteEditor.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-advanced-7.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-core.mjs",
+        "lib/write-docx.ts",
+        "lib/xlsx-format-io.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TEXTAFTER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TEXTBEFORE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TEXTJOIN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TEXTSPLIT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/spill-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TIME",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "lib/xlsx-data-validation.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TIMEVALUE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TINV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TOCOL",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TODAY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TOROW",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TRANSPOSE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/spill-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TREND",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-advanced-1.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TRIM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AlimxlHome.tsx",
+        "components/MyFiles.tsx",
+        "components/ProLicenseSection.tsx",
+        "components/VoiceButton.tsx",
+        "components/WriteEditor.tsx",
+        "lib/auth-db.ts",
+        "lib/batch1-functions.mjs",
+        "lib/big-cells.mjs",
+        "lib/built-in-templates.ts",
+        "lib/device-files.ts",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-11.mjs",
+        "lib/formula-advanced-12.mjs",
+        "lib/formula-advanced-14.mjs",
+        "lib/formula-advanced-6.mjs",
+        "lib/formula-advanced-7.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-advanced-9.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "lib/formula-lambda-spill.mjs",
+        "lib/license-grants.mjs",
+        "lib/local-workbooks.ts",
+        "lib/missing-features.mjs",
+        "lib/print-pages.ts",
+        "lib/remove-duplicates.mjs",
+        "lib/write-docx.ts",
+        "lib/xlsx-conditional-formatting.mjs",
+        "lib/xlsx-data-validation.mjs",
+        "lib/xlsx-format-io.mjs",
+        "lib/xlsx-named-ranges.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TRIMMEAN",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TRIMRANGE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TRUE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AccountMenu.tsx",
+        "components/AiAssistant.tsx",
+        "components/AlimxlHome.tsx",
+        "components/BusinessHub.tsx",
+        "components/MyFiles.tsx",
+        "components/OfflineSetup.tsx",
+        "components/PdfTableImport.tsx",
+        "components/ProLicenseSection.tsx",
+        "components/UpgradeDialog.tsx",
+        "components/WelcomeGate.tsx",
+        "components/WelcomeScreen.tsx",
+        "components/WriteEditor.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/extra-functions-3.mjs",
+        "lib/extra-functions.mjs",
+        "lib/formula-advanced-1.mjs",
+        "lib/formula-advanced-2.mjs",
+        "lib/formula-advanced-3.mjs",
+        "lib/formula-advanced-4.mjs",
+        "lib/formula-advanced-5.mjs",
+        "lib/formula-advanced-7.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "lib/formula-lambda-spill.mjs",
+        "lib/missing-features.mjs",
+        "lib/print-frame.ts",
+        "lib/spill-engine.mjs",
+        "lib/spill-functions.mjs",
+        "lib/xlsx-format-io.mjs",
+        "lib/xlsx-named-ranges.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TRUNC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TTEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "TYPE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-advanced-8.mjs",
+        "lib/missing-features.mjs",
+        "lib/xlsx-data-validation.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "UNICHAR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "UNICODE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "UNIQUE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "lib/spill-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "UPPER",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VALUE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/auth-db.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VALUETOTEXT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/extra-functions-3.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VAR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "components/AccountMenu.tsx",
+        "components/OfflineSetup.tsx",
+        "components/ProLicenseSection.tsx",
+        "components/SettingsProvider.tsx",
+        "components/WelcomeGate.tsx",
+        "components/WelcomeScreen.tsx",
+        "components/WriteEditor.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VAR.P",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VAR.S",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-core.mjs",
+        "lib/formula-lambda-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VARA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VARP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VARPA",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VDB",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-7.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VLOOKUP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "VSTACK",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WEBSERVICE",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-8.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WEEKDAY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WEEKNUM",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WEIBULL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WEIBULL.DIST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-5.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WORKDAY",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WORKDAY.INTL",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/date-time-engine.ts",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WRAPCOLS",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "WRAPROWS",
+      "engine": "spill",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/extra-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "XIRR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "XLOOKUP",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "XMATCH",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "XNPV",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/formula-core.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "XOR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "YEAR",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/date-time-engine.ts",
+        "lib/formula-core.mjs",
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "YEARFRAC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "app/page.tsx",
+        "lib/batch1-functions.mjs",
+        "lib/formula-advanced-11.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "YIELD",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "YIELDDISC",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs"
+      ]
+    },
+    {
+      "name": "YIELDMAT",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/formula-advanced-11.mjs"
+      ]
+    },
+    {
+      "name": "Z.TEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    },
+    {
+      "name": "ZTEST",
+      "engine": "core",
+      "custom": false,
+      "files": [
+        "lib/missing-features.mjs",
+        "scripts/generate-result-sheets.mjs"
+      ]
+    }
+  ]
+}

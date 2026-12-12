@@ -17,3 +17,5 @@
 - [About and specifications](https://www.alimxl.app/about)
 - [Company website](https://smartfamilyitsolutionsworld.com)
 - Contact: smartfamilyitsolutionsworld@gmail.com
+
+Function list: see docs/FUNCTIONS.md (526 supported formula functions, auto-generated).
