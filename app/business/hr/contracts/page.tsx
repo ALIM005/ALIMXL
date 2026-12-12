@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 type ContractStatus = "Active" | "Expiring Soon" | "Terminated";

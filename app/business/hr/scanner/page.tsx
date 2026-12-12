@@ -514,8 +514,8 @@ function UniversalScanner({ scannerType = 'camera' }: { scannerType?: ScannerTyp
   const pathname = usePathname();
   const initialSelection = getInitialSelection(scannerType);
 
-  const [selectedCategory] = useState<HardwareCategory>(initialSelection.category);
-  const [selectedSubModule] = useState<ScannerType>(initialSelection.subModule);
+  const [selectedCategory, setSelectedCategory] = useState<HardwareCategory>(initialSelection.category);
+  const [selectedSubModule, setSelectedSubModule] = useState<ScannerType>(initialSelection.subModule);
   const [targetModuleCode, setTargetModuleCode] = useState<TargetErpModuleCode>('HRM-EMP');
 
   const [isScanning, setIsScanning] = useState(false);

@@ -6,6 +6,7 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  Suspense,
   useSyncExternalStore,
 } from "react";
 
@@ -222,7 +223,7 @@ const StatCard = memo(function StatCard({
   );
 });
 
-export default function CRMPage() {
+function CRMPageInner() {
   const [customers, setCustomers] = useState<Customer[]>(() => loadCustomers());
   const hydrated = useSyncExternalStore(
     () => () => {},
@@ -996,5 +997,13 @@ export default function CRMPage() {
         </div>
       )}
     </main>
+  );
+}
+
+export default function CRMPage() {
+  return (
+    <Suspense fallback={null}>
+      <CRMPageInner />
+    </Suspense>
   );
 }

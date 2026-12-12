@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type LeaveStatus = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';

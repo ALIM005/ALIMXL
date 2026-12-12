@@ -7,6 +7,7 @@ import React, {
   useDeferredValue,
   lazy,
   Suspense,
+  useSyncExternalStore,
 } from "react";
 
 type PerformanceRecord = {

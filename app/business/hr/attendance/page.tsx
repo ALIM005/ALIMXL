@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
   lazy,
+  useSyncExternalStore,
 } from "react";
 
 type AttendanceStatus = "On Time" | "Late";
