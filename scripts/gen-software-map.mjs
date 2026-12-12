@@ -71,7 +71,7 @@ if (text.length > MAX_TOTAL) {
 }
 
 const NOTES_FILE = path.join(ROOT, "lib", "ai", "feature-notes.txt");
-const MAX_NOTES = 15000;
+const MAX_NOTES = 18000;
 const noteLines = fs.existsSync(NOTES_FILE)
   ? fs
       .readFileSync(NOTES_FILE, "utf8")

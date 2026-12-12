@@ -1,0 +1,916 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getStoredLicenseCode } from "../lib/license";
+import { ENGLISH_TOPIC_IDS, type EnglishUiLang } from "../lib/ai/english-prompt";
+
+type Lang = EnglishUiLang;
+type TopicId = (typeof ENGLISH_TOPIC_IDS)[number];
+
+interface Msg {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface Chat {
+  id: string;
+  title: string;
+  pinned: boolean;
+  group: string;
+  updated: number;
+  topic: string;
+  messages: Msg[];
+}
+
+interface Fix {
+  wrong: string;
+  right: string;
+  why: string;
+}
+
+interface Parsed {
+  en: string;
+  pron: string;
+  meaning: string;
+  fixes: Fix[];
+}
+
+interface Dict {
+  home: string;
+  title: string;
+  subtitle: string;
+  newChat: string;
+  search: string;
+  pinnedHeading: string;
+  chatsHeading: string;
+  noChats: string;
+  pin: string;
+  unpin: string;
+  rename: string;
+  moveGroup: string;
+  removeGroup: string;
+  del: string;
+  delConfirm: string;
+  delAll: string;
+  delAllConfirm: string;
+  renamePrompt: string;
+  groupPrompt: string;
+  placeholder: string;
+  send: string;
+  listen: string;
+  help: string;
+  usage: string;
+  storageNote: string;
+  disclaimer: string;
+  greeting: string;
+  greetingSub: string;
+  correction: string;
+  mic: string;
+  micStop: string;
+  micUnsupported: string;
+  thinking: string;
+  language: string;
+  menu: string;
+  errorGeneric: string;
+}
+
+const CHATS_KEY = "alimxl-english-chats-v1";
+const LANG_KEY = "alimxl-english-lang";
+const HELP_KEY = "alimxl-english-help";
+const USAGE_KEY = "alimxl-english-usage-v1";
+const DAILY_LIMIT = 10;
+const MAX_INPUT = 1000;
+const MAX_HISTORY = 10;
+const MAX_CHATS = 60;
+
+const tone = (c: string) => ({ color: c, WebkitTextFillColor: c });
+const INK = tone("#0B2E17");
+const MUTED = tone("#4B6355");
+const WHITE = tone("#FFFFFF");
+const RED = tone("#B3261E");
+
+const TEXT: Record<Lang, Dict> = {
+  en: {
+    home: "Home",
+    title: "Business English",
+    subtitle: "Speak or write in Bangla, English or Arabic. Get the answer in English.",
+    newChat: "New chat",
+    search: "Search chats",
+    pinnedHeading: "Pinned",
+    chatsHeading: "Your chats",
+    noChats: "No chats yet",
+    pin: "Pin",
+    unpin: "Unpin",
+    rename: "Rename",
+    moveGroup: "Move to group",
+    removeGroup: "Remove from group",
+    del: "Delete",
+    delConfirm: "Delete this chat from this device? This cannot be undone.",
+    delAllConfirm: "Delete ALL chats from this device? This cannot be undone.",
+    delAll: "Delete all chats",
+    renamePrompt: "New name for this chat",
+    groupPrompt: "Group name (for example: Customers)",
+    placeholder: "Type here in Bangla, English or Arabic...",
+    send: "Send",
+    listen: "Listen",
+    help: "Show help",
+    usage: "today",
+    storageNote: "Chats are saved only in this browser on this device.",
+    disclaimer: "Practice help only. This is not legal or tax advice.",
+    greeting: "What do you want to say today?",
+    greetingSub: "Pick a topic or type your own sentence.",
+    correction: "Correction",
+    mic: "Speak",
+    micStop: "Stop",
+    micUnsupported: "Voice input is not supported in this browser. Please type.",
+    thinking: "Thinking...",
+    language: "Language",
+    menu: "Menu",
+    errorGeneric: "Could not get an answer. Please try again.",
+  },
+  bn: {
+    home: "হোম",
+    title: "ব্যবসায়িক ইংরেজি",
+    subtitle: "বাংলা, ইংরেজি বা আরবিতে বলুন বা লিখুন। উত্তর পাবেন ইংরেজিতে।",
+    newChat: "নতুন কথোপকথন",
+    search: "কথোপকথন খুঁজুন",
+    pinnedHeading: "পিন করা",
+    chatsHeading: "আপনার কথোপকথন",
+    noChats: "এখনো কোনো কথোপকথন নেই",
+    pin: "পিন করুন",
+    unpin: "পিন সরান",
+    rename: "নাম বদলান",
+    moveGroup: "গ্রুপে সরান",
+    removeGroup: "গ্রুপ থেকে সরান",
+    del: "মুছুন",
+    delConfirm: "এই কথোপকথনটি এই ডিভাইস থেকে মুছে ফেলবেন? আর ফেরানো যাবে না।",
+    delAllConfirm: "এই ডিভাইস থেকে সব কথোপকথন মুছে ফেলবেন? আর ফেরানো যাবে না।",
+    delAll: "সব কথোপকথন মুছুন",
+    renamePrompt: "এই কথোপকথনের নতুন নাম",
+    groupPrompt: "গ্রুপের নাম (যেমন: ক্রেতা)",
+    placeholder: "বাংলা, ইংরেজি বা আরবিতে লিখুন...",
+    send: "পাঠান",
+    listen: "শুনুন",
+    help: "সাহায্য দেখান",
+    usage: "আজ",
+    storageNote: "কথোপকথন শুধু এই ডিভাইসের এই ব্রাউজারে সেভ থাকে।",
+    disclaimer: "এটি শুধু অনুশীলনের সহায়ক। আইনি বা কর পরামর্শ নয়।",
+    greeting: "আজ কী বলতে চান?",
+    greetingSub: "একটি বিষয় বেছে নিন, অথবা নিজের বাক্য লিখুন।",
+    correction: "শুদ্ধিকরণ",
+    mic: "বলুন",
+    micStop: "থামুন",
+    micUnsupported: "এই ব্রাউজারে ভয়েস ইনপুট চলে না। অনুগ্রহ করে লিখুন।",
+    thinking: "ভাবছি...",
+    language: "ভাষা",
+    menu: "মেনু",
+    errorGeneric: "উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।",
+  },
+  ar: {
+    home: "الرئيسية",
+    title: "الإنجليزية للأعمال",
+    subtitle: "تحدث أو اكتب بالبنغالية أو الإنجليزية أو العربية. ستحصل على الجواب بالإنجليزية.",
+    newChat: "محادثة جديدة",
+    search: "ابحث في المحادثات",
+    pinnedHeading: "المثبتة",
+    chatsHeading: "محادثاتك",
+    noChats: "لا توجد محادثات بعد",
+    pin: "تثبيت",
+    unpin: "إلغاء التثبيت",
+    rename: "إعادة تسمية",
+    moveGroup: "نقل إلى مجموعة",
+    removeGroup: "إزالة من المجموعة",
+    del: "حذف",
+    delConfirm: "هل تريد حذف هذه المحادثة من هذا الجهاز؟ لا يمكن التراجع.",
+    delAllConfirm: "هل تريد حذف كل المحادثات من هذا الجهاز؟ لا يمكن التراجع.",
+    delAll: "حذف كل المحادثات",
+    renamePrompt: "الاسم الجديد للمحادثة",
+    groupPrompt: "اسم المجموعة (مثال: العملاء)",
+    placeholder: "اكتب بالبنغالية أو الإنجليزية أو العربية...",
+    send: "إرسال",
+    listen: "استمع",
+    help: "إظهار المساعدة",
+    usage: "اليوم",
+    storageNote: "تُحفظ المحادثات في هذا المتصفح على هذا الجهاز فقط.",
+    disclaimer: "للتدريب فقط. ليست استشارة قانونية أو ضريبية.",
+    greeting: "ماذا تريد أن تقول اليوم؟",
+    greetingSub: "اختر موضوعاً أو اكتب جملتك.",
+    correction: "تصحيح",
+    mic: "تحدث",
+    micStop: "إيقاف",
+    micUnsupported: "الإدخال الصوتي غير مدعوم في هذا المتصفح. يرجى الكتابة.",
+    thinking: "جارٍ التفكير...",
+    language: "اللغة",
+    menu: "القائمة",
+    errorGeneric: "تعذر الحصول على جواب. حاول مرة أخرى.",
+  },
+};
+
+const TOPIC_NAME: Record<Lang, Record<TopicId, string>> = {
+  en: {
+    "owner-staff": "Owner and staff",
+    customers: "Customers",
+    suppliers: "Suppliers and deals",
+    emails: "Emails",
+    "phone-meetings": "Phone and meetings",
+  },
+  bn: {
+    "owner-staff": "মালিক ও কর্মচারী",
+    customers: "ক্রেতা",
+    suppliers: "সরবরাহকারী ও ডিল",
+    emails: "ইমেইল",
+    "phone-meetings": "ফোন ও মিটিং",
+  },
+  ar: {
+    "owner-staff": "المالك والموظفون",
+    customers: "العملاء",
+    suppliers: "الموردون والصفقات",
+    emails: "البريد الإلكتروني",
+    "phone-meetings": "الهاتف والاجتماعات",
+  },
+};
+
+const TOPIC_STARTER: Record<Lang, Record<TopicId, string>> = {
+  en: {
+    "owner-staff": "I want to give my employee a task. How do I say it in English?",
+    customers: "A customer asks for a discount. How do I answer?",
+    suppliers: "I want to ask a supplier for a quotation. What do I say?",
+    emails: "Help me write a short email to confirm an order.",
+    "phone-meetings": "How do I answer a business phone call in English?",
+  },
+  bn: {
+    "owner-staff": "আমি কর্মচারীকে একটি কাজ বুঝিয়ে দিতে চাই। ইংরেজিতে কীভাবে বলব?",
+    customers: "একজন ক্রেতা ছাড় চাইছেন। আমি কীভাবে উত্তর দেব?",
+    suppliers: "আমি সরবরাহকারীর কাছে কোটেশন চাইতে চাই। কী বলব?",
+    emails: "অর্ডার নিশ্চিত করার একটি ছোট ইমেইল লিখতে সাহায্য করুন।",
+    "phone-meetings": "ব্যবসার ফোন ধরে ইংরেজিতে কীভাবে কথা বলব?",
+  },
+  ar: {
+    "owner-staff": "أريد أن أعطي موظفي مهمة. كيف أقولها بالإنجليزية؟",
+    customers: "عميل يطلب خصماً. كيف أرد؟",
+    suppliers: "أريد أن أطلب عرض سعر من مورد. ماذا أقول؟",
+    emails: "ساعدني في كتابة بريد قصير لتأكيد طلب.",
+    "phone-meetings": "كيف أرد على مكالمة عمل بالإنجليزية؟",
+  },
+};
+
+const LANG_LABEL: Record<Lang, string> = { en: "English", bn: "বাংলা", ar: "العربية" };
+const SPEECH_LANG: Record<Lang, string> = { en: "en-US", bn: "bn-BD", ar: "ar-SA" };
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const dhakaDay = () => new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+
+function parseFix(text: string): Fix {
+  const [pair, ...rest] = text.split("|");
+  const [wrong, ...right] = pair.split("=>");
+  return { wrong: wrong.trim(), right: right.join("=>").trim(), why: rest.join("|").trim() };
+}
+
+function parseReply(raw: string): Parsed | null {
+  const out: Parsed = { en: "", pron: "", meaning: "", fixes: [] };
+  let cur: "en" | "pron" | "meaning" | "fix" | null = null;
+  for (const line of raw.replace(/\r/g, "").split("\n")) {
+    const m = line.match(/^\s*(EN|PRON|MEANING|FIX)\s*:\s*(.*)$/i);
+    if (m) {
+      const tag = m[1].toUpperCase();
+      const text = m[2].trim();
+      if (tag === "EN") {
+        cur = "en";
+        out.en = text;
+      } else if (tag === "PRON") {
+        cur = "pron";
+        out.pron = text;
+      } else if (tag === "MEANING") {
+        cur = "meaning";
+        out.meaning = text;
+      } else {
+        cur = "fix";
+        out.fixes.push(parseFix(text));
+      }
+    } else if (cur && line.trim()) {
+      if (cur === "fix") {
+        const f = out.fixes[out.fixes.length - 1];
+        if (f) f.why = (f.why + " " + line.trim()).trim();
+      } else {
+        out[cur] = (out[cur] + " " + line.trim()).trim();
+      }
+    }
+  }
+  return out.en ? out : null;
+}
+
+function isChat(value: unknown): value is Chat {
+  if (typeof value !== "object" || value === null) return false;
+  const c = value as Record<string, unknown>;
+  return typeof c.id === "string" && typeof c.title === "string" && Array.isArray(c.messages);
+}
+
+interface Recognition {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+function getRecognition(): (new () => Recognition) | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: new () => Recognition;
+    webkitSpeechRecognition?: new () => Recognition;
+  };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+}
+
+function speakEnglish(text: string) {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-US";
+  u.rate = 0.9;
+  window.speechSynthesis.speak(u);
+}
+
+export default function EnglishChat() {
+  const [lang, setLang] = useState<Lang>("en");
+  const [showHelp, setShowHelp] = useState(true);
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [topic, setTopic] = useState<string>("");
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [sideOpen, setSideOpen] = useState(false);
+  const [used, setUsed] = useState(0);
+  const [listening, setListening] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const recRef = useRef<Recognition | null>(null);
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  const T = TEXT[lang];
+  const rtl = lang === "ar";
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CHATS_KEY);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (Array.isArray(parsed)) setChats(parsed.filter(isChat));
+      }
+      const l = localStorage.getItem(LANG_KEY);
+      if (l === "bn" || l === "en" || l === "ar") setLang(l);
+      setShowHelp(localStorage.getItem(HELP_KEY) !== "off");
+      const u = localStorage.getItem(USAGE_KEY);
+      if (u) {
+        const j = JSON.parse(u) as { day?: string; count?: number };
+        if (j.day === dhakaDay()) setUsed(Number(j.count) || 0);
+      }
+    } catch {
+      /* ignore broken saved data */
+    }
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(CHATS_KEY, JSON.stringify(chats.slice(0, MAX_CHATS)));
+    } catch {
+      /* storage full */
+    }
+  }, [chats, loaded]);
+
+  useEffect(() => {
+    if (!menuId) return;
+    const close = () => setMenuId(null);
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [menuId]);
+
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      recRef.current?.stop();
+      if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+    },
+    [],
+  );
+
+  const active = useMemo(() => chats.find((c) => c.id === activeId) ?? null, [chats, activeId]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [active?.messages.length, loading]);
+
+  const changeLang = (l: Lang) => {
+    setLang(l);
+    try {
+      localStorage.setItem(LANG_KEY, l);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const toggleHelp = () => {
+    const next = !showHelp;
+    setShowHelp(next);
+    try {
+      localStorage.setItem(HELP_KEY, next ? "on" : "off");
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const newChat = () => {
+    setActiveId(null);
+    setTopic("");
+    setInput("");
+    setError(null);
+    setSideOpen(false);
+  };
+
+  const pickTopic = (id: TopicId) => {
+    setTopic(id);
+    setInput(TOPIC_STARTER[lang][id]);
+  };
+
+  const send = useCallback(
+    async (raw: string) => {
+      const content = raw.trim().slice(0, MAX_INPUT);
+      if (!content || loading) return;
+      setError(null);
+
+      const userMsg: Msg = { id: uid(), role: "user", content };
+      const existing = chats.find((c) => c.id === activeId) ?? null;
+      const isNew = !existing;
+      const nextChat: Chat = existing
+        ? { ...existing, updated: Date.now(), messages: [...existing.messages, userMsg] }
+        : {
+            id: uid(),
+            title: content.slice(0, 40),
+            pinned: false,
+            group: "",
+            updated: Date.now(),
+            topic,
+            messages: [userMsg],
+          };
+
+      setChats((prev) => [nextChat, ...prev.filter((c) => c.id !== nextChat.id)]);
+      setActiveId(nextChat.id);
+      setInput("");
+      setLoading(true);
+
+      let history = nextChat.messages.slice(-MAX_HISTORY);
+      while (history.length > 0 && history[0].role !== "user") history = history.slice(1);
+      const payload = history.map((m) => ({
+        role: m.role,
+        content: m.role === "user" ? m.content.slice(0, MAX_INPUT) : m.content.slice(0, 3900),
+      }));
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      const rollback = (message: string) => {
+        setError(message);
+        setInput(content);
+        setChats((prev) =>
+          isNew
+            ? prev.filter((c) => c.id !== nextChat.id)
+            : prev.map((c) =>
+                c.id === nextChat.id ? { ...c, messages: c.messages.filter((m) => m.id !== userMsg.id) } : c,
+              ),
+        );
+        if (isNew) setActiveId(null);
+      };
+
+      try {
+        const res = await fetch("/api/ai/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-alimxl-license": getStoredLicenseCode() },
+          body: JSON.stringify({ messages: payload, mode: "english", lang, topic: nextChat.topic }),
+          signal: controller.signal,
+        });
+        const data: unknown = await res.json().catch(() => null);
+        const rec = typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
+        if (!res.ok || typeof rec.reply !== "string" || !rec.reply) {
+          rollback(typeof rec.error === "string" ? rec.error : T.errorGeneric);
+          return;
+        }
+        const reply = rec.reply;
+        const botMsg: Msg = { id: uid(), role: "assistant", content: reply };
+        setChats((prev) =>
+          prev.map((c) => (c.id === nextChat.id ? { ...c, updated: Date.now(), messages: [...c.messages, botMsg] } : c)),
+        );
+        const count = used + 1;
+        setUsed(count);
+        try {
+          localStorage.setItem(USAGE_KEY, JSON.stringify({ day: dhakaDay(), count }));
+        } catch {
+          /* ignore */
+        }
+      } catch (e) {
+        if (e instanceof Error && e.name === "AbortError") return;
+        rollback(T.errorGeneric);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [activeId, chats, lang, loading, topic, used, T.errorGeneric],
+  );
+
+  const toggleMic = () => {
+    if (listening) {
+      recRef.current?.stop();
+      return;
+    }
+    const Ctor = getRecognition();
+    if (!Ctor) {
+      setError(T.micUnsupported);
+      return;
+    }
+    const rec = new Ctor();
+    rec.lang = SPEECH_LANG[lang];
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (event) => {
+      const text = Array.from(event.results)
+        .map((r) => r[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      if (text) setInput((prev) => (prev ? prev + " " : "") + text);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recRef.current = rec;
+    setError(null);
+    setListening(true);
+    try {
+      rec.start();
+    } catch {
+      setListening(false);
+    }
+  };
+
+  const togglePin = (id: string) => setChats((p) => p.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)));
+
+  const renameChat = (c: Chat) => {
+    const name = window.prompt(T.renamePrompt, c.title);
+    if (name && name.trim()) setChats((p) => p.map((x) => (x.id === c.id ? { ...x, title: name.trim().slice(0, 60) } : x)));
+  };
+
+  const moveGroup = (c: Chat) => {
+    const existingGroups = Array.from(new Set(chats.map((x) => x.group).filter(Boolean))).join(", ");
+    const name = window.prompt(existingGroups ? `${T.groupPrompt}\n(${existingGroups})` : T.groupPrompt, c.group);
+    if (name !== null) setChats((p) => p.map((x) => (x.id === c.id ? { ...x, group: name.trim().slice(0, 30) } : x)));
+  };
+
+  const deleteChat = (c: Chat) => {
+    if (!window.confirm(T.delConfirm)) return;
+    setChats((p) => p.filter((x) => x.id !== c.id));
+    if (activeId === c.id) newChat();
+  };
+
+  const deleteAll = () => {
+    if (!window.confirm(T.delAllConfirm)) return;
+    setChats([]);
+    newChat();
+  };
+
+  const q = search.trim().toLowerCase();
+  const visible = chats
+    .filter((c) => !q || c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)))
+    .sort((a, b) => b.updated - a.updated);
+  const pinned = visible.filter((c) => c.pinned);
+  const rest = visible.filter((c) => !c.pinned);
+  const groupNames = Array.from(new Set(rest.map((c) => c.group).filter(Boolean)));
+  const ungrouped = rest.filter((c) => !c.group);
+
+  const renderItem = (c: Chat) => (
+    <li key={c.id} className="relative">
+      <div
+        className={`flex items-center gap-1 rounded-xl px-2 py-1.5 ${c.id === activeId ? "bg-white shadow-sm" : "hover:bg-white/60"}`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setActiveId(c.id);
+            setTopic(c.topic);
+            setError(null);
+            setSideOpen(false);
+          }}
+          className="min-w-0 flex-1 truncate text-start text-sm"
+          style={INK}
+          title={c.title}
+        >
+          {c.pinned ? "📌 " : ""}
+          {c.title}
+        </button>
+        <button
+          type="button"
+          aria-label={T.menu}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuId(menuId === c.id ? null : c.id);
+          }}
+          className="rounded-lg px-2 text-lg leading-none hover:bg-[#DCE8DF]"
+          style={MUTED}
+        >
+          …
+        </button>
+      </div>
+      {menuId === c.id ? (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute end-1 top-9 z-50 w-48 rounded-2xl border border-[#CFE5D5] bg-white p-1.5 shadow-lg"
+        >
+          <button type="button" onClick={() => { togglePin(c.id); setMenuId(null); }} className="block w-full rounded-lg px-3 py-2 text-start text-sm hover:bg-[#F2FAF5]" style={INK}>
+            {c.pinned ? T.unpin : T.pin}
+          </button>
+          <button type="button" onClick={() => { setMenuId(null); renameChat(c); }} className="block w-full rounded-lg px-3 py-2 text-start text-sm hover:bg-[#F2FAF5]" style={INK}>
+            {T.rename}
+          </button>
+          <button type="button" onClick={() => { setMenuId(null); moveGroup(c); }} className="block w-full rounded-lg px-3 py-2 text-start text-sm hover:bg-[#F2FAF5]" style={INK}>
+            {c.group ? T.removeGroup + " / " + T.moveGroup : T.moveGroup}
+          </button>
+          <div className="my-1 border-t border-[#E3F4E8]" />
+          <button type="button" onClick={() => { setMenuId(null); deleteChat(c); }} className="block w-full rounded-lg px-3 py-2 text-start text-sm hover:bg-red-50" style={RED}>
+            {T.del}
+          </button>
+        </div>
+      ) : null}
+    </li>
+  );
+
+  const renderAssistant = (m: Msg) => {
+    const p = parseReply(m.content);
+    if (!p) {
+      return (
+        <p className="whitespace-pre-wrap text-sm" style={INK}>
+          {m.content}
+        </p>
+      );
+    }
+    return (
+      <div className="space-y-2">
+        <div className="flex items-start gap-2">
+          <p dir="ltr" className="flex-1 text-start text-lg font-bold leading-snug" style={INK}>
+            {p.en}
+          </p>
+          <button
+            type="button"
+            onClick={() => speakEnglish(p.en)}
+            className="shrink-0 rounded-full border border-[#BFDDC8] px-3 py-1 text-xs font-bold hover:bg-[#F2FAF5]"
+            style={INK}
+          >
+            🔊 {T.listen}
+          </button>
+        </div>
+        {showHelp && p.pron ? (
+          <p className="text-sm" style={MUTED}>
+            {p.pron}
+          </p>
+        ) : null}
+        {showHelp && p.meaning ? (
+          <p className="text-sm" style={MUTED}>
+            {p.meaning}
+          </p>
+        ) : null}
+        {p.fixes.map((f, i) => (
+          <div key={i} className="rounded-xl border border-[#F0DE9B] bg-[#FFF8DC] px-3 py-2 text-sm">
+            <p className="text-xs font-bold" style={tone("#7A5B00")}>
+              {T.correction}
+            </p>
+            {f.wrong ? (
+              <p className="line-through" style={RED}>
+                {f.wrong}
+              </p>
+            ) : null}
+            {f.right ? (
+              <p className="font-bold" style={tone("#0A6B28")}>
+                {f.right}
+              </p>
+            ) : null}
+            {f.why ? <p style={MUTED}>{f.why}</p> : null}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div dir={rtl ? "rtl" : "ltr"} className="flex h-screen overflow-hidden bg-[#FAF8F3]">
+      <aside
+        className={`${sideOpen ? "flex" : "hidden"} fixed inset-y-0 z-40 w-72 flex-col bg-[#EEF3EE] p-3 md:static md:flex`}
+      >
+        <Link href="/" className="mb-3 inline-block self-start rounded-full bg-[#0B2E17] px-4 py-1.5 text-sm font-bold" style={WHITE}>
+          {rtl ? "→" : "←"} {T.home}
+        </Link>
+        <button type="button" onClick={newChat} className="mb-2 rounded-xl bg-[#00842B] px-3 py-2 text-start text-sm font-bold" style={WHITE}>
+          + {T.newChat}
+        </button>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={T.search}
+          dir="auto"
+          className="mb-3 rounded-xl border border-[#CFE5D5] bg-white px-3 py-2 text-sm outline-none focus:border-[#00842B]"
+          style={INK}
+        />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {visible.length === 0 ? (
+            <p className="px-2 text-sm" style={MUTED}>
+              {T.noChats}
+            </p>
+          ) : null}
+          {pinned.length > 0 ? (
+            <>
+              <p className="mb-1 px-2 text-xs font-bold uppercase" style={MUTED}>
+                {T.pinnedHeading}
+              </p>
+              <ul className="mb-3 space-y-0.5">{pinned.map(renderItem)}</ul>
+            </>
+          ) : null}
+          {groupNames.map((g) => (
+            <div key={g}>
+              <p className="mb-1 px-2 text-xs font-bold" style={MUTED}>
+                📁 {g}
+              </p>
+              <ul className="mb-3 space-y-0.5">{rest.filter((c) => c.group === g).map(renderItem)}</ul>
+            </div>
+          ))}
+          {ungrouped.length > 0 ? (
+            <>
+              <p className="mb-1 px-2 text-xs font-bold uppercase" style={MUTED}>
+                {T.chatsHeading}
+              </p>
+              <ul className="space-y-0.5">{ungrouped.map(renderItem)}</ul>
+            </>
+          ) : null}
+        </div>
+        <div className="mt-2 border-t border-[#D5E3D8] pt-2">
+          {chats.length > 0 ? (
+            <button type="button" onClick={deleteAll} className="mb-1 text-xs underline" style={RED}>
+              {T.delAll}
+            </button>
+          ) : null}
+          <p className="text-xs" style={MUTED}>
+            {T.storageNote}
+          </p>
+        </div>
+      </aside>
+
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-2 border-b border-[#E3EBE5] bg-[#FAF8F3] px-3 py-2">
+          <button
+            type="button"
+            aria-label={T.menu}
+            onClick={() => setSideOpen((o) => !o)}
+            className="rounded-lg border border-[#CFE5D5] px-3 py-1.5 text-sm md:hidden"
+            style={INK}
+          >
+            ☰
+          </button>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#00842B] text-lg">🎓</span>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-black leading-tight" style={INK}>
+              {T.title}
+            </h1>
+          </div>
+          <span className="whitespace-nowrap rounded-full bg-[#E3F4E8] px-3 py-1 text-xs font-bold" style={INK}>
+            {used} / {DAILY_LIMIT} {T.usage}
+          </span>
+          <button
+            type="button"
+            onClick={toggleHelp}
+            className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${showHelp ? "border-[#00842B] bg-[#F2FAF5]" : "border-[#CFE5D5] bg-white"}`}
+            style={INK}
+          >
+            {T.help}
+          </button>
+          <select
+            aria-label={T.language}
+            value={lang}
+            onChange={(e) => changeLang(e.target.value as Lang)}
+            className="rounded-lg border border-[#CFE5D5] bg-white px-2 py-1.5 text-sm"
+            style={INK}
+          >
+            {(["en", "bn", "ar"] as Lang[]).map((l) => (
+              <option key={l} value={l}>
+                {LANG_LABEL[l]}
+              </option>
+            ))}
+          </select>
+        </header>
+
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          <div className="mx-auto max-w-3xl">
+            {!active ? (
+              <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
+                <h2 className="text-3xl font-black" style={INK}>
+                  {T.greeting}
+                </h2>
+                <p className="mt-2 text-sm" style={MUTED}>
+                  {T.subtitle}
+                </p>
+                <p className="mt-1 text-sm" style={MUTED}>
+                  {T.greetingSub}
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {ENGLISH_TOPIC_IDS.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => pickTopic(id)}
+                      className={`rounded-full border px-4 py-2 text-sm font-bold ${topic === id ? "border-[#00842B] bg-[#00842B]" : "border-[#BFDDC8] bg-white hover:bg-[#F2FAF5]"}`}
+                      style={topic === id ? WHITE : INK}
+                    >
+                      {TOPIC_NAME[lang][id]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <ul className="space-y-4">
+                {active.messages.map((m) => (
+                  <li key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+                    {m.role === "user" ? (
+                      <p dir="auto" className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-[#00842B] px-4 py-2 text-sm" style={WHITE}>
+                        {m.content}
+                      </p>
+                    ) : (
+                      <div className="w-full max-w-[92%] rounded-2xl border border-[#CFE5D5] bg-white px-4 py-3">
+                        {renderAssistant(m)}
+                      </div>
+                    )}
+                  </li>
+                ))}
+                {loading ? (
+                  <li className="text-sm" style={MUTED}>
+                    {T.thinking}
+                  </li>
+                ) : null}
+              </ul>
+            )}
+            <div ref={endRef} />
+          </div>
+        </div>
+
+        <div className="border-t border-[#E3EBE5] bg-[#FAF8F3] px-3 py-3">
+          <div className="mx-auto max-w-3xl">
+            {error ? (
+              <p className="mb-2 rounded-xl bg-red-50 px-3 py-2 text-sm" style={RED}>
+                {error}
+              </p>
+            ) : null}
+            <div className="flex items-end gap-2 rounded-2xl border border-[#BFDDC8] bg-white p-2">
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value.slice(0, MAX_INPUT))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void send(input);
+                  }
+                }}
+                rows={2}
+                dir="auto"
+                placeholder={T.placeholder}
+                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-2 py-1 text-sm outline-none"
+                style={INK}
+              />
+              <button
+                type="button"
+                onClick={toggleMic}
+                aria-label={listening ? T.micStop : T.mic}
+                className={`rounded-full px-3 py-2 text-sm font-bold ${listening ? "bg-red-600" : "bg-[#E3F4E8]"}`}
+                style={listening ? WHITE : INK}
+              >
+                {listening ? "■" : "🎤"}
+              </button>
+              <button
+                type="button"
+                disabled={loading || !input.trim()}
+                onClick={() => void send(input)}
+                className="rounded-full bg-[#00842B] px-4 py-2 text-sm font-bold disabled:opacity-50"
+                style={WHITE}
+              >
+                {T.send}
+              </button>
+            </div>
+            <p className="mt-2 text-center text-xs" style={MUTED}>
+              {T.disclaimer}
+            </p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

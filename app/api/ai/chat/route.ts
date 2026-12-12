@@ -7,6 +7,7 @@ import { verifyLicense } from "../../../../lib/license-core.mjs";
 import { LICENSE_PUBLIC_KEY_JWK } from "../../../../lib/license-public-key";
 import { parseMapping } from "../../../../lib/ai/salary-from-timesheet";
 import { SOFTWARE_MAP } from "../../../../lib/ai/software-map";
+import { buildEnglishPrompt, parseEnglishLang } from "../../../../lib/ai/english-prompt";
 
 export const maxDuration = 30;
 
@@ -23,6 +24,8 @@ function maxOutputTokens(): number {
 const PROVIDER_TIMEOUT_MS = 25_000;
 const BURST_LIMIT_PER_MINUTE = 6;
 const DEFAULT_DAILY_LIMIT = 40;
+const DEFAULT_ENGLISH_DAILY_LIMIT = 10;
+const ENGLISH_BURST_LIMIT_PER_MINUTE = 4;
 const MODEL_PATTERN = /^[A-Za-z0-9._-]{1,80}$/;
 
 type ChatRole = "user" | "assistant";
@@ -88,7 +91,12 @@ function dailyLimit(): number {
   return Number.isInteger(n) && n > 0 ? n : DEFAULT_DAILY_LIMIT;
 }
 
-function checkLimit(userId: string): "ok" | "burst" | "daily" {
+function englishDailyLimit(): number {
+  const n = Number(process.env.AI_ENGLISH_DAILY_LIMIT);
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_ENGLISH_DAILY_LIMIT;
+}
+
+function checkLimit(userId: string, english = false): "ok" | "burst" | "daily" {
   const now = Date.now();
   const day = new Date(now + 6 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -105,8 +113,8 @@ function checkLimit(userId: string): "ok" | "burst" | "daily" {
   }
 
   entry.recent = entry.recent.filter((t) => now - t < 60_000);
-  if (entry.recent.length >= BURST_LIMIT_PER_MINUTE) return "burst";
-  if (entry.count >= dailyLimit()) return "daily";
+  if (entry.recent.length >= (english ? ENGLISH_BURST_LIMIT_PER_MINUTE : BURST_LIMIT_PER_MINUTE)) return "burst";
+  if (entry.count >= (english ? englishDailyLimit() : dailyLimit())) return "daily";
 
   entry.recent.push(now);
   entry.count += 1;
@@ -327,11 +335,15 @@ export async function POST(request: Request) {
 
     const messages = parseMessages(body);
     const softwareMode = isRecord(body) && body.mode === "software";
+    const englishMode = isRecord(body) && body.mode === "english";
+    const englishLang = parseEnglishLang(isRecord(body) ? body.lang : undefined);
+    const englishTopic = isRecord(body) && typeof body.topic === "string" ? body.topic.slice(0, 40) : "";
     if (!messages) {
       return fail(requestId, 400, "INVALID_MESSAGES", "বার্তা ঠিকভাবে পাঠানো হয়নি। সর্বোচ্চ ৩০০০ অক্ষর লিখতে পারবেন।");
     }
 
-    const limit = checkLimit(session.id);
+    const limitKey = englishMode ? `${session.id}:english` : session.id;
+    const limit = checkLimit(limitKey, englishMode);
     if (limit === "burst") {
       return fail(requestId, 429, "TOO_FAST", "একটু ধীরে। এক মিনিট পরে আবার চেষ্টা করুন।");
     }
@@ -350,12 +362,12 @@ export async function POST(request: Request) {
           "x-goog-api-key": apiKey,
         },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: softwareMode ? buildSoftwarePrompt() : buildSystemPrompt() }] },
+          systemInstruction: { parts: [{ text: englishMode ? buildEnglishPrompt(englishLang, englishTopic) : softwareMode ? buildSoftwarePrompt() : buildSystemPrompt() }] },
           contents: messages.map((m) => ({
             role: m.role === "assistant" ? "model" : "user",
             parts: [{ text: m.content }],
           })),
-          ...(process.env.AI_TOOLS?.trim().toLowerCase() === "on"
+          ...(process.env.AI_TOOLS?.trim().toLowerCase() === "on" && !englishMode
             ? { tools: [{ functionDeclarations: [SALARY_TOOL] }] }
             : {}),
           generationConfig: {
@@ -379,7 +391,7 @@ export async function POST(request: Request) {
     const data: unknown = await providerResponse.json().catch(() => null);
 
     if (!providerResponse.ok) {
-      refundLimit(session.id);
+      refundLimit(limitKey);
       const status = providerResponse.status;
       const detail = isRecord(data) && isRecord(data.error) ? data.error : null;
       console.error(
@@ -411,7 +423,7 @@ export async function POST(request: Request) {
     if (action) {
       const lastUser = messages[messages.length - 1]?.content ?? "";
       if (action.name !== "build_salary_from_timesheet" || !lastUser.includes("[TIMESHEET PREVIEW]")) {
-        refundLimit(session.id);
+        refundLimit(limitKey);
         return fail(requestId, 422, "BAD_ACTION", "এই অনুরোধে টাইমশিটের তথ্য পাওয়া যায়নি। টাইমশিট নির্বাচন করে আবার চেষ্টা করুন।");
       }
       try {
@@ -421,14 +433,14 @@ export async function POST(request: Request) {
           action: { type: "salary_from_timesheet", mapping },
         });
       } catch {
-        refundLimit(session.id);
+        refundLimit(limitKey);
         return fail(requestId, 422, "BAD_MAPPING", "টাইমশিটের কলাম নিশ্চিতভাবে চিনতে পারিনি। শিরোনামসহ কয়েকটি সারি আবার দিন।");
       }
     }
 
     const reply = readReply(data);
     if (!reply) {
-      refundLimit(session.id);
+      refundLimit(limitKey);
       const firstCandidate =
         isRecord(data) && Array.isArray(data.candidates) && isRecord(data.candidates[0])
           ? data.candidates[0]
