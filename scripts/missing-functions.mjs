@@ -10,6 +10,8 @@ for (const [file, key] of [["lib/extra-functions.mjs", "EXTRA_SPILL_NAMES"], ["l
   try { const m = await import(pathToFileURL(path.join(ROOT, file)).href); (m[key] || []).forEach((n) => spill.add(n)); } catch {}
 }
 try { const m = await import(pathToFileURL(path.join(ROOT, "lib/spill-functions.mjs")).href); m.getSpillFunctionNames().forEach((n) => spill.add(n)); } catch {}
-const missing = XL.filter((n) => ev(`=${n}(1)`) === "#NAME?" && !spill.has(n));
+const registry = await import(pathToFileURL(path.join(ROOT, "lib/formula-advanced-registry.mjs")).href);
+const registered = new Set([...registry.ADVANCED_FUNCTION_NAMES, ...registry.ENGINEERING_FUNCTION_NAMES]);
+const missing = XL.filter((n) => ev(`=${n}(1)`) === "#NAME?" && !spill.has(n) && !registered.has(n));
 console.log(`checked: ${XL.length} | still missing: ${missing.length}`);
 console.log(missing.join("\n"));
