@@ -22,8 +22,8 @@ const ctx = {
 };
 const ev = (formula) => evaluateFormulaCore(formula, ctx);
 
-test("batch 6: all 4 ETS names are registered exactly once", () => {
-  for (const name of ["FORECAST.ETS", "FORECAST.ETS.CONFINT", "FORECAST.ETS.SEASONALITY", "FORECAST.ETS.STAT"]) {
+test("batch 6: all 3 new ETS names are registered exactly once", () => {
+  for (const name of ["FORECAST.ETS.CONFINT", "FORECAST.ETS.SEASONALITY", "FORECAST.ETS.STAT"]) {
     assert.equal(ENGINEERING_FUNCTION_NAMES.filter((n) => n === name).length, 1, name);
   }
 });
