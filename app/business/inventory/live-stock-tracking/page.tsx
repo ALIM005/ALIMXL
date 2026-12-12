@@ -6,9 +6,7 @@ import {
   Boxes,
   Cpu,
   MapPin,
-  RefreshCw,
   TrendingUp,
-  AlertTriangle,
   Radio,
   Database,
 } from "lucide-react";

@@ -7,10 +7,6 @@ import {
   Phone,
   Mail,
   Star,
-  TrendingUp,
-  Package,
-  BadgeCheck,
-  AlertTriangle,
   Building2,
 } from "lucide-react";
 

@@ -23,7 +23,6 @@ import {
   ExternalLink,
   FileSpreadsheet,
   FileText,
-  FolderOpen,
   HardDrive,
   Image as ImageIcon,
   Info,

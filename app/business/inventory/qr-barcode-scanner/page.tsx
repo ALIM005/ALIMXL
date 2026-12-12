@@ -3,15 +3,8 @@
 import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ScanLine,
-  Barcode,
-  QrCode,
   Camera,
-  Zap,
-  Search,
-  CheckCircle2,
-  XCircle,
   History,
-  RefreshCcw,
 } from "lucide-react";
 
 type ScanType = "QR" | "BARCODE";

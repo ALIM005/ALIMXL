@@ -3,14 +3,9 @@
 import React, { useMemo, useState, useSyncExternalStore } from "react";
 import {
   Truck,
-  Package,
   MapPin,
   Calendar,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
   Search,
-  Filter,
 } from "lucide-react";
 
 interface Shipment {

@@ -5,12 +5,8 @@ import {
   Warehouse,
   Boxes,
   Search,
-  PackageCheck,
-  AlertTriangle,
   TrendingUp,
   MapPin,
-  Layers,
-  ScanLine,
 } from "lucide-react";
 
 interface InventoryItem {

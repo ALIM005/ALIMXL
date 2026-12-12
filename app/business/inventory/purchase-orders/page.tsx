@@ -4,13 +4,8 @@ import React, { useMemo, useState, useSyncExternalStore } from "react";
 import {
   ClipboardList,
   Search,
-  Filter,
-  PackagePlus,
   Truck,
   Calendar,
-  CheckCircle2,
-  Clock,
-  XCircle,
 } from "lucide-react";
 
 type POStatus = "Pending" | "Approved" | "Shipped" | "Cancelled";

@@ -6,12 +6,7 @@ import {
   Package,
   MapPin,
   Clock,
-  CheckCircle2,
-  AlertTriangle,
-  RefreshCw,
   Search,
-  Filter,
-  Activity,
 } from "lucide-react";
 
 type DeliveryStatus = "In Transit" | "Delivered" | "Pending" | "Delayed";
