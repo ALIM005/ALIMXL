@@ -67,7 +67,7 @@ export default function WorkOrdersPage() {
       late: orders.filter(isLate).length,
       done: planned > 0 ? (made / planned) * 100 : 0,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [orders]);
 
   const advance = (id: string) =>
