@@ -53,7 +53,7 @@ const MARGIN_SCALE: Record<MarginKey, number> = { narrow: 0.55, normal: 1, wide:
 
 type PageDoc = {
   id: string; title: string; doc: JSONContent | null; size: SizeKey; landscape: boolean;
-  margin?: MarginKey; header?: string; footer?: string; pageNumbers?: boolean; at: number;
+  margin?: MarginKey; header?: string; footer?: string; pageNumbers?: boolean; fitOnePage?: boolean; at: number;
 };
 type Store = { docs: PageDoc[]; activeId: string; seq: number };
 type SaveState = "idle" | "saving" | "saved" | "full";
@@ -1036,6 +1036,54 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
   const pageCss =
     "@page{size:" + wMm + "mm " + hMm + "mm;margin:" + pv + "mm " + ph + "mm;" + marginBoxes + "}";
 
+  const fitOn = !!active.fitOnePage;
+  const fitOuterRef = useRef<HTMLDivElement | null>(null);
+  const fitInnerRef = useRef<HTMLDivElement | null>(null);
+  const [fitScale, setFitScale] = useState(1);
+  const fitAvailPx = Math.max(50, ((hMm - 2 * pv - 4) * 96) / 25.4);
+
+  useEffect(() => {
+    const inner = fitInnerRef.current;
+    if (!fitOn || !editor || !inner) {
+      setFitScale(1);
+      return;
+    }
+    let raf = 0;
+    const apply = (sc: number) => {
+      inner.style.width = 100 / sc + "%";
+      inner.style.transform = "scale(" + sc + ")";
+    };
+    const fits = (sc: number) => {
+      apply(sc);
+      return inner.offsetHeight * sc <= fitAvailPx;
+    };
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        let best = 1;
+        if (!fits(1)) {
+          let lo = 0.2;
+          let hi = 1;
+          best = lo;
+          for (let i = 0; i < 14; i++) {
+            const mid = (lo + hi) / 2;
+            if (fits(mid)) { best = mid; lo = mid; } else { hi = mid; }
+          }
+        }
+        apply(best);
+        setFitScale(Math.round(best * 1000) / 1000);
+      });
+    };
+    measure();
+    editor.on("update", measure);
+    window.addEventListener("beforeprint", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      editor.off("update", measure);
+      window.removeEventListener("beforeprint", measure);
+    };
+  }, [fitOn, editor, fitAvailPx, wMm, ph, active.id]);
+
   const downloadDocx = async () => {
     if (!requireFeature("write-docx-export", (f) => setUpgradeFeatureId(f.id))) return;
     if (!editor || busy) return;
@@ -1740,6 +1788,14 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
                 />
                 Page numbers
               </label>
+              <label className="aw-check" title="Shrink the text automatically so everything fits on a single page when printing">
+                <input
+                  type="checkbox"
+                  checked={fitOn}
+                  onChange={(e) => patchActive({ fitOnePage: e.target.checked })}
+                />
+                Fit to one page
+              </label>
             </>
           )}
 
@@ -1864,7 +1920,31 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
       <main className="aw-stage">
         <article className="aw-paper" style={paperStyle}>
           {active.header ? <div className="aw-hf aw-hf-head">{active.header}</div> : null}
-          <EditorContent editor={editor} />
+          {fitOn ? (
+            <div
+              ref={fitOuterRef}
+              className="aw-fit-outer"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget || e.target === fitInnerRef.current) {
+                  e.preventDefault();
+                  editor?.commands.focus("end");
+                }
+              }}
+            >
+              <div
+                ref={fitInnerRef}
+                className="aw-fit-inner"
+                style={{ width: 100 / fitScale + "%", transform: "scale(" + fitScale + ")" }}
+              >
+                <EditorContent editor={editor} />
+              </div>
+              {fitScale < 1 ? (
+                <span className="aw-fit-badge aw-no-print">Fit to one page: {Math.round(fitScale * 100)}%</span>
+              ) : null}
+            </div>
+          ) : (
+            <EditorContent editor={editor} />
+          )}
           {active.footer || active.pageNumbers ? (
             <div className="aw-hf aw-hf-foot">
               {[active.footer, active.pageNumbers ? "Page #" : ""].filter(Boolean).join("   ·   ")}
@@ -2153,8 +2233,15 @@ select.aw-cta option{color:#10231a;background:#fff}
 .aw-footer-note,.aw-jumpbar{display:none!important}
 .aw-jump{right:14px;bottom:84px;width:42px;height:42px}
 }
+.aw-fit-outer{position:relative;overflow:hidden;cursor:text;height:calc(var(--aw-h,297mm) - 2 * var(--aw-pv,17mm) - 4mm)}
+.aw-fit-inner{transform-origin:top left}
+.aw-fit-inner .aw-prose{min-height:0}
+.aw-fit-inner .aw-pagebreak{display:none}
+.aw-fit-badge{position:absolute;right:4px;bottom:2px;background:#f5c518;color:#04290f;font-size:11px;padding:2px 8px;border-radius:10px}
 @media print{
   .aw-no-print{display:none!important}
+  .aw-fit-outer{overflow:hidden;break-inside:avoid;break-after:avoid;height:calc(var(--aw-h,297mm) - 2 * var(--aw-pv,17mm) - 4mm)!important}
+  .aw-fit-badge{display:none!important}
   .aw-root{background:#fff}
   .aw-stage{padding:0;overflow:visible}
   .aw-paper{width:auto;max-width:none;min-height:0!important;padding:0!important;border:0;box-shadow:none;border-radius:0;margin:0}
