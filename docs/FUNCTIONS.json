@@ -1124,6 +1124,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/ProLicenseSection.tsx",
         "components/RecoveryDrafts.tsx",
@@ -1722,6 +1723,7 @@
         "app/page.tsx",
         "components/AlimxlHome.tsx",
         "components/BusinessHub.tsx",
+        "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/OfflineSetup.tsx",
         "components/WriteEditor.tsx",
@@ -2912,6 +2914,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/OfflineSetup.tsx",
         "components/PdfTableImport.tsx",
@@ -3198,6 +3201,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/EnglishChat.tsx",
         "lib/batch1-functions.mjs",
         "lib/built-in-templates.ts",
         "lib/extra-functions-3.mjs",
@@ -4294,6 +4298,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/EnglishChat.tsx",
         "components/PdfTableImport.tsx",
         "components/WriteEditor.tsx",
         "lib/batch1-functions.mjs",
@@ -4792,6 +4797,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/EnglishChat.tsx",
         "lib/date-time-engine.ts",
         "lib/formula-core.mjs",
         "scripts/generate-result-sheets.mjs"
@@ -4835,6 +4841,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/ProLicenseSection.tsx",
         "components/VoiceButton.tsx",
