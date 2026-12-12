@@ -3,7 +3,7 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const APP = path.join(ROOT, "app");
-const MAX_TOTAL = 20000;
+const MAX_TOTAL = 22000;
 
 const walk = (dir, out = []) => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -71,7 +71,7 @@ if (text.length > MAX_TOTAL) {
 }
 
 const NOTES_FILE = path.join(ROOT, "lib", "ai", "feature-notes.txt");
-const MAX_NOTES = 12000;
+const MAX_NOTES = 15000;
 const noteLines = fs.existsSync(NOTES_FILE)
   ? fs
       .readFileSync(NOTES_FILE, "utf8")
