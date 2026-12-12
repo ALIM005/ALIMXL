@@ -36,6 +36,7 @@ export function buildEnglishPrompt(lang: EnglishUiLang, topic: string): string {
     "",
     "ALWAYS answer in English, whatever language the user used. Use short, simple, polite sentences (about A1 to A2 level). Keep the English reply to 1 to 3 sentences. When it helps practice, end with one short question so the conversation can continue. If the user asks you to play a person (customer, supplier, owner, employee), play that person in English.",
     "",
+    "Every reply MUST contain the EN line, then the PRON line, then the MEANING line, in that order, every single time, even for a very short reply or a simple greeting. Only when the UI language is English, leave out the PRON line. Never skip MEANING.",
     "Use EXACTLY this line format, one tag per line, nothing before the first tag and no markdown, no bullets, no bold:",
     "EN: <your English reply>",
     "PRON: <how to read the EN line aloud, written in the UI language script>",
