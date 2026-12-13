@@ -82,6 +82,8 @@ interface Dict {
   share: string;
   copy: string;
   copied: string;
+  question: string;
+  answer: string;
 }
 
 const CHATS_KEY = "alimxl-english-chats-v1";
@@ -143,6 +145,8 @@ const TEXT: Record<Lang, Dict> = {
     share: "Share",
     copy: "Copy",
     copied: "Copied",
+    question: "Question",
+    answer: "Answer",
   },
   bn: {
     home: "হোম",
@@ -186,6 +190,8 @@ const TEXT: Record<Lang, Dict> = {
     share: "শেয়ার",
     copy: "কপি",
     copied: "কপি হয়েছে",
+    question: "প্রশ্ন",
+    answer: "উত্তর",
   },
   ar: {
     home: "الرئيسية",
@@ -229,6 +235,8 @@ const TEXT: Record<Lang, Dict> = {
     share: "مشاركة",
     copy: "نسخ",
     copied: "تم النسخ",
+    question: "السؤال",
+    answer: "الجواب",
   },
 };
 
@@ -830,36 +838,48 @@ export default function EnglishChat() {
     return (
       <div className="space-y-2">
         {p.ask ? (
-          <p dir="ltr" className="text-start text-sm italic" style={MUTED}>
-            👨 {p.ask}
-          </p>
+          <div className="rounded-xl border border-[#E3C45E] bg-[#FFF6D6] px-3 py-2">
+            <p className="text-[10px] font-black uppercase tracking-wider" style={tone("#8A6500")}>
+              👨 {T.question}
+            </p>
+            <p dir="ltr" className="text-start text-base font-semibold leading-snug" style={tone("#4A3600")}>
+              {p.ask}
+            </p>
+          </div>
         ) : null}
-        <div className="flex items-start gap-2">
-          <p dir="ltr" className="flex-1 text-start text-lg font-bold leading-snug" style={INK}>
-            {p.en}
-          </p>
-          <button
-            type="button"
-            onClick={() => void toggleListen(m.id, p)}
-            className="shrink-0 rounded-full border border-[#BFDDC8] px-3 py-1 text-xs font-bold hover:bg-[#F2FAF5]"
-            style={INK}
-          >
-            {speakingId === m.id ? `■ ${T.micStop}` : `🔊 ${T.listen}`}
-          </button>
+        <div className="space-y-1.5 rounded-xl border border-[#BFE0C8] border-s-4 border-s-[#00842B] bg-[#EAF6EE] px-3 py-2">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-black uppercase tracking-wider" style={tone("#0A6B28")}>
+                👩 {T.answer}
+              </p>
+              <p dir="ltr" className="text-start text-lg font-bold leading-snug" style={INK}>
+                {p.en}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void toggleListen(m.id, p)}
+              className="shrink-0 rounded-full border border-[#9CCFAB] bg-white px-3 py-1 text-xs font-bold hover:bg-[#F2FAF5]"
+              style={INK}
+            >
+              {speakingId === m.id ? `■ ${T.micStop}` : `🔊 ${T.listen}`}
+            </button>
+          </div>
+          {showHelp && p.pron ? (
+            <p className="text-sm" style={MUTED}>
+              {p.pron}
+            </p>
+          ) : null}
+          {showHelp && p.meaning ? (
+            <p className="text-sm" style={MUTED}>
+              {p.meaning}
+            </p>
+          ) : null}
         </div>
-        {showHelp && p.pron ? (
-          <p className="text-sm" style={MUTED}>
-            {p.pron}
-          </p>
-        ) : null}
-        {showHelp && p.meaning ? (
-          <p className="text-sm" style={MUTED}>
-            {p.meaning}
-          </p>
-        ) : null}
         {p.fixes.map((f, i) => (
-          <div key={i} className="rounded-xl border border-[#F0DE9B] bg-[#FFF8DC] px-3 py-2 text-sm">
-            <p className="text-xs font-bold" style={tone("#7A5B00")}>
+          <div key={i} className="rounded-xl border border-[#F2B8B5] bg-[#FFF1F0] px-3 py-2 text-sm">
+            <p className="text-xs font-bold" style={tone("#8A1C14")}>
               {T.correction}
             </p>
             {f.wrong ? (
@@ -1074,7 +1094,7 @@ export default function EnglishChat() {
                 {active.messages.map((m) => (
                   <li key={m.id} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
                     {m.role === "user" ? (
-                      <p dir="auto" className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-[#00842B] px-4 py-2 text-sm" style={WHITE}>
+                      <p dir="auto" className="max-w-[85%] whitespace-pre-wrap rounded-2xl border border-[#E3C45E] bg-[#FFF3C4] px-4 py-2 text-sm font-semibold" style={tone("#3B2A00")}>
                         {m.content}
                       </p>
                     ) : (
