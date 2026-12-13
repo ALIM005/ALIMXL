@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStoredLicenseCode } from "../lib/license";
+import { useSessionUser } from "../lib/use-session";
+import { usePlan } from "../lib/use-plan";
 import { ENGLISH_TOPIC_IDS, type EnglishUiLang } from "../lib/ai/english-prompt";
 
 type Lang = EnglishUiLang;
@@ -74,6 +76,8 @@ interface Dict {
   language: string;
   menu: string;
   errorGeneric: string;
+  signedInAs: string;
+  signIn: string;
 }
 
 const CHATS_KEY = "alimxl-english-chats-v1";
@@ -90,6 +94,7 @@ const INK = tone("#0B2E17");
 const MUTED = tone("#4B6355");
 const WHITE = tone("#FFFFFF");
 const RED = tone("#B3261E");
+const GOLD = tone("#F8D150");
 
 const TEXT: Record<Lang, Dict> = {
   en: {
@@ -129,6 +134,8 @@ const TEXT: Record<Lang, Dict> = {
     language: "Language",
     menu: "Menu",
     errorGeneric: "Could not get an answer. Please try again.",
+    signedInAs: "Signed in as",
+    signIn: "Sign in",
   },
   bn: {
     home: "হোম",
@@ -167,6 +174,8 @@ const TEXT: Record<Lang, Dict> = {
     language: "ভাষা",
     menu: "মেনু",
     errorGeneric: "উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।",
+    signedInAs: "লগইন করা অ্যাকাউন্ট",
+    signIn: "লগইন করুন",
   },
   ar: {
     home: "الرئيسية",
@@ -205,6 +214,8 @@ const TEXT: Record<Lang, Dict> = {
     language: "اللغة",
     menu: "القائمة",
     errorGeneric: "تعذر الحصول على جواب. حاول مرة أخرى.",
+    signedInAs: "الحساب المسجل",
+    signIn: "تسجيل الدخول",
   },
 };
 
@@ -355,6 +366,8 @@ export default function EnglishChat() {
   const recRef = useRef<Recognition | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
+  const user = useSessionUser(true);
+  const { isPro } = usePlan();
   const T = TEXT[lang];
   const rtl = lang === "ar";
 
@@ -764,34 +777,74 @@ export default function EnglishChat() {
           <p className="text-xs" style={MUTED}>
             {T.storageNote}
           </p>
+          <div className="mt-2 flex items-center gap-2 rounded-xl border border-[#D9B44A] bg-white px-2 py-2">
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black"
+              style={{ background: "linear-gradient(135deg, #014E00, #B8860B)", color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" }}
+            >
+              {user ? (user.name || user.email).trim().charAt(0).toUpperCase() : "?"}
+            </span>
+            <div className="min-w-0 flex-1">
+              {user ? (
+                <>
+                  <p className="text-[10px] font-bold uppercase" style={MUTED}>
+                    {T.signedInAs}
+                    {isPro ? " · VIP" : ""}
+                  </p>
+                  <p dir="ltr" className="truncate text-start text-xs font-bold" style={INK} title={user.email}>
+                    {user.email}
+                  </p>
+                </>
+              ) : user === null ? (
+                <Link href="/login" className="text-sm font-bold underline" style={INK}>
+                  {T.signIn}
+                </Link>
+              ) : (
+                <p className="text-xs" style={MUTED}>
+                  ...
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-[#E3EBE5] bg-[#FAF8F3] px-3 py-2">
+        <header
+          className="flex items-center gap-2 border-b-2 border-[#D9B44A] px-3 py-2.5"
+          style={{ background: "linear-gradient(110deg, #014E00 0%, #0B6B1E 55%, #B8860B 100%)" }}
+        >
           <button
             type="button"
             aria-label={T.menu}
             onClick={() => setSideOpen((o) => !o)}
-            className="rounded-lg border border-[#CFE5D5] px-3 py-1.5 text-sm md:hidden"
-            style={INK}
+            className="rounded-lg border border-[#F8D150] px-3 py-1.5 text-sm md:hidden"
+            style={GOLD}
           >
             ☰
           </button>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#00842B] text-lg">🎓</span>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-black leading-tight" style={INK}>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F8D150] text-lg">🎓</span>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <h1 className="truncate text-lg font-black leading-tight" style={WHITE}>
               {T.title}
             </h1>
+            {isPro ? (
+              <span
+                className="rounded-md px-2 py-0.5 text-xs font-black tracking-widest"
+                style={{ background: "linear-gradient(135deg, #FFE27A 0%, #D9A400 100%)", color: "#3B2A00", WebkitTextFillColor: "#3B2A00" }}
+              >
+                VIP
+              </span>
+            ) : null}
           </div>
-          <span className="whitespace-nowrap rounded-full bg-[#E3F4E8] px-3 py-1 text-xs font-bold" style={INK}>
+          <span className="whitespace-nowrap rounded-full bg-white/20 px-3 py-1 text-xs font-bold" style={WHITE}>
             {used} / {DAILY_LIMIT} {T.usage}
           </span>
           <button
             type="button"
             onClick={toggleHelp}
-            className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${showHelp ? "border-[#00842B] bg-[#F2FAF5]" : "border-[#CFE5D5] bg-white"}`}
-            style={INK}
+            className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${showHelp ? "border-[#F8D150] bg-white/25" : "border-white/40 bg-transparent"}`}
+            style={WHITE}
           >
             {T.help}
           </button>
@@ -799,7 +852,7 @@ export default function EnglishChat() {
             aria-label={T.language}
             value={lang}
             onChange={(e) => changeLang(e.target.value as Lang)}
-            className="rounded-lg border border-[#CFE5D5] bg-white px-2 py-1.5 text-sm"
+            className="rounded-lg border border-[#F8D150] bg-white px-2 py-1.5 text-sm"
             style={INK}
           >
             {(["en", "bn", "ar"] as Lang[]).map((l) => (
