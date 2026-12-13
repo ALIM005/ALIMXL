@@ -1216,9 +1216,10 @@ export default function EnglishChat() {
           >
             ☰
           </button>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F8D150] text-lg">🎓</span>
+          {/* __MOBILE_DONE__ */}
+          <span className="hidden h-9 w-9 items-center justify-center rounded-xl bg-[#F8D150] text-lg sm:flex">🎓</span>
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <h1 className="truncate text-lg font-black leading-tight" style={WHITE}>
+            <h1 className="truncate text-base font-black leading-tight sm:text-lg" style={WHITE}>
               {T.title}
             </h1>
             {isPro ? (
@@ -1230,13 +1231,14 @@ export default function EnglishChat() {
               </span>
             ) : null}
           </div>
-          <span className="whitespace-nowrap rounded-full bg-white/20 px-3 py-1 text-xs font-bold" style={WHITE}>
+          <span className="whitespace-nowrap rounded-full bg-white/20 px-2 py-1 text-[11px] font-bold sm:px-3 sm:text-xs" style={WHITE}>
             {used} / {DAILY_LIMIT} {T.usage}
           </span>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
           <button
             type="button"
             onClick={toggleHelp}
-            className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${showHelp ? "border-[#F8D150] bg-white/25" : "border-white/40 bg-transparent"}`}
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold ${showHelp ? "border-[#F8D150] bg-white/25" : "border-white/40 bg-transparent"}`}
             style={WHITE}
           >
             {T.help}
@@ -1245,7 +1247,7 @@ export default function EnglishChat() {
             aria-label={T.level}
             value={level}
             onChange={(e) => changeLevel(e.target.value as Level)}
-            className="rounded-lg border border-[#F8D150] bg-white px-2 py-1.5 text-sm"
+            className="min-w-0 flex-1 rounded-lg border border-[#F8D150] bg-white px-2 py-1.5 text-xs sm:flex-none sm:text-sm"
             style={INK}
           >
             {LEVELS.map((lv) => (
@@ -1258,7 +1260,7 @@ export default function EnglishChat() {
             aria-label={T.language}
             value={lang}
             onChange={(e) => changeLang(e.target.value as Lang)}
-            className="rounded-lg border border-[#F8D150] bg-white px-2 py-1.5 text-sm"
+            className="min-w-0 flex-1 rounded-lg border border-[#F8D150] bg-white px-2 py-1.5 text-xs sm:flex-none sm:text-sm"
             style={INK}
           >
             {(["en", "bn", "ar"] as Lang[]).map((l) => (
@@ -1267,6 +1269,7 @@ export default function EnglishChat() {
               </option>
             ))}
           </select>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto px-3 py-4">
@@ -1329,7 +1332,7 @@ export default function EnglishChat() {
                 {error}
               </p>
             ) : null}
-            <div className="flex items-end gap-2 rounded-2xl border border-[#BFDDC8] bg-white p-2">
+            <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-[#BFDDC8] bg-white p-2 sm:flex-nowrap">
               <textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value.slice(0, MAX_INPUT))}
@@ -1342,7 +1345,7 @@ export default function EnglishChat() {
                 rows={2}
                 dir="auto"
                 placeholder={T.placeholder}
-                className="max-h-40 min-h-[44px] flex-1 resize-none bg-transparent px-2 py-1 text-sm outline-none"
+                className="max-h-40 min-h-[44px] w-full flex-1 basis-full resize-none bg-transparent px-2 py-1 text-sm outline-none sm:basis-0"
                 style={INK}
               />
               <button
@@ -1350,7 +1353,7 @@ export default function EnglishChat() {
                 onClick={onMicClick}
                 aria-label={live || listening ? T.micStop : T.mic}
                 title={T.liveTip}
-                className={`rounded-full px-3 py-2 text-sm font-bold ${live ? "animate-pulse bg-[#00842B]" : listening ? "bg-red-600" : "bg-[#E3F4E8]"}`}
+                className={`min-h-[44px] shrink-0 rounded-full px-3 py-2 text-sm font-bold ${live ? "animate-pulse bg-[#00842B]" : listening ? "bg-red-600" : "bg-[#E3F4E8]"}`}
                 style={live || listening ? WHITE : INK}
               >
                 {live ? (liveState === "listening" ? "🎙 LIVE" : liveState === "thinking" ? "… LIVE" : "🔊 LIVE") : listening ? "■" : "🎤"}
@@ -1359,7 +1362,7 @@ export default function EnglishChat() {
                 type="button"
                 disabled={loading || !input.trim()}
                 onClick={() => void send(input)}
-                className="rounded-full bg-[#00842B] px-4 py-2 text-sm font-bold disabled:opacity-50"
+                className="min-h-[44px] flex-1 rounded-full bg-[#00842B] px-4 py-2 text-sm font-bold disabled:opacity-50 sm:flex-none"
                 style={WHITE}
               >
                 {T.send}
