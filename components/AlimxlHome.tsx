@@ -51,6 +51,7 @@ import {
 
 import WelcomeGate from "./WelcomeGate";
 import AccountMenu from "./AccountMenu";
+import SiteStats from "./SiteStats";
 import { useAppSettings } from "./SettingsProvider";
 
 import { BUILT_IN_TEMPLATES } from "../lib/built-in-templates";
@@ -77,6 +78,7 @@ interface RecentCard {
 type HomeAction = () => void | Promise<void>;
 
 export interface AlimxlHomeProps {
+  locale?: string;
   templates: readonly TemplateCard[];
   recentFiles: readonly RecentCard[];
 
@@ -618,6 +620,7 @@ function AlimxlHomeContent({
   profileImageSrc,
   profileName = "User",
   version = "10.0.0",
+  locale: siteLocale,
 }: AlimxlHomeProps) {
   const router = useRouter();
 
@@ -1866,6 +1869,7 @@ function AlimxlHomeContent({
         </div>
 
         <div className="axh-status-right">
+          <SiteStats locale={siteLocale} />
           <span>
             {online === false
               ? <WifiOff size={16} />

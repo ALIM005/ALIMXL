@@ -507,6 +507,7 @@ export default function EnglishChat() {
   const rtl = lang === "ar";
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
     try {
       const raw = localStorage.getItem(CHATS_KEY);
       if (raw) {
@@ -527,6 +528,8 @@ export default function EnglishChat() {
       /* ignore broken saved data */
     }
     setLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {

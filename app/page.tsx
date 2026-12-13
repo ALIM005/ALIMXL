@@ -17140,6 +17140,7 @@ export default function ExcelStudioPage() {
       {/* START: ALIMXL HOME SCREEN */}
       {showHomeScreen && (
         <AlimxlHome
+          locale={appLocale}
           templates={BUILT_IN_TEMPLATES}
           recentFiles={[...recentFiles, ...writeRecent]}
           onImportData={() => openHomeDataPicker("import")}
