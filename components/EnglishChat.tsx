@@ -78,6 +78,9 @@ interface Dict {
   errorGeneric: string;
   signedInAs: string;
   signIn: string;
+  share: string;
+  copy: string;
+  copied: string;
 }
 
 const CHATS_KEY = "alimxl-english-chats-v1";
@@ -136,6 +139,9 @@ const TEXT: Record<Lang, Dict> = {
     errorGeneric: "Could not get an answer. Please try again.",
     signedInAs: "Signed in as",
     signIn: "Sign in",
+    share: "Share",
+    copy: "Copy",
+    copied: "Copied",
   },
   bn: {
     home: "হোম",
@@ -176,6 +182,9 @@ const TEXT: Record<Lang, Dict> = {
     errorGeneric: "উত্তর পাওয়া যায়নি। আবার চেষ্টা করুন।",
     signedInAs: "লগইন করা অ্যাকাউন্ট",
     signIn: "লগইন করুন",
+    share: "শেয়ার",
+    copy: "কপি",
+    copied: "কপি হয়েছে",
   },
   ar: {
     home: "الرئيسية",
@@ -216,6 +225,9 @@ const TEXT: Record<Lang, Dict> = {
     errorGeneric: "تعذر الحصول على جواب. حاول مرة أخرى.",
     signedInAs: "الحساب المسجل",
     signIn: "تسجيل الدخول",
+    share: "مشاركة",
+    copy: "نسخ",
+    copied: "تم النسخ",
   },
 };
 
@@ -362,6 +374,7 @@ export default function EnglishChat() {
   const [used, setUsed] = useState(0);
   const [listening, setListening] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recRef = useRef<Recognition | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -572,6 +585,32 @@ export default function EnglishChat() {
     }
   };
 
+  const shareText = (p: Parsed): string =>
+    [p.en, showHelp ? p.pron : "", showHelp ? p.meaning : ""].filter(Boolean).join("\n");
+
+  const copyText = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1800);
+    } catch {
+      setError(T.errorGeneric);
+    }
+  };
+
+  const shareMessage = async (id: string, p: Parsed) => {
+    const text = shareText(p);
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "ALIMXL Business English", text });
+      } catch {
+        /* user closed the share sheet */
+      }
+      return;
+    }
+    await copyText(id, text);
+  };
+
   const togglePin = (id: string) => setChats((p) => p.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)));
 
   const renameChat = (c: Chat) => {
@@ -714,6 +753,24 @@ export default function EnglishChat() {
             {f.why ? <p style={MUTED}>{f.why}</p> : null}
           </div>
         ))}
+        <div className="flex gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => void shareMessage(m.id, p)}
+            className="rounded-full border border-[#BFDDC8] px-3 py-1 text-xs font-bold hover:bg-[#F2FAF5]"
+            style={INK}
+          >
+            ↗ {T.share}
+          </button>
+          <button
+            type="button"
+            onClick={() => void copyText(m.id, shareText(p))}
+            className="rounded-full border border-[#BFDDC8] px-3 py-1 text-xs font-bold hover:bg-[#F2FAF5]"
+            style={INK}
+          >
+            {copiedId === m.id ? `✓ ${T.copied}` : `⧉ ${T.copy}`}
+          </button>
+        </div>
       </div>
     );
   };
