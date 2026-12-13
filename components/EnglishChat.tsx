@@ -876,13 +876,13 @@ export default function EnglishChat() {
                 <p className="mt-1 text-sm" style={MUTED}>
                   {T.greetingSub}
                 </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                <div className="mt-4 flex flex-wrap justify-center gap-1.5">
                   {ENGLISH_TOPIC_IDS.map((id) => (
                     <button
                       key={id}
                       type="button"
                       onClick={() => pickTopic(id)}
-                      className={`rounded-full border px-4 py-2 text-sm font-bold ${topic === id ? "border-[#00842B] bg-[#00842B]" : "border-[#BFDDC8] bg-white hover:bg-[#F2FAF5]"}`}
+                      className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold leading-5 ${topic === id ? "border-[#00842B] bg-[#00842B]" : "border-[#BFDDC8] bg-white hover:bg-[#F2FAF5]"}`}
                       style={topic === id ? WHITE : INK}
                     >
                       {TOPIC_NAME[lang][id]}
