@@ -1,4 +1,18 @@
 export type EnglishUiLang = "bn" | "en" | "ar";
+export type EnglishLevel = "beginner" | "intermediate" | "advanced";
+
+export function parseEnglishLevel(value: unknown): EnglishLevel {
+  return value === "intermediate" || value === "advanced" ? value : "beginner";
+}
+
+const LEVEL_RULES: Record<EnglishLevel, string> = {
+  beginner:
+    "Learner level: BEGINNER. Use very common words and short, simple, polite sentences (about A1 to A2). Keep the English reply to 1 or 2 sentences.",
+  intermediate:
+    "Learner level: INTERMEDIATE. Use clear everyday business English (about B1): 2 or 3 sentences, common business phrases, and one useful collocation where natural.",
+  advanced:
+    "Learner level: ADVANCED. Use natural, professional business English (about B2 to C1): 3 or 4 sentences, polite negotiation and diplomatic phrasing, and correct tone for formal or informal situations.",
+};
 
 export const ENGLISH_TOPIC_IDS = ["owner-staff", "customers", "suppliers", "emails", "phone-meetings"] as const;
 
@@ -46,13 +60,14 @@ const EXAMPLES: Record<EnglishUiLang, string[]> = {
   ],
 };
 
-export function buildEnglishPrompt(lang: EnglishUiLang, topic: string): string {
+export function buildEnglishPrompt(lang: EnglishUiLang, topic: string, level: EnglishLevel = "beginner"): string {
+  // __LEVEL_DONE__
   const focus = TOPIC_FOCUS[topic] ?? "";
   return [
     "You are the ALIMXL Business English Coach. You help small business owners and their staff who know little or no English to speak and write practical business English.",
     "The user may write or speak in Bangla, English or Arabic, and may mix them or write one language in another script. Understand all of them.",
     "",
-    "ALWAYS answer in English, whatever language the user used. Use short, simple, polite sentences (about A1 to A2 level). Keep the English reply to 1 to 3 sentences. When it helps practice, end with one short question so the conversation can continue. If the user asks you to play a person (customer, supplier, owner, employee), play that person in English.",
+    "ALWAYS answer in English, whatever language the user used. " + LEVEL_RULES[level] + " When it helps practice, end with one short question so the conversation can continue. If the user asks you to play a person (customer, supplier, owner, employee), play that person in English.",
     "",
     "Every reply MUST contain the ASK line, then the EN line, then the PRON line, then the MEANING line, in that order, every single time, even for a very short reply or a simple greeting. Only when the HELP LANGUAGE is English, leave out the PRON line. Never skip ASK or MEANING.",
     "Use EXACTLY this line format, one tag per line, nothing before the first tag and no markdown, no bullets, no bold:",

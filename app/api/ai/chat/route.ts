@@ -7,7 +7,7 @@ import { verifyLicense } from "../../../../lib/license-core.mjs";
 import { LICENSE_PUBLIC_KEY_JWK } from "../../../../lib/license-public-key";
 import { parseMapping } from "../../../../lib/ai/salary-from-timesheet";
 import { SOFTWARE_MAP } from "../../../../lib/ai/software-map";
-import { buildEnglishPrompt, parseEnglishLang } from "../../../../lib/ai/english-prompt";
+import { buildEnglishPrompt, parseEnglishLang, parseEnglishLevel } from "../../../../lib/ai/english-prompt";
 
 export const maxDuration = 30;
 
@@ -338,6 +338,7 @@ export async function POST(request: Request) {
     const englishMode = isRecord(body) && body.mode === "english";
     const englishLang = parseEnglishLang(isRecord(body) ? body.lang : undefined);
     const englishTopic = isRecord(body) && typeof body.topic === "string" ? body.topic.slice(0, 40) : "";
+    const englishLevel = parseEnglishLevel(isRecord(body) ? body.level : undefined); // __LEVEL_DONE__
     if (!messages) {
       return fail(requestId, 400, "INVALID_MESSAGES", "বার্তা ঠিকভাবে পাঠানো হয়নি। সর্বোচ্চ ৩০০০ অক্ষর লিখতে পারবেন।");
     }
@@ -362,7 +363,7 @@ export async function POST(request: Request) {
           "x-goog-api-key": apiKey,
         },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: englishMode ? buildEnglishPrompt(englishLang, englishTopic) : softwareMode ? buildSoftwarePrompt() : buildSystemPrompt() }] },
+          systemInstruction: { parts: [{ text: englishMode ? buildEnglishPrompt(englishLang, englishTopic, englishLevel) : softwareMode ? buildSoftwarePrompt() : buildSystemPrompt() }] },
           contents: messages.map((m) => ({
             role: m.role === "assistant" ? "model" : "user",
             parts: [{ text: m.content }],

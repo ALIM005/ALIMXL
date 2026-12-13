@@ -84,8 +84,16 @@ interface Dict {
   copied: string;
   question: string;
   answer: string;
+  level: string;
+  levelBeginner: string;
+  levelIntermediate: string;
+  levelAdvanced: string;
 }
 
+// __LEVEL_DONE__
+type Level = "beginner" | "intermediate" | "advanced";
+const LEVELS: Level[] = ["beginner", "intermediate", "advanced"];
+const LEVEL_KEY = "alimxl-english-level";
 const CHATS_KEY = "alimxl-english-chats-v1";
 const LANG_KEY = "alimxl-english-lang";
 const HELP_KEY = "alimxl-english-help";
@@ -147,6 +155,10 @@ const TEXT: Record<Lang, Dict> = {
     copied: "Copied",
     question: "Question",
     answer: "Answer",
+    level: "Level",
+    levelBeginner: "Beginner",
+    levelIntermediate: "Intermediate",
+    levelAdvanced: "Advanced",
   },
   bn: {
     home: "হোম",
@@ -192,6 +204,10 @@ const TEXT: Record<Lang, Dict> = {
     copied: "কপি হয়েছে",
     question: "প্রশ্ন",
     answer: "উত্তর",
+    level: "স্তর",
+    levelBeginner: "শুরু",
+    levelIntermediate: "মাঝারি",
+    levelAdvanced: "উন্নত",
   },
   ar: {
     home: "الرئيسية",
@@ -237,6 +253,10 @@ const TEXT: Record<Lang, Dict> = {
     copied: "تم النسخ",
     question: "السؤال",
     answer: "الجواب",
+    level: "المستوى",
+    levelBeginner: "مبتدئ",
+    levelIntermediate: "متوسط",
+    levelAdvanced: "متقدم",
   },
 };
 
@@ -429,6 +449,7 @@ function speakBrowser(text: string, voice: VoiceKind): Promise<void> {
 export default function EnglishChat() {
   const [lang, setLang] = useState<Lang>("en");
   const [showHelp, setShowHelp] = useState(true);
+  const [level, setLevel] = useState<Level>("beginner");
   const [chats, setChats] = useState<Chat[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [topic, setTopic] = useState<string>("");
@@ -465,6 +486,8 @@ export default function EnglishChat() {
       const l = localStorage.getItem(LANG_KEY);
       if (l === "bn" || l === "en" || l === "ar") setLang(l);
       setShowHelp(localStorage.getItem(HELP_KEY) !== "off");
+      const lv = localStorage.getItem(LEVEL_KEY);
+      if (lv === "beginner" || lv === "intermediate" || lv === "advanced") setLevel(lv);
       const u = localStorage.getItem(USAGE_KEY);
       if (u) {
         const j = JSON.parse(u) as { day?: string; count?: number };
@@ -514,6 +537,15 @@ export default function EnglishChat() {
     setLang(l);
     try {
       localStorage.setItem(LANG_KEY, l);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const changeLevel = (lv: Level) => {
+    setLevel(lv);
+    try {
+      localStorage.setItem(LEVEL_KEY, lv);
     } catch {
       /* ignore */
     }
@@ -595,7 +627,7 @@ export default function EnglishChat() {
         const res = await fetch("/api/ai/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-alimxl-license": getStoredLicenseCode() },
-          body: JSON.stringify({ messages: payload, mode: "english", lang, topic: nextChat.topic }),
+          body: JSON.stringify({ messages: payload, mode: "english", lang, level, topic: nextChat.topic }),
           signal: controller.signal,
         });
         const data: unknown = await res.json().catch(() => null);
@@ -623,7 +655,7 @@ export default function EnglishChat() {
         setLoading(false);
       }
     },
-    [activeId, chats, lang, loading, topic, used, T.errorGeneric],
+    [activeId, chats, lang, level, loading, topic, used, T.errorGeneric],
   );
 
   const toggleMic = () => {
@@ -1010,7 +1042,7 @@ export default function EnglishChat() {
 
       <main className="flex min-w-0 flex-1 flex-col">
         <header
-          className="flex items-center gap-2 border-b-2 border-[#D9B44A] px-3 py-2.5"
+          className="flex flex-wrap items-center gap-2 border-b-2 border-[#D9B44A] px-3 py-2.5"
           style={{ background: "linear-gradient(110deg, #014E00 0%, #0B6B1E 55%, #B8860B 100%)" }}
         >
           <button
@@ -1047,6 +1079,19 @@ export default function EnglishChat() {
           >
             {T.help}
           </button>
+          <select
+            aria-label={T.level}
+            value={level}
+            onChange={(e) => changeLevel(e.target.value as Level)}
+            className="rounded-lg border border-[#F8D150] bg-white px-2 py-1.5 text-sm"
+            style={INK}
+          >
+            {LEVELS.map((lv) => (
+              <option key={lv} value={lv}>
+                {lv === "beginner" ? T.levelBeginner : lv === "intermediate" ? T.levelIntermediate : T.levelAdvanced}
+              </option>
+            ))}
+          </select>
           <select
             aria-label={T.language}
             value={lang}
