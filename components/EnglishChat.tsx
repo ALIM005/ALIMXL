@@ -92,6 +92,8 @@ interface Dict {
   liveThink: string;
   liveSpeak: string;
   liveTip: string;
+  liveDenied: string;
+  liveIdle: string;
 }
 
 // __LEVEL_DONE__
@@ -167,6 +169,8 @@ const TEXT: Record<Lang, Dict> = {
     liveThink: "Live: thinking...",
     liveSpeak: "Live: AI is speaking...",
     liveTip: "1st click: record. 2nd click: live talk. 3rd click: stop.",
+    liveDenied: "Microphone is blocked. Allow the microphone in your browser and try again.",
+    liveIdle: "Live talk stopped because no voice was heard for a long time.",
   },
   bn: {
     home: "হোম",
@@ -220,6 +224,8 @@ const TEXT: Record<Lang, Dict> = {
     liveThink: "লাইভ: ভাবছে...",
     liveSpeak: "লাইভ: AI বলছে...",
     liveTip: "১ম ক্লিকে রেকর্ডিং, ২য় ক্লিকে লাইভ কথা, ৩য় ক্লিকে বন্ধ।",
+    liveDenied: "মাইক্রোফোন বন্ধ করা আছে। ব্রাউজারে মাইক্রোফোনের অনুমতি দিয়ে আবার চেষ্টা করুন।",
+    liveIdle: "অনেকক্ষণ কোনো কথা শোনা যায়নি, তাই লাইভ কথা বন্ধ হয়েছে।",
   },
   ar: {
     home: "الرئيسية",
@@ -273,6 +279,8 @@ const TEXT: Record<Lang, Dict> = {
     liveThink: "مباشر: يفكر...",
     liveSpeak: "مباشر: الذكاء الاصطناعي يتحدث...",
     liveTip: "النقرة الأولى: تسجيل. الثانية: محادثة مباشرة. الثالثة: إيقاف.",
+    liveDenied: "الميكروفون محظور. اسمح بالميكروفون في المتصفح وحاول مرة أخرى.",
+    liveIdle: "توقفت المحادثة المباشرة لأنه لم يُسمع صوت لفترة طويلة.",
   },
 };
 
@@ -383,7 +391,7 @@ interface Recognition {
   interimResults: boolean;
   continuous: boolean;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -800,11 +808,12 @@ export default function EnglishChat() {
     if (!liveRef.current) return;
     if (!heard) {
       emptyRef.current += 1;
-      if (emptyRef.current >= 3) {
+      if (emptyRef.current >= 60) {
+        setError(T.liveIdle);
         stopLive();
         return;
       }
-      window.setTimeout(() => liveListen(), 300);
+      window.setTimeout(() => liveListen(), 500);
       return;
     }
     emptyRef.current = 0;
@@ -814,6 +823,7 @@ export default function EnglishChat() {
     if (!liveRef.current) return;
     const reply = lastReplyRef.current;
     if (!reply) {
+      setError((cur) => cur ?? T.errorGeneric);
       stopLive();
       return;
     }
@@ -843,10 +853,17 @@ export default function EnglishChat() {
         .join(" ")
         .trim();
     };
-    rec.onerror = () => {
-      /* handled in onend */
+    let failure = "";
+    rec.onerror = (event) => {
+      failure = event.error ?? "";
     };
     rec.onend = () => {
+      // __LIVE2_DONE__
+      if (failure === "not-allowed" || failure === "service-not-allowed" || failure === "audio-capture") {
+        if (liveRef.current) setError(T.liveDenied);
+        stopLive();
+        return;
+      }
       void liveTurn(heard);
     };
     recRef.current = rec;
