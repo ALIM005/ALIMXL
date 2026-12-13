@@ -17,6 +17,12 @@ const MAX_USER_CHARS = 3000;
 const MAX_ASSISTANT_CHARS = 4000;
 const DEFAULT_MAX_OUTPUT_TOKENS = 1200;
 
+// __TOK_DONE__
+function englishMaxTokens(level: "beginner" | "intermediate" | "advanced"): number {
+  const floor = { beginner: 1200, intermediate: 1600, advanced: 2000 }[level];
+  return Math.max(maxOutputTokens(), floor);
+}
+
 function maxOutputTokens(): number {
   const n = Number(process.env.AI_MAX_OUTPUT_TOKENS);
   return Number.isInteger(n) && n >= 200 && n <= 4000 ? n : DEFAULT_MAX_OUTPUT_TOKENS;
@@ -372,8 +378,11 @@ export async function POST(request: Request) {
             ? { tools: [{ functionDeclarations: [SALARY_TOOL] }] }
             : {}),
           generationConfig: {
-            maxOutputTokens: maxOutputTokens(),
+            maxOutputTokens: englishMode ? englishMaxTokens(englishLevel) : maxOutputTokens(),
             temperature: 0.3,
+            ...(englishMode && /2\.5-flash/.test(process.env.AI_MODEL ?? "")
+              ? { thinkingConfig: { thinkingBudget: 0 } }
+              : {}),
           },
         }),
         signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
