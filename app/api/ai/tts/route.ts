@@ -156,6 +156,8 @@ export async function POST(request: Request) {
       return fail(requestId, 400, "BAD_JSON", "অনুরোধ সঠিক নয়।");
     }
     const text = isRecord(body) && typeof body.text === "string" ? body.text.trim() : "";
+    const maleVoice = process.env.AI_TTS_VOICE_MALE?.trim() || "Puck";
+    const voiceName = isRecord(body) && body.voice === "male" && NAME_PATTERN.test(maleVoice) ? maleVoice : voice;
     if (!text || text.length > MAX_TEXT_CHARS) {
       return fail(requestId, 400, "BAD_TEXT", "লেখা ফাঁকা বা অনেক বড়।");
     }
@@ -188,7 +190,7 @@ export async function POST(request: Request) {
             },
           ],
           response_format: { type: "audio" },
-          generation_config: { speech_config: [{ voice }] },
+          generation_config: { speech_config: [{ voice: voiceName }] },
         }),
       });
     } catch {

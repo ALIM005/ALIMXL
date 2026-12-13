@@ -33,6 +33,7 @@ interface Fix {
 }
 
 interface Parsed {
+  ask: string;
   en: string;
   pron: string;
   meaning: string;
@@ -292,14 +293,17 @@ function parseFix(text: string): Fix {
 }
 
 function parseReply(raw: string): Parsed | null {
-  const out: Parsed = { en: "", pron: "", meaning: "", fixes: [] };
-  let cur: "en" | "pron" | "meaning" | "fix" | null = null;
+  const out: Parsed = { ask: "", en: "", pron: "", meaning: "", fixes: [] };
+  let cur: "ask" | "en" | "pron" | "meaning" | "fix" | null = null;
   for (const line of raw.replace(/\r/g, "").split("\n")) {
-    const m = line.match(/^\s*(EN|PRON|MEANING|FIX)\s*:\s*(.*)$/i);
+    const m = line.match(/^\s*(ASK|EN|PRON|MEANING|FIX)\s*:\s*(.*)$/i);
     if (m) {
       const tag = m[1].toUpperCase();
       const text = m[2].trim();
-      if (tag === "EN") {
+      if (tag === "ASK") {
+        cur = "ask";
+        out.ask = text;
+      } else if (tag === "EN") {
         cur = "en";
         out.en = text;
       } else if (tag === "PRON") {
@@ -350,13 +354,68 @@ function getRecognition(): (new () => Recognition) | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
-function speakEnglish(text: string) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
-  u.rate = 0.9;
-  window.speechSynthesis.speak(u);
+type VoiceKind = "male" | "female";
+
+const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+async function fetchVoiceClip(text: string, voice: VoiceKind, signal: AbortSignal): Promise<string | null> {
+  try {
+    const res = await fetch("/api/ai/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-alimxl-license": getStoredLicenseCode() },
+      body: JSON.stringify({ text: text.slice(0, 500), voice }),
+      signal,
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return blob.size > 0 ? URL.createObjectURL(blob) : null;
+  } catch {
+    return null;
+  }
+}
+
+function playClip(url: string, holder: { current: HTMLAudioElement | null }): Promise<boolean> {
+  return new Promise((resolve) => {
+    const audio = new Audio(url);
+    holder.current = audio;
+    audio.onended = () => {
+      URL.revokeObjectURL(url);
+      resolve(true);
+    };
+    audio.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(false);
+    };
+    audio.play().catch(() => {
+      URL.revokeObjectURL(url);
+      resolve(false);
+    });
+  });
+}
+
+function speakBrowser(text: string, voice: VoiceKind): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined" || !window.speechSynthesis) {
+      resolve();
+      return;
+    }
+    const maleName = /(david|mark|guy|daniel|james|george|alex|male)/i;
+    const femaleName = /(zira|aria|jenny|samantha|susan|hazel|karen|female)/i;
+    const english = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
+    const pick =
+      voice === "male"
+        ? english.find((v) => maleName.test(v.name) && !/female/i.test(v.name))
+        : english.find((v) => femaleName.test(v.name));
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.9;
+    u.pitch = voice === "male" ? 0.7 : 1.15;
+    if (pick) u.voice = pick;
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    window.speechSynthesis.speak(u);
+  });
 }
 
 export default function EnglishChat() {
@@ -375,8 +434,12 @@ export default function EnglishChat() {
   const [listening, setListening] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recRef = useRef<Recognition | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceAbortRef = useRef<AbortController | null>(null);
+  const playTokenRef = useRef(0);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   const user = useSessionUser(true);
@@ -425,6 +488,9 @@ export default function EnglishChat() {
     () => () => {
       abortRef.current?.abort();
       recRef.current?.stop();
+      playTokenRef.current += 1;
+      voiceAbortRef.current?.abort();
+      audioRef.current?.pause();
       if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
     },
     [],
@@ -585,6 +651,57 @@ export default function EnglishChat() {
     }
   };
 
+  const stopVoice = () => {
+    playTokenRef.current += 1;
+    voiceAbortRef.current?.abort();
+    voiceAbortRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+    setSpeakingId(null);
+  };
+
+  const toggleListen = async (id: string, p: Parsed) => {
+    if (speakingId === id) {
+      stopVoice();
+      return;
+    }
+    stopVoice();
+    const token = playTokenRef.current;
+    const controller = new AbortController();
+    voiceAbortRef.current = controller;
+    setSpeakingId(id);
+
+    const lines: { text: string; voice: VoiceKind }[] = [];
+    if (p.ask) lines.push({ text: p.ask, voice: "male" });
+    lines.push({ text: p.en, voice: "female" });
+
+    const urls = await Promise.all(lines.map((l) => fetchVoiceClip(l.text, l.voice, controller.signal)));
+    for (let i = 0; i < lines.length; i++) {
+      if (playTokenRef.current !== token) {
+        for (let j = i; j < urls.length; j++) {
+          const u = urls[j];
+          if (u) URL.revokeObjectURL(u);
+        }
+        return;
+      }
+      const url = urls[i];
+      const ok = url ? await playClip(url, audioRef) : false;
+      if (playTokenRef.current !== token) {
+        for (let j = i + 1; j < urls.length; j++) {
+          const u = urls[j];
+          if (u) URL.revokeObjectURL(u);
+        }
+        return;
+      }
+      if (!ok) await speakBrowser(lines[i].text, lines[i].voice);
+      if (i < lines.length - 1) await sleep(500);
+    }
+    if (playTokenRef.current === token) setSpeakingId(null);
+  };
+
   const shareText = (p: Parsed): string =>
     [p.en, showHelp ? p.pron : "", showHelp ? p.meaning : ""].filter(Boolean).join("\n");
 
@@ -712,17 +829,22 @@ export default function EnglishChat() {
     }
     return (
       <div className="space-y-2">
+        {p.ask ? (
+          <p dir="ltr" className="text-start text-sm italic" style={MUTED}>
+            👨 {p.ask}
+          </p>
+        ) : null}
         <div className="flex items-start gap-2">
           <p dir="ltr" className="flex-1 text-start text-lg font-bold leading-snug" style={INK}>
             {p.en}
           </p>
           <button
             type="button"
-            onClick={() => speakEnglish(p.en)}
+            onClick={() => void toggleListen(m.id, p)}
             className="shrink-0 rounded-full border border-[#BFDDC8] px-3 py-1 text-xs font-bold hover:bg-[#F2FAF5]"
             style={INK}
           >
-            🔊 {T.listen}
+            {speakingId === m.id ? `■ ${T.micStop}` : `🔊 ${T.listen}`}
           </button>
         </div>
         {showHelp && p.pron ? (
