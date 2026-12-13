@@ -88,6 +88,10 @@ interface Dict {
   levelBeginner: string;
   levelIntermediate: string;
   levelAdvanced: string;
+  liveListen: string;
+  liveThink: string;
+  liveSpeak: string;
+  liveTip: string;
 }
 
 // __LEVEL_DONE__
@@ -159,6 +163,10 @@ const TEXT: Record<Lang, Dict> = {
     levelBeginner: "Beginner",
     levelIntermediate: "Intermediate",
     levelAdvanced: "Advanced",
+    liveListen: "Live: speak now...",
+    liveThink: "Live: thinking...",
+    liveSpeak: "Live: AI is speaking...",
+    liveTip: "1st click: record. 2nd click: live talk. 3rd click: stop.",
   },
   bn: {
     home: "হোম",
@@ -208,6 +216,10 @@ const TEXT: Record<Lang, Dict> = {
     levelBeginner: "শুরু",
     levelIntermediate: "মাঝারি",
     levelAdvanced: "উন্নত",
+    liveListen: "লাইভ: এখন বলুন...",
+    liveThink: "লাইভ: ভাবছে...",
+    liveSpeak: "লাইভ: AI বলছে...",
+    liveTip: "১ম ক্লিকে রেকর্ডিং, ২য় ক্লিকে লাইভ কথা, ৩য় ক্লিকে বন্ধ।",
   },
   ar: {
     home: "الرئيسية",
@@ -257,6 +269,10 @@ const TEXT: Record<Lang, Dict> = {
     levelBeginner: "مبتدئ",
     levelIntermediate: "متوسط",
     levelAdvanced: "متقدم",
+    liveListen: "مباشر: تحدث الآن...",
+    liveThink: "مباشر: يفكر...",
+    liveSpeak: "مباشر: الذكاء الاصطناعي يتحدث...",
+    liveTip: "النقرة الأولى: تسجيل. الثانية: محادثة مباشرة. الثالثة: إيقاف.",
   },
 };
 
@@ -470,6 +486,12 @@ export default function EnglishChat() {
   const voiceAbortRef = useRef<AbortController | null>(null);
   const playTokenRef = useRef(0);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const liveRef = useRef(false);
+  const emptyRef = useRef(0);
+  const lastReplyRef = useRef<string | null>(null);
+  const sendRef = useRef<(raw: string) => Promise<void>>(async () => {});
+  const [live, setLive] = useState(false);
+  const [liveState, setLiveState] = useState<"listening" | "thinking" | "speaking">("listening");
 
   const user = useSessionUser(true);
   const { isPro } = usePlan();
@@ -517,6 +539,7 @@ export default function EnglishChat() {
 
   useEffect(
     () => () => {
+      liveRef.current = false;
       abortRef.current?.abort();
       recRef.current?.stop();
       playTokenRef.current += 1;
@@ -637,6 +660,7 @@ export default function EnglishChat() {
           return;
         }
         const reply = rec.reply;
+        lastReplyRef.current = reply;
         const botMsg: Msg = { id: uid(), role: "assistant", content: reply };
         setChats((prev) =>
           prev.map((c) => (c.id === nextChat.id ? { ...c, updated: Date.now(), messages: [...c.messages, botMsg] } : c)),
@@ -741,6 +765,127 @@ export default function EnglishChat() {
     }
     if (playTokenRef.current === token) setSpeakingId(null);
   };
+
+  // __LIVE_DONE__
+  useEffect(() => {
+    sendRef.current = send;
+  });
+
+  const speakLive = async (reply: string) => {
+    const p = parseReply(reply);
+    const text = (p ? p.en : reply).trim();
+    if (!text) return;
+    playTokenRef.current += 1;
+    const token = playTokenRef.current;
+    const controller = new AbortController();
+    voiceAbortRef.current = controller;
+    const url = await fetchVoiceClip(text, "female", controller.signal);
+    if (playTokenRef.current !== token || !liveRef.current) {
+      if (url) URL.revokeObjectURL(url);
+      return;
+    }
+    const ok = url ? await playClip(url, audioRef) : false;
+    if (playTokenRef.current !== token || !liveRef.current) return;
+    if (!ok) await speakBrowser(text, "female");
+  };
+
+  const stopLive = () => {
+    liveRef.current = false;
+    setLive(false);
+    recRef.current?.stop();
+    stopVoice();
+  };
+
+  const liveTurn = async (heard: string) => {
+    if (!liveRef.current) return;
+    if (!heard) {
+      emptyRef.current += 1;
+      if (emptyRef.current >= 3) {
+        stopLive();
+        return;
+      }
+      window.setTimeout(() => liveListen(), 300);
+      return;
+    }
+    emptyRef.current = 0;
+    setLiveState("thinking");
+    lastReplyRef.current = null;
+    await sendRef.current(heard);
+    if (!liveRef.current) return;
+    const reply = lastReplyRef.current;
+    if (!reply) {
+      stopLive();
+      return;
+    }
+    setLiveState("speaking");
+    await speakLive(reply);
+    if (!liveRef.current) return;
+    await sleep(400);
+    liveListen();
+  };
+
+  const liveListen = () => {
+    if (!liveRef.current) return;
+    const Ctor = getRecognition();
+    if (!Ctor) {
+      setError(T.micUnsupported);
+      stopLive();
+      return;
+    }
+    const rec = new Ctor();
+    rec.lang = SPEECH_LANG[lang];
+    rec.interimResults = false;
+    rec.continuous = false;
+    let heard = "";
+    rec.onresult = (event) => {
+      heard = Array.from(event.results)
+        .map((r) => r[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+    };
+    rec.onerror = () => {
+      /* handled in onend */
+    };
+    rec.onend = () => {
+      void liveTurn(heard);
+    };
+    recRef.current = rec;
+    setLiveState("listening");
+    try {
+      rec.start();
+    } catch {
+      stopLive();
+    }
+  };
+
+  const startLive = () => {
+    if (!getRecognition()) {
+      setError(T.micUnsupported);
+      return;
+    }
+    recRef.current?.stop();
+    stopVoice();
+    liveRef.current = true;
+    emptyRef.current = 0;
+    setError(null);
+    setLive(true);
+    window.setTimeout(() => liveListen(), 350);
+  };
+
+  const onMicClick = () => {
+    if (live) {
+      stopLive();
+      return;
+    }
+    if (listening) {
+      startLive();
+      return;
+    }
+    toggleMic();
+  };
+
+  const liveStatus =
+    liveState === "listening" ? T.liveListen : liveState === "thinking" ? T.liveThink : T.liveSpeak;
 
   const shareText = (p: Parsed): string =>
     [p.en, showHelp ? p.pron : "", showHelp ? p.meaning : ""].filter(Boolean).join("\n");
@@ -1185,12 +1330,13 @@ export default function EnglishChat() {
               />
               <button
                 type="button"
-                onClick={toggleMic}
-                aria-label={listening ? T.micStop : T.mic}
-                className={`rounded-full px-3 py-2 text-sm font-bold ${listening ? "bg-red-600" : "bg-[#E3F4E8]"}`}
-                style={listening ? WHITE : INK}
+                onClick={onMicClick}
+                aria-label={live || listening ? T.micStop : T.mic}
+                title={T.liveTip}
+                className={`rounded-full px-3 py-2 text-sm font-bold ${live ? "animate-pulse bg-[#00842B]" : listening ? "bg-red-600" : "bg-[#E3F4E8]"}`}
+                style={live || listening ? WHITE : INK}
               >
-                {listening ? "■" : "🎤"}
+                {live ? (liveState === "listening" ? "🎙 LIVE" : liveState === "thinking" ? "… LIVE" : "🔊 LIVE") : listening ? "■" : "🎤"}
               </button>
               <button
                 type="button"
@@ -1202,6 +1348,11 @@ export default function EnglishChat() {
                 {T.send}
               </button>
             </div>
+            {live ? (
+              <p className="mt-2 text-center text-sm font-bold" style={INK}>
+                {liveStatus}
+              </p>
+            ) : null}
             <p className="mt-2 text-center text-xs" style={MUTED}>
               {T.disclaimer}
             </p>
