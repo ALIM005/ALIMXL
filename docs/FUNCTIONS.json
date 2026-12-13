@@ -1812,6 +1812,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/SiteStats.tsx",
         "lib/batch1-functions.mjs",
         "lib/print-frame.ts",
         "scripts/generate-result-sheets.mjs"
@@ -2918,6 +2919,7 @@
         "components/MyFiles.tsx",
         "components/OfflineSetup.tsx",
         "components/PdfTableImport.tsx",
+        "components/SiteStats.tsx",
         "components/VoiceButton.tsx",
         "components/WriteEditor.tsx",
         "lib/batch1-functions.mjs",
@@ -3051,6 +3053,7 @@
         "components/AccountMenu.tsx",
         "components/AiAssistant.tsx",
         "components/AlimxlHome.tsx",
+        "components/SiteStats.tsx",
         "components/WriteEditor.tsx",
         "lib/formula-core.mjs",
         "lib/missing-features.mjs",
@@ -4908,6 +4911,7 @@
         "components/OfflineSetup.tsx",
         "components/PdfTableImport.tsx",
         "components/ProLicenseSection.tsx",
+        "components/SiteStats.tsx",
         "components/UpgradeDialog.tsx",
         "components/WelcomeGate.tsx",
         "components/WelcomeScreen.tsx",

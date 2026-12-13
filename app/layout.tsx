@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import OfflineSetup from "../components/OfflineSetup";
 import SettingsProvider from "../components/SettingsProvider";
+import SiteTracker from "../components/SiteTracker";
 
 import "./globals.css";
 
@@ -112,6 +113,7 @@ export default function RootLayout({
           {children}
 
           <OfflineSetup />
+          <SiteTracker />
         </SettingsProvider>
       </body>
     </html>

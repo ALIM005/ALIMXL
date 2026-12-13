@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     const saved = await db.from("reviews").upsert(
       {
         user_id: session.id,
-        display_name: parsed.data.name || maskedName(session.email),
+        display_name: parsed.data.name || session.name || maskedName(session.email),
         rating: parsed.data.rating,
         comment: parsed.data.comment,
         updated_at: new Date().toISOString(),
