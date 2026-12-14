@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Play, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, FolderOpen, Play, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
 import {
   MAX_SLIDES,
   THEMES,
@@ -17,6 +17,7 @@ import {
   updateSlide,
 } from "../lib/present-model.mjs";
 import type { Deck, Slide, SlideLayout, Theme } from "../lib/present-model.mjs";
+import { saveDeck } from "../lib/present-store";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type Action =
@@ -24,19 +25,9 @@ type Action =
   | { type: "undo" }
   | { type: "redo" };
 
-const INITIAL_STATE: HistoryState = {
-  past: [],
-  present: {
-    version: 1,
-    id: "deck_new",
-    name: "Untitled presentation",
-    themeId: "forest-gold",
-    slides: [{ id: "s_first", layout: "title", title: "", body: [], notes: "" }],
-  },
-  future: [],
-  key: "",
-  at: 0,
-};
+function initState(deck: Deck): HistoryState {
+  return { past: [], present: deck, future: [], key: "", at: 0 };
+}
 
 function reducer(state: HistoryState, action: Action): HistoryState {
   switch (action.type) {
@@ -83,6 +74,8 @@ const CSS = `
 .ap-title{display:flex;align-items:center;gap:14px;padding:0 16px;height:48px;background:#04290F;color:#fff;flex:none}
 .ap-title a{display:flex;align-items:center;gap:6px;color:#E9F4EC;text-decoration:none;font-size:14px}
 .ap-title a:hover{color:#F2B705}
+.ap-nav{display:flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(255,255,255,.3);border-radius:6px;color:#E9F4EC;font-size:13px;padding:4px 10px;cursor:pointer}
+.ap-nav:hover{color:#F2B705;border-color:#F2B705}
 .ap-brand{font-weight:800;color:#F2B705;letter-spacing:.2px}
 .ap-name{background:transparent;border:1px solid transparent;border-radius:6px;color:#fff;font-size:15px;padding:5px 8px;min-width:120px;width:min(360px,40vw)}
 .ap-name:hover,.ap-name:focus{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.08);outline:none}
@@ -129,7 +122,7 @@ const CSS = `
 }
 `;
 
-function SlideView({
+export function SlideView({
   slide,
   theme,
   editable = false,
@@ -357,8 +350,10 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
   );
 }
 
-export default function PresentEditor() {
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
+export default function PresentEditor({ initialDeck, onExit }: { initialDeck: Deck; onExit: () => void }) {
+  const [state, dispatch] = useReducer(reducer, initialDeck, initState);
+  const [savedDeck, setSavedDeck] = useState<Deck>(initialDeck);
+  const [saveError, setSaveError] = useState(false);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -367,7 +362,17 @@ export default function PresentEditor() {
   const active = Math.min(index, count - 1);
   const slide = deck.slides[active];
   const theme = getTheme(deck.themeId);
-  const dirty = state.past.length > 0;
+  const pending = deck !== savedDeck;
+  const exit = async () => {
+    if (deck !== savedDeck) {
+      try {
+        await saveDeck(deck);
+      } catch {
+        if (!window.confirm("Could not save this presentation on this device. Leave anyway?")) return;
+      }
+    }
+    onExit();
+  };
 
   const edit = useCallback((update: (d: Deck) => Deck, key = "") => {
     dispatch({ type: "edit", update, key, now: Date.now() });
@@ -442,11 +447,25 @@ export default function PresentEditor() {
   }, []);
 
   useEffect(() => {
-    if (!dirty) return;
+    if (deck === savedDeck) return;
+    const timer = window.setTimeout(() => {
+      saveDeck(deck)
+        .then(() => {
+          setSavedDeck(deck);
+          setSaveError(false);
+        })
+        .catch(() => setSaveError(true));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [deck, savedDeck]);
+
+  const unsafe = pending || saveError;
+  useEffect(() => {
+    if (!unsafe) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [unsafe]);
 
   useEffect(() => {
     document.getElementById(`ap-thumb-${active}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -461,6 +480,10 @@ export default function PresentEditor() {
           <ArrowLeft size={16} aria-hidden />
           Home
         </Link>
+        <button type="button" className="ap-nav" onClick={() => void exit()}>
+          <FolderOpen size={16} aria-hidden />
+          My presentations
+        </button>
         <span className="ap-brand">ALIMXL Present</span>
         <input
           key={deck.name}
@@ -593,7 +616,15 @@ export default function PresentEditor() {
         <span>
           Slide {active + 1} of {count} · {theme.name}
         </span>
-        <span>{dirty ? "Unsaved changes — saving arrives in the next update" : "No changes yet"}</span>
+        <span>
+          {saveError
+            ? "Could not save on this device"
+            : pending
+              ? "Saving…"
+              : deck === initialDeck
+                ? "Changes save automatically on this device"
+                : "Saved on this device"}
+        </span>
       </footer>
 
       {show !== null ? <SlideShow deck={deck} start={Math.min(show, count - 1)} onClose={closeShow} /> : null}
