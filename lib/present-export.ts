@@ -57,6 +57,7 @@ export async function exportPptx(deck: Deck): Promise<void> {
           color: el.color,
           align: el.align,
           valign: el.valign,
+          ...(el.vert ? { vert: el.vert } : {}),
           margin: 0,
           fit: "shrink",
           paraSpaceAfter: el.bullet ? 8 : 0,

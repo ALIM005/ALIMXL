@@ -4,6 +4,7 @@ export const PPTX_WIDTH: number;
 export const PPTX_HEIGHT: number;
 
 export interface PlanText {
+  vert?: "vert";
   kind: "text";
   x: number;
   y: number;
@@ -14,7 +15,7 @@ export interface PlanText {
   bold: boolean;
   color: string;
   align: "left" | "center";
-  valign: "top" | "bottom";
+  valign: "top" | "middle" | "bottom";
   bullet: boolean;
 }
 
