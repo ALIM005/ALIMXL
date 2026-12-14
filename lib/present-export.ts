@@ -36,6 +36,8 @@ export async function exportPptx(deck: Deck): Promise<void> {
           fill: { color: el.color },
           line: { type: "none" },
         });
+      } else if (el.kind === "image") {
+        slide.addImage({ data: el.data, x: el.x, y: el.y, w: el.w, h: el.h, altText: el.alt });
       } else {
         const runs = el.lines.map((text, i) => ({
           text,
