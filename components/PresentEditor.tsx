@@ -183,6 +183,23 @@ const CSS = `
 .ap-status>span:last-of-type{margin-left:auto;margin-right:16px}
 .ap-notes textarea{height:48px}
 @media (max-width:800px){.ap-edge{width:auto;height:22px;border:none;border-top:1px solid #cfe3d5;border-bottom:1px solid #cfe3d5}.ap-zoom input[type=range]{width:70px}}
+@media (max-width:800px){
+.ap-root{height:auto;min-height:100dvh}
+.ap-title{gap:8px;padding:0 8px;overflow-x:auto;white-space:nowrap}
+.ap-title>*{flex:none}
+.ap-name{width:150px;min-width:100px}
+.ap-ribbon{padding:4px 6px}
+.ap-cap{display:none}
+.ap-btn{min-width:46px;padding:4px}
+.ap-group{padding:0 6px}
+.ap-main{flex:none}
+.ap-stage{flex:none;overflow:visible;padding:10px}
+.ap-dock{max-height:none;overflow-y:visible}
+.ap-status{position:sticky;bottom:0;z-index:5;flex-wrap:wrap;gap:2px 12px;padding:4px 10px}
+.ap-status>span{white-space:nowrap}
+.ap-status>span:last-of-type{margin:0}
+.ap-zoom{margin-left:auto}
+}
 .ap-lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ap-lbtn{padding:2px;border:2px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
 .ap-lbtn:hover{border-color:#9fc4ad}
@@ -770,10 +787,14 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     const timer = window.setTimeout(() => {
       try {
         const saved = window.localStorage.getItem("alimxl-present-dock");
-        if (!saved) return;
+        if (!saved) {
+          if (window.innerWidth < 800) setDockOpen(false);
+          return;
+        }
         const v = JSON.parse(saved);
         if (typeof v.open === "boolean") setDockOpen(v.open);
         if (typeof v.thumbs === "boolean") setThumbsOpen(v.thumbs);
+        if (window.innerWidth < 800) setDockOpen(false);
         if (typeof v.width === "number") setDockWidth(Math.min(480, Math.max(200, v.width)));
         if (v.sections && typeof v.sections === "object") setSections({ props: v.sections.props !== false, layouts: v.sections.layouts !== false });
       } catch {}
