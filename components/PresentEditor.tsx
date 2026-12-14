@@ -214,7 +214,8 @@ function SlideView({
     );
 
   return (
-    <div className="ap-slide" style={frame}>
+    <div className="ap-slide" style={{ background: theme.background }}>
+      <div style={{ ...frame, position: "absolute", inset: 0, display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
       {editable ? (
         <textarea
           className="ap-field"
@@ -259,6 +260,7 @@ function SlideView({
           {bodyContent}
         </div>
       )}
+      </div>
     </div>
   );
 }
