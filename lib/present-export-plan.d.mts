@@ -1,0 +1,39 @@
+import type { Slide, Theme } from "./present-model.mjs";
+
+export const PPTX_WIDTH: number;
+export const PPTX_HEIGHT: number;
+
+export interface PlanText {
+  kind: "text";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  lines: string[];
+  fontSize: number;
+  bold: boolean;
+  color: string;
+  align: "left" | "center";
+  valign: "top" | "bottom";
+  bullet: boolean;
+}
+
+export interface PlanRect {
+  kind: "rect";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: string;
+}
+
+export type PlanElement = PlanText | PlanRect;
+
+export interface SlidePlan {
+  background: string;
+  elements: PlanElement[];
+  notes: string;
+}
+
+export function safeFileName(name: string, ext: string): string;
+export function planSlide(slide: Slide, theme: Theme): SlidePlan;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, FolderOpen, Play, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Download, FolderOpen, Play, Plus, Printer, Redo2, Trash2, Undo2 } from "lucide-react";
 import {
   MAX_SLIDES,
   THEMES,
@@ -18,6 +18,7 @@ import {
 } from "../lib/present-model.mjs";
 import type { Deck, Slide, SlideLayout, Theme } from "../lib/present-model.mjs";
 import { saveDeck } from "../lib/present-store";
+import { exportPptx } from "../lib/present-export";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type Action =
@@ -113,6 +114,18 @@ const CSS = `
 .ap-click:hover{outline:.25cqw dashed rgba(127,127,127,.5);outline-offset:.5cqw}
 .ap-show{position:fixed;inset:0;z-index:1000;background:#000;display:grid;place-items:center;cursor:pointer}
 .ap-fade{animation:apFade .25s ease}
+.ap-print{display:none}
+@page{size:13.333in 7.5in;margin:0}
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body *{visibility:hidden}
+  .ap-root{display:block!important;height:auto!important;background:none!important}
+  .ap-root>*:not(.ap-print){display:none!important}
+  .ap-print{display:block!important;position:static;width:13.333in}
+  .ap-print,.ap-print *{visibility:visible;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ap-page{width:13.333in;height:7.5in;overflow:hidden;break-after:page;page-break-after:always}
+  .ap-page:last-child{break-after:auto;page-break-after:auto}
+}
 @keyframes apFade{from{opacity:.0}to{opacity:1}}
 @media (max-width:800px){
   .ap-main{flex-direction:column}
@@ -354,6 +367,8 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [state, dispatch] = useReducer(reducer, initialDeck, initState);
   const [savedDeck, setSavedDeck] = useState<Deck>(initialDeck);
   const [saveError, setSaveError] = useState(false);
+  const [exportMsg, setExportMsg] = useState("");
+  const [printing, setPrinting] = useState(false);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -373,6 +388,17 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     }
     onExit();
   };
+  const flash = (message: string) => {
+    setExportMsg(message);
+    window.setTimeout(() => setExportMsg(""), 5000);
+  };
+  const exportPowerPoint = () => {
+    setExportMsg("Preparing PowerPoint file…");
+    exportPptx(deck)
+      .then(() => flash("PowerPoint file downloaded"))
+      .catch(() => flash("Could not create the PowerPoint file"));
+  };
+  const exportPdf = () => setPrinting(true);
 
   const edit = useCallback((update: (d: Deck) => Deck, key = "") => {
     dispatch({ type: "edit", update, key, now: Date.now() });
@@ -420,6 +446,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     } else if (mod && k === "d") {
       e.preventDefault();
       duplicate();
+    } else if (mod && k === "p") {
+      e.preventDefault();
+      setPrinting(true);
     } else if (e.key === "F5") {
       e.preventDefault();
       setShow(e.shiftKey ? active : 0);
@@ -466,6 +495,21 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsafe]);
+
+  const printName = deck.name;
+  useEffect(() => {
+    if (!printing) return;
+    const previousTitle = document.title;
+    document.title = printName;
+    const done = () => setPrinting(false);
+    window.addEventListener("afterprint", done);
+    const timer = window.setTimeout(() => window.print(), 150);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", done);
+      document.title = previousTitle;
+    };
+  }, [printing, printName]);
 
   useEffect(() => {
     document.getElementById(`ap-thumb-${active}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -565,6 +609,14 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
           </div>
           <div className="ap-cap">Slide Show</div>
         </div>
+
+        <div className="ap-group">
+          <div className="ap-row">
+            <RibbonButton icon={<Download size={18} />} label="PowerPoint" title="Download as PowerPoint (.pptx)" onClick={exportPowerPoint} />
+            <RibbonButton icon={<Printer size={18} />} label="PDF" title="Save as PDF (Ctrl+P)" onClick={exportPdf} />
+          </div>
+          <div className="ap-cap">Export</div>
+        </div>
       </div>
 
       <div className="ap-main">
@@ -614,7 +666,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
 
       <footer className="ap-status">
         <span>
-          Slide {active + 1} of {count} · {theme.name}
+          Slide {active + 1} of {count} · {theme.name}{exportMsg ? " · " + exportMsg : ""}
         </span>
         <span>
           {saveError
@@ -627,6 +679,15 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         </span>
       </footer>
 
+      {printing ? (
+        <div className="ap-print">
+          {deck.slides.map((s) => (
+            <div key={s.id} className="ap-page">
+              <SlideView slide={s} theme={theme} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       {show !== null ? <SlideShow deck={deck} start={Math.min(show, count - 1)} onClose={closeShow} /> : null}
     </div>
   );
