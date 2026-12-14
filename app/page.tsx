@@ -13237,14 +13237,27 @@ export default function ExcelStudioPage() {
       setUpgradeFeatureId("share-email-attach");
       return;
     }
-    requestPrompt(
-      "Send by email",
-      "Recipient email address(es), separated by commas",
-      (entered) => {
-        void sendAttachedEmail(entered);
-      },
-      ""
-    );
+    void (async () => {
+      let ownEmail = "";
+      try {
+        const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+        if (meRes.ok) {
+          const me = await meRes.json();
+          const found = me?.user?.email ?? me?.email;
+          if (typeof found === "string") ownEmail = found;
+        }
+      } catch {
+        // Keep the box empty if the email cannot be loaded.
+      }
+      requestPrompt(
+        "Send by email",
+        "Recipient email address(es), separated by commas",
+        (entered) => {
+          void sendAttachedEmail(entered);
+        },
+        ownEmail
+      );
+    })();
   };
 
   const handleCopyShareLink = async (): Promise<void> => {
