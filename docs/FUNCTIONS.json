@@ -2997,6 +2997,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentEditor.tsx",
         "lib/formula-core.mjs",
         "lib/missing-features.mjs",
         "scripts/generate-result-sheets.mjs"
@@ -5089,6 +5090,7 @@
         "app/page.tsx",
         "components/AccountMenu.tsx",
         "components/OfflineSetup.tsx",
+        "components/PresentEditor.tsx",
         "components/ProLicenseSection.tsx",
         "components/SettingsProvider.tsx",
         "components/WelcomeGate.tsx",
