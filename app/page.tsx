@@ -31,6 +31,7 @@ import { removeDuplicateRows } from "../lib/remove-duplicates.mjs";
 import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
 import { usePlan } from "../lib/use-plan";
+import { buildShareSnapshot } from "../lib/share-snapshot.mjs";
 import UpgradeDialog from "../components/UpgradeDialog";
 import AiAssistant from "../components/AiAssistant";
 import { HELP_COPY, HELP_FACTS, HELP_LANG_LABELS, type HelpLang } from "../lib/help-content";
@@ -13173,6 +13174,58 @@ export default function ExcelStudioPage() {
     }
   };
 
+  const handleCopyShareLink = async (): Promise<void> => {
+    if (!hasFeature("share-readonly-link")) {
+      setUpgradeFeatureId("share-readonly-link");
+      return;
+    }
+    try {
+      showToast("Creating share link…");
+      const title = workbookName.trim() || "ALIMXL Workbook";
+      setLastUsedRowCache(new WeakMap<object, number>());
+      let snapshot: ReturnType<typeof buildShareSnapshot>;
+      try {
+        snapshot = buildShareSnapshot({
+          name: title,
+          sheets,
+          getValue: (sheet, key) => getCellValueInSheet(sheet, key, new Set<string>(), sheets),
+          format: formatDisplayValue,
+          parseKey,
+        });
+      } finally {
+        setLastUsedRowCache(null);
+      }
+      const res = await fetch("/api/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: title, snapshot }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        showToast("Please sign in to create a share link.");
+        return;
+      }
+      if (res.status === 403) {
+        setUpgradeFeatureId("share-readonly-link");
+        return;
+      }
+      if (!res.ok || typeof json.url !== "string") {
+        showToast(json.error || "Could not create the share link.");
+        return;
+      }
+      const link: string = json.url;
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast("Share link copied. It stays valid for 30 days.");
+      } catch {
+        requestPrompt("Share link", "Copy this link (Ctrl+C):", () => undefined, link);
+      }
+    } catch (error) {
+      console.error("ALIMXL share link failed:", error);
+      showToast("Share link failed: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
+
   const handleEmailWorkbook = async (): Promise<void> => {
     if (!hasFeature("share-email")) {
       setUpgradeFeatureId("share-email");
@@ -17612,6 +17665,23 @@ export default function ExcelStudioPage() {
                   >
                     Email workbook (.xlsx)
                     {!hasFeature("share-email") && (
+                      <span className="rounded bg-[#107C41] px-1 py-0.5 text-[10px] font-bold leading-none" style={{ color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" }}>
+                        PRO
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center gap-2 px-4 py-1.5 text-left text-[13px] text-black hover:bg-[#F3F2F1]"
+                    style={{ color: "#000000", WebkitTextFillColor: "#000000" }}
+                    onClick={() => {
+                      setShowShareMenu(false);
+                      void handleCopyShareLink();
+                    }}
+                  >
+                    Copy share link (read-only)
+                    {!hasFeature("share-readonly-link") && (
                       <span className="rounded bg-[#107C41] px-1 py-0.5 text-[10px] font-bold leading-none" style={{ color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" }}>
                         PRO
                       </span>
