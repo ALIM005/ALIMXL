@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { getSupabaseAdmin } from "../../../lib/auth-db";
@@ -15,7 +16,7 @@ function isExpired(expiresAt: string): boolean {
   return new Date(expiresAt).getTime() <= Date.now();
 }
 
-export default async function SharedWorkbookPage({ params }: { params: Promise<{ token: string }> }) {
+async function SharedWorkbook({ params }: { params: Promise<{ token: string }> }) {
   await connection();
   const { token } = await params;
   if (!isValidShareToken(token)) notFound();
@@ -37,4 +38,23 @@ export default async function SharedWorkbookPage({ params }: { params: Promise<{
   if (!checked.ok) notFound();
 
   return <SharedWorkbookView snapshot={checked.snapshot} />;
+}
+
+function Loading() {
+  return (
+    <div
+      className="flex min-h-screen items-center justify-center text-sm"
+      style={{ color: "#323130", WebkitTextFillColor: "#323130" }}
+    >
+      Loading shared workbook…
+    </div>
+  );
+}
+
+export default function SharedWorkbookPage({ params }: { params: Promise<{ token: string }> }) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <SharedWorkbook params={params} />
+    </Suspense>
+  );
 }
