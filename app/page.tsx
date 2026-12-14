@@ -13207,6 +13207,28 @@ export default function ExcelStudioPage() {
       const title = workbookName.trim() || "ALIMXL Workbook";
       const contentBase64 = bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
       showToast("Sending email…");
+      const shareBytes = Uint8Array.from(
+        atob(contentBase64.replace(/^data:.*;base64,/, "")),
+        (char) => char.charCodeAt(0),
+      );
+      const shareName = title.endsWith(".xlsx") ? title : `${title}.xlsx`;
+      const shareFile = new File([shareBytes], shareName, {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      
+      if (navigator.share && navigator.canShare?.({ files: [shareFile] })) {
+        try {
+          await navigator.share({
+            files: [shareFile],
+            title,
+            text: `${title} — shared from ALIMXL`,
+          });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+        }
+      }
+      
       const res = await fetch("/api/share/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
