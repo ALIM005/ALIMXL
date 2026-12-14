@@ -13175,9 +13175,8 @@ export default function ExcelStudioPage() {
     }
   };
 
-  const sendAttachedEmail = async (recipients: string): Promise<void> => {
+  const sendAttachedEmail = async (recipients: string = ""): Promise<void> => {
     const to = recipients.trim();
-    if (!to) return;
     try {
       showToast("Preparing workbook…");
       setLastUsedRowCache(new WeakMap<object, number>());
@@ -13206,7 +13205,6 @@ export default function ExcelStudioPage() {
       }
       const title = workbookName.trim() || "ALIMXL Workbook";
       const contentBase64 = bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
-      showToast("Sending email…");
       const shareBytes = Uint8Array.from(
         atob(contentBase64.replace(/^data:.*;base64,/, "")),
         (char) => char.charCodeAt(0),
@@ -13216,7 +13214,7 @@ export default function ExcelStudioPage() {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       });
       
-      if (navigator.share && navigator.canShare?.({ files: [shareFile] })) {
+      if (!to && navigator.share && navigator.canShare?.({ files: [shareFile] })) {
         try {
           await navigator.share({
             files: [shareFile],
@@ -13229,6 +13227,18 @@ export default function ExcelStudioPage() {
         }
       }
       
+      if (!to) {
+        requestPrompt(
+          "Send by email",
+          "Recipient email address(es), separated by commas",
+          (entered) => {
+            void sendAttachedEmail(entered);
+          },
+          ""
+        );
+        return;
+      }
+      showToast("Sending email…");
       const res = await fetch("/api/share/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -13259,27 +13269,7 @@ export default function ExcelStudioPage() {
       setUpgradeFeatureId("share-email-attach");
       return;
     }
-    void (async () => {
-      let ownEmail = "";
-      try {
-        const meRes = await fetch("/api/auth/me", { cache: "no-store" });
-        if (meRes.ok) {
-          const me = await meRes.json();
-          const found = me?.user?.email ?? me?.email;
-          if (typeof found === "string") ownEmail = found;
-        }
-      } catch {
-        // Keep the box empty if the email cannot be loaded.
-      }
-      requestPrompt(
-        "Send by email",
-        "Recipient email address(es), separated by commas",
-        (entered) => {
-          void sendAttachedEmail(entered);
-        },
-        ownEmail
-      );
-    })();
+    void sendAttachedEmail();
   };
 
   const handleCopyShareLink = async (): Promise<void> => {
