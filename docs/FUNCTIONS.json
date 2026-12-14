@@ -1741,6 +1741,7 @@
         "lib/missing-features.mjs",
         "lib/plans.ts",
         "lib/present-export-plan.mjs",
+        "lib/present-layouts.mjs",
         "lib/print-pages.ts",
         "lib/remove-duplicates.mjs",
         "lib/share-mail.mjs",
@@ -1774,6 +1775,7 @@
         "lib/date-time-engine.ts",
         "lib/formula-core.mjs",
         "lib/formula-lambda-spill.mjs",
+        "lib/present-layouts.mjs",
         "lib/write-docx.ts",
         "scripts/generate-result-sheets.mjs"
       ]
