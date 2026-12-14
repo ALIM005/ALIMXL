@@ -874,6 +874,17 @@ export const PRO_FEATURES: Record<string, ProFeature> = {
       "প্রিমিয়াম টেমপ্লেট Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
   },
 
+  "share-email": {
+    id: "share-email",
+    title: "Share — ইমেইলে পাঠান",
+    description: "Share মেনু থেকে ওয়ার্কবুক (.xlsx) ডাউনলোড করে ইমেইল অ্যাপ খুলুন।",
+    category: "export",
+    ready: true,
+    lockTitle: "ইমেইলে পাঠান Pro ফিচার",
+    lockMessage:
+      "Share মেনু থেকে ইমেইলে পাঠানো Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
+  },
+
   "cloud-backup": {
     id: "cloud-backup",
     title: "Cloud backup & sync",
