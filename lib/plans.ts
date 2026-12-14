@@ -884,6 +884,17 @@ export const PRO_FEATURES: Record<string, ProFeature> = {
       "Share মেনু থেকে ইমেইলে পাঠানো Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
   },
 
+  "share-email-attach": {
+    id: "share-email-attach",
+    title: "Share — সংযুক্তিসহ ইমেইল",
+    description: "ওয়ার্কবুক (.xlsx) ফাইল সংযুক্ত করে সরাসরি ইমেইলে পাঠান।",
+    category: "export",
+    ready: true,
+    lockTitle: "সংযুক্তিসহ ইমেইল Pro ফিচার",
+    lockMessage:
+      "ফাইল সংযুক্ত করে ইমেইল পাঠানো Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
+  },
+
   "cloud-backup": {
     id: "cloud-backup",
     title: "Cloud backup & sync",
