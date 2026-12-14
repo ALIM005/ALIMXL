@@ -13224,6 +13224,8 @@ export default function ExcelStudioPage() {
           return;
         } catch (error) {
           if (error instanceof DOMException && error.name === "AbortError") return;
+          console.warn("ALIMXL share sheet failed:", error);
+          showToast("Share sheet failed: " + (error instanceof Error ? error.name + " - " + error.message : String(error)));
         }
       }
       
