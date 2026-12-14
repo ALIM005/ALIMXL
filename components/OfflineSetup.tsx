@@ -64,7 +64,19 @@ interface GuideSection {
   tone?: "warning";
 }
 
-type GuideLanguage = "both" | "bn" | "en";
+type GuideLanguage = "bn" | "en";
+
+const GUIDE_LANGUAGE_KEY = "alimxl.offline.guide.language.v1";
+
+function readGuideLanguage(): GuideLanguage {
+  try {
+    return window.localStorage.getItem(GUIDE_LANGUAGE_KEY) === "bn"
+      ? "bn"
+      : "en";
+  } catch {
+    return "en";
+  }
+}
 
 /**
  * "unknown" until the service worker reports on its cache.
@@ -561,7 +573,6 @@ function getMountedServerSnapshot(): boolean {
 /* ------------------------------------------------------------------ */
 
 const LANGUAGE_OPTIONS: { id: GuideLanguage; label: string }[] = [
-  { id: "both", label: "EN + বাংলা" },
   { id: "en", label: "English" },
   { id: "bn", label: "বাংলা" },
 ];
@@ -881,7 +892,9 @@ export default function OfflineSetup() {
   const [offlineState, setOfflineState] =
     useState<OfflineReadiness>("unknown");
   const [guideLanguage, setGuideLanguage] =
-    useState<GuideLanguage>("both");
+    useState<GuideLanguage>(() =>
+      typeof window === "undefined" ? "en" : readGuideLanguage()
+    );
 
   const mounted = useSyncExternalStore(
     subscribeNever,
@@ -1012,8 +1025,8 @@ export default function OfflineSetup() {
       setNotice({
         key: "app-installed",
         kind: "info",
-        title: "অ্যাপ ইনস্টল সম্পন্ন হয়েছে",
-        text: "এখন ডেস্কটপ বা স্টার্ট মেনুর ALIMXL আইকন থেকে অ্যাপটি খুলে অফলাইনে ব্যবহার করুন। আপনার কাজ ও ফাইল নিরাপদ আছে।",
+        title: "App installed",
+        text: "Open ALIMXL from its icon on your desktop or Start menu to use it offline. Your work and files are safe.",
         autoHideMs: SUCCESS_AUTO_HIDE_MS,
       });
     };
@@ -1055,16 +1068,16 @@ export default function OfflineSetup() {
         setNotice({
           key: "install-accepted",
           kind: "info",
-          title: "ইনস্টল প্রক্রিয়া শুরু হয়েছে",
-          text: "ইনস্টল শেষ হলে ALIMXL আইকন থেকে অ্যাপটি খুলে অফলাইনে ব্যবহার করুন।",
+          title: "Installation started",
+          text: "When installation finishes, open ALIMXL from its icon to use it offline.",
           autoHideMs: SUCCESS_AUTO_HIDE_MS,
         });
       } else {
         setNotice({
           key: "install-dismissed",
           kind: "info",
-          title: "ইনস্টল বাতিল করা হয়েছে",
-          text: "আপনি চাইলে যেকোনো সময় “অফলাইন গাইড” দেখে অ্যাপটি ইনস্টল করতে পারেন।",
+          title: "Installation cancelled",
+          text: "You can install the app at any time by following the Offline Guide.",
           autoHideMs: SUCCESS_AUTO_HIDE_MS,
         });
       }
@@ -1072,8 +1085,8 @@ export default function OfflineSetup() {
       setNotice({
         key: "install-error",
         kind: "warning",
-        title: "ইনস্টল প্রম্পট চালু করা যায়নি",
-        text: "ব্রাউজারের মেনু থেকেও অ্যাপটি ইনস্টল করা যায়। ধাপগুলো দেখতে “অফলাইন গাইড” খুলুন।",
+        title: "Could not open the install prompt",
+        text: "You can also install the app from the browser menu. Open the Offline Guide to see the steps.",
       });
     } finally {
       setInstallingApp(false);
@@ -1141,11 +1154,11 @@ export default function OfflineSetup() {
       publish({
         key: "update-waiting",
         kind: "info",
-        title: "নতুন সংস্করণ প্রস্তুত",
+        title: "New version ready",
         text:
-          "আগে কাজ সেভ করুন। তারপর এই অ্যাপের সব tab ও " +
-          "installed app window বন্ধ করে আবার খুলুন। " +
-          "চলমান কাজের মধ্যে জোর করে reload করা হবে না।",
+          "Save your work first. Then close all tabs and installed " +
+          "app windows of this app and open it again. " +
+          "The page will not be reloaded while you are working.",
       });
 
       return true;
@@ -1201,11 +1214,11 @@ export default function OfflineSetup() {
           publish({
             key: `cache-incomplete:${missingRoutes.join(",")}`,
             kind: "warning",
-            title: "Offline page cache অসম্পূর্ণ",
+            title: "Offline page cache incomplete",
             text:
-              `এখনও cache পাওয়া যায়নি: ${missingRoutes.join(", ")}। ` +
-              "ইন্টারনেট সংযোগ রেখে অ্যাপটি আবার পরীক্ষা করুন। " +
-              "এই বার্তা saved document মুছে যাওয়ার অর্থ নয়।",
+              `Not cached yet: ${missingRoutes.join(", ")}. ` +
+              "Stay connected to the internet and re-check the app. " +
+              "This message does not mean any saved document was deleted.",
           });
 
           return;
@@ -1216,12 +1229,12 @@ export default function OfflineSetup() {
         publish({
           key: `cache-ok:${status.release}`,
           kind: "info",
-          title: "Main page cache Found",
+          title: "Main page cache found",
           text:
-            `Cache release: ${status.release}। ` +
-            "Home, Settings ও Photo Studio-এর HTML cache আছে। " +
-            "এটি সব feature, dynamic file বা offline navigation " +
-            "সম্পূর্ণ কাজ করার নিশ্চয়তা নয়। আলাদাভাবে offline পরীক্ষা করুন।",
+            `Cache release: ${status.release}. ` +
+            "The Home, Settings and Photo Studio pages are cached. " +
+            "This does not guarantee that every feature, dynamic file " +
+            "or offline navigation works. Test offline use separately.",
           autoHideMs: SUCCESS_AUTO_HIDE_MS,
         });
       } catch {
@@ -1232,12 +1245,12 @@ export default function OfflineSetup() {
         publish({
           key: "status-unconfirmed",
           kind: "warning",
-          title: "Offline status নিশ্চিত করা যায়নি",
+          title: "Could not confirm offline status",
           text:
-            "Service worker-এর cache status পাওয়া যায়নি। " +
-            "পুরোনো worker সক্রিয় থাকতে পারে অথবা status request " +
-            "ব্যর্থ হয়েছে। এটিকে saved data হারানো বা সব offline " +
-            "সুবিধা বন্ধ হওয়ার প্রমাণ হিসেবে ধরবেন না।",
+            "The service worker's cache status could not be read. " +
+            "An older worker may still be active, or the status request " +
+            "failed. This does not mean saved data was lost or that " +
+            "offline features have stopped.",
         });
       } finally {
         statusInFlight = false;
@@ -1321,19 +1334,19 @@ export default function OfflineSetup() {
             kind: "info",
             title: "New Version Available",
             text:
-              "কাজ সেভ করে এই অ্যাপের সব tab ও installed " +
-              "window বন্ধ করে আবার খুলুন। Update জোর করে " +
-              "চালু করা হচ্ছে না।",
+              "Save your work, then close all tabs and installed " +
+              "windows of this app and open it again. The update " +
+              "is not forced.",
           });
         } else {
           publish({
             key: "first-install-done",
             kind: "info",
-            title: "প্রাথমিক cache installation শেষ",
+            title: "Initial cache installation finished",
             text:
-              "Service worker activation-এর অপেক্ষা চলছে। " +
-              "Installation শেষ হওয়া মানেই সব feature " +
-              "offline-ready—এমন নয়।",
+              "The service worker is waiting to activate. " +
+              "A finished installation does not mean every feature " +
+              "is ready for offline use.",
           });
         }
       }
@@ -1350,10 +1363,10 @@ export default function OfflineSetup() {
         publish({
           key: "install-redundant",
           kind: "warning",
-          title: "Offline installation সম্পন্ন হয়নি",
+          title: "Offline installation not completed",
           text:
-            "নতুন worker সক্রিয় হতে পারেনি। সংযোগ রেখে " +
-            "আবার চেষ্টা করুন। অনলাইন অ্যাপ ব্যবহার করা যেতে পারে।",
+            "The new worker could not activate. Stay connected " +
+            "and try again. You can keep using the online app.",
         });
       }
     }
@@ -1378,10 +1391,10 @@ export default function OfflineSetup() {
         publish({
           key: "installing",
           kind: "info",
-          title: "Offline files প্রস্তুত হচ্ছে",
+          title: "Preparing offline files",
           text:
-            "প্রয়োজনীয় public page ও সরাসরি যুক্ত static files " +
-            "সংরক্ষণের চেষ্টা চলছে। এখনই সম্পূর্ণ প্রস্তুত ধরে নেবেন না।",
+            "Saving the required public pages and linked static files. " +
+            "Do not assume offline use is fully ready yet.",
         });
       }
 
@@ -1416,10 +1429,10 @@ export default function OfflineSetup() {
         publish({
           key: "insecure-context",
           kind: "warning",
-          title: "Offline setup-এর জন্য secure context প্রয়োজন",
+          title: "Offline setup needs a secure context",
           text:
-            "Production website HTTPS দিয়ে খুলুন। " +
-            "এই অবস্থায় service worker register করা হয়নি।",
+            "Open the production website over HTTPS. " +
+            "The service worker was not registered.",
         });
 
         return;
@@ -1429,10 +1442,10 @@ export default function OfflineSetup() {
         publish({
           key: "sw-unsupported",
           kind: "warning",
-          title: "Service worker সমর্থিত নয়",
+          title: "Service worker not supported",
           text:
-            "এই browser-এ app-shell offline সুবিধা চালু করা যায়নি। " +
-            "এটি document export-এর বিকল্প নয়।",
+            "Offline app-shell support could not be enabled in this browser. " +
+            "It is not a substitute for exporting your documents.",
         });
 
         return;
@@ -1458,10 +1471,10 @@ export default function OfflineSetup() {
         publish({
           key: "register-failed",
           kind: "error",
-          title: "Offline registration ব্যর্থ হয়েছে",
+          title: "Offline registration failed",
           text:
-            "সংযোগ, HTTPS এবং /sw.js response পরীক্ষা করুন। " +
-            "এই component কোনো workbook বা image মুছে দেয়নি।",
+            "Check your connection, HTTPS and the /sw.js response. " +
+            "This component did not delete any workbook or image.",
         });
 
         return;
@@ -1528,10 +1541,10 @@ export default function OfflineSetup() {
         publish({
           key: "setup-failed",
           kind: "error",
-          title: "Offline setup সম্পূর্ণ হয়নি",
+          title: "Offline setup not completed",
           text:
-            "অপ্রত্যাশিত সমস্যা হয়েছে। অ্যাপ অনলাইনে ব্যবহার করা " +
-            "যাবে। কোনো workbook বা image মুছে ফেলা হয়নি।",
+            "An unexpected problem occurred. You can keep using the app " +
+            "online. No workbook or image was deleted.",
         });
       });
 
@@ -1584,8 +1597,8 @@ export default function OfflineSetup() {
   const showPill =
     mounted && !notice && !isStandalone && !pillHidden;
 
-  const showBengali = guideLanguage !== "en";
-  const showEnglish = guideLanguage !== "bn";
+  const showBengali = guideLanguage === "bn";
+  const showEnglish = guideLanguage === "en";
 
   const readinessLabel =
     offlineState === "ready"
@@ -1756,7 +1769,7 @@ export default function OfflineSetup() {
 
           <button
             type="button"
-            aria-label="Hide these buttons / এই বোতামগুলো লুকান"
+            aria-label="Hide these buttons"
             title="Hide"
             onClick={() => setPillHidden(true)}
             className="alx-close"
@@ -1799,13 +1812,15 @@ export default function OfflineSetup() {
                   </h2>
 
                   <p className="alx-dialog-sub">
-                    ইনস্টল ও অফলাইন ব্যবহারের গাইড
+                    {showBengali
+                      ? "ইনস্টল ও অফলাইন ব্যবহারের গাইড"
+                      : "Install the app and use it offline"}
                   </p>
                 </div>
 
                 <button
                   type="button"
-                  aria-label="Close guide / গাইড বন্ধ করুন"
+                  aria-label="Close guide"
                   title="Close"
                   onClick={closeGuide}
                   className="alx-close alx-close-light"
@@ -1816,20 +1831,30 @@ export default function OfflineSetup() {
 
               <div className="alx-dialog-tools">
                 <span className="alx-tools-label">
-                  Language / ভাষা
+                  Language
                 </span>
 
                 <div
                   className="alx-seg"
                   role="group"
-                  aria-label="Guide language / গাইডের ভাষা"
+                  aria-label="Guide language"
                 >
                   {LANGUAGE_OPTIONS.map((option) => (
                     <button
                       key={option.id}
                       type="button"
                       aria-pressed={guideLanguage === option.id}
-                      onClick={() => setGuideLanguage(option.id)}
+                      onClick={() => {
+                        setGuideLanguage(option.id);
+                        try {
+                          window.localStorage.setItem(
+                            GUIDE_LANGUAGE_KEY,
+                            option.id
+                          );
+                        } catch {
+                          /* Preference is optional. */
+                        }
+                      }}
                     >
                       {option.label}
                     </button>
@@ -1928,7 +1953,9 @@ export default function OfflineSetup() {
 
             <footer className="alx-dialog-foot">
               <span className="alx-hint">
-                Press Esc to close · বন্ধ করতে Esc চাপুন
+                {showBengali
+                  ? "বন্ধ করতে Esc চাপুন"
+                  : "Press Esc to close"}
               </span>
 
               <button
