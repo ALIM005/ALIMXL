@@ -5,7 +5,24 @@ export const MAX_ELEMENTS: number;
 export const MAX_IMAGE_CHARS: number;
 export const DEFAULT_THEME_ID: string;
 
-export type SlideLayout = "title" | "content" | "section";
+export type SlideLayout =
+  | "blank"
+  | "title"
+  | "content"
+  | "two-content"
+  | "title-only"
+  | "centered"
+  | "two-left-one-right"
+  | "one-left-two-right"
+  | "two-over-one"
+  | "one-over-one"
+  | "four"
+  | "six"
+  | "vtitle-two"
+  | "vtitle-one"
+  | "title-vtext"
+  | "title-columns"
+  | "section";
 export const LAYOUTS: SlideLayout[];
 
 export interface Theme {
@@ -41,6 +58,7 @@ export interface Slide {
   body: string[];
   notes: string;
   elements: SlideElement[];
+  more?: string[][];
 }
 
 export interface Deck {
@@ -62,7 +80,7 @@ export function duplicateSlide(deck: Deck, index: number): Deck;
 export function updateSlide(
   deck: Deck,
   index: number,
-  patch: { title?: string; body?: string[]; notes?: string; layout?: SlideLayout },
+  patch: { title?: string; body?: string[]; more?: string[][]; notes?: string; layout?: SlideLayout },
 ): Deck;
 export function setTheme(deck: Deck, themeId: string): Deck;
 export function renameDeck(deck: Deck, name: string): Deck;
