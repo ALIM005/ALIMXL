@@ -1,6 +1,8 @@
 export const SLIDE_WIDTH: number;
 export const SLIDE_HEIGHT: number;
 export const MAX_SLIDES: number;
+export const MAX_ELEMENTS: number;
+export const MAX_IMAGE_CHARS: number;
 export const DEFAULT_THEME_ID: string;
 
 export type SlideLayout = "title" | "content" | "section";
@@ -16,12 +18,24 @@ export interface Theme {
 }
 export const THEMES: Theme[];
 
+export interface SlideElement {
+  id: string;
+  type: "image";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  src: string;
+  alt: string;
+}
+
 export interface Slide {
   id: string;
   layout: SlideLayout;
   title: string;
   body: string[];
   notes: string;
+  elements: SlideElement[];
 }
 
 export interface Deck {
@@ -47,5 +61,15 @@ export function updateSlide(
 ): Deck;
 export function setTheme(deck: Deck, themeId: string): Deck;
 export function renameDeck(deck: Deck, name: string): Deck;
+export function isImageSource(src: unknown): boolean;
+export function createImageElement(input: { src: string; width: number; height: number; alt?: string }): SlideElement;
+export function addElement(deck: Deck, index: number, element: SlideElement): Deck;
+export function updateElement(
+  deck: Deck,
+  index: number,
+  id: string,
+  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string },
+): Deck;
+export function deleteElement(deck: Deck, index: number, id: string): Deck;
 export function sanitizeDeck(input: unknown): { ok: true; deck: Deck } | { ok: false; message: string };
 export function contrastRatio(a: string, b: string): number;

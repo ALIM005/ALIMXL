@@ -27,7 +27,17 @@ export interface PlanRect {
   color: string;
 }
 
-export type PlanElement = PlanText | PlanRect;
+export interface PlanImage {
+  kind: "image";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  data: string;
+  alt: string;
+}
+
+export type PlanElement = PlanText | PlanRect | PlanImage;
 
 export interface SlidePlan {
   background: string;

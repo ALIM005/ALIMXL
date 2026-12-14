@@ -2,25 +2,49 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Download, FolderOpen, Play, Plus, Printer, Redo2, Trash2, Undo2 } from "lucide-react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Trash2, Undo2 } from "lucide-react";
 import {
   MAX_SLIDES,
+  SLIDE_HEIGHT,
+  SLIDE_WIDTH,
   THEMES,
+  addElement,
   addSlide,
+  createImageElement,
+  deleteElement,
   deleteSlide,
   duplicateSlide,
   getTheme,
   moveSlide,
   renameDeck,
   setTheme,
+  updateElement,
   updateSlide,
 } from "../lib/present-model.mjs";
-import type { Deck, Slide, SlideLayout, Theme } from "../lib/present-model.mjs";
+import type { Deck, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
 import { saveDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
+import { fileToPicture } from "../lib/present-image";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
+type DragState = {
+  id: string;
+  mode: "move" | "nw" | "ne" | "sw" | "se";
+  px: number;
+  py: number;
+  ox: number;
+  oy: number;
+  ow: number;
+  oh: number;
+  scale: number;
+};
+const HANDLES = [
+  { mode: "nw", pos: { left: "-0.9cqw", top: "-0.9cqw" }, cursor: "nwse-resize" },
+  { mode: "ne", pos: { right: "-0.9cqw", top: "-0.9cqw" }, cursor: "nesw-resize" },
+  { mode: "sw", pos: { left: "-0.9cqw", bottom: "-0.9cqw" }, cursor: "nesw-resize" },
+  { mode: "se", pos: { right: "-0.9cqw", bottom: "-0.9cqw" }, cursor: "nwse-resize" },
+] as const;
 type Action =
   | { type: "edit"; update: (deck: Deck) => Deck; key: string; now: number }
   | { type: "undo" }
@@ -141,14 +165,22 @@ export function SlideView({
   editable = false,
   onTitle,
   onBody,
+  selectedId = null,
+  onSelect,
+  onElementChange,
 }: {
   slide: Slide;
   theme: Theme;
   editable?: boolean;
   onTitle?: (value: string) => void;
   onBody?: (lines: string[]) => void;
+  selectedId?: string | null;
+  onSelect?: (id: string | null) => void;
+  onElementChange?: (id: string, patch: { x?: number; y?: number; w?: number; h?: number }, key: string) => void;
 }) {
   const [editingBody, setEditingBody] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<DragState | null>(null);
   const isTitle = slide.layout === "title";
   const isSection = slide.layout === "section";
   const lines = slide.body.filter((line) => line.trim() !== "");
@@ -219,8 +251,106 @@ export function SlideView({
       </ul>
     );
 
+  const beginDrag = (e: ReactPointerEvent<HTMLElement>, el: SlideElement, mode: DragState["mode"]) => {
+    if (!editable) return;
+    e.stopPropagation();
+    e.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    onSelect?.(el.id);
+    const rect = rootRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = {
+      id: el.id,
+      mode,
+      px: e.clientX,
+      py: e.clientY,
+      ox: el.x,
+      oy: el.y,
+      ow: el.w,
+      oh: el.h,
+      scale: SLIDE_WIDTH / rect.width,
+    };
+  };
+  const moveDrag = (e: ReactPointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = (e.clientX - d.px) * d.scale;
+    const dy = (e.clientY - d.py) * d.scale;
+    const key = `drag:${d.id}`;
+    if (d.mode === "move") {
+      onElementChange?.(d.id, { x: d.ox + dx, y: d.oy + dy }, key);
+      return;
+    }
+    const ratio = d.oh / d.ow;
+    const grow = d.mode === "se" || d.mode === "ne" ? dx : -dx;
+    const w = Math.max(40, Math.min(d.ow + grow, SLIDE_WIDTH, SLIDE_HEIGHT / ratio));
+    const h = w * ratio;
+    const x = d.mode === "nw" || d.mode === "sw" ? d.ox + (d.ow - w) : d.ox;
+    const y = d.mode === "nw" || d.mode === "ne" ? d.oy + (d.oh - h) : d.oy;
+    onElementChange?.(d.id, { x, y, w, h }, key);
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
+
+  const elementNodes = (slide.elements ?? []).map((el) => {
+    const picked = editable && el.id === selectedId;
+    return (
+      <div
+        key={el.id}
+        onPointerDown={editable ? (e) => beginDrag(e, el, "move") : undefined}
+        onPointerMove={editable ? moveDrag : undefined}
+        onPointerUp={editable ? endDrag : undefined}
+        onPointerCancel={editable ? endDrag : undefined}
+        style={{
+          position: "absolute",
+          left: `${(el.x / SLIDE_WIDTH) * 100}%`,
+          top: `${(el.y / SLIDE_HEIGHT) * 100}%`,
+          width: `${(el.w / SLIDE_WIDTH) * 100}%`,
+          height: `${(el.h / SLIDE_HEIGHT) * 100}%`,
+          cursor: editable ? "move" : "default",
+          touchAction: "none",
+          boxShadow: picked ? "0 0 0 0.25cqw #1A73E8" : "none",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={el.src}
+          alt={el.alt}
+          draggable={false}
+          style={{ width: "100%", height: "100%", display: "block", objectFit: "fill", pointerEvents: "none", userSelect: "none" }}
+        />
+        {picked
+          ? HANDLES.map((h) => (
+              <span
+                key={h.mode}
+                onPointerDown={(e) => beginDrag(e, el, h.mode)}
+                style={{
+                  position: "absolute",
+                  ...h.pos,
+                  width: "1.8cqw",
+                  height: "1.8cqw",
+                  background: "#fff",
+                  border: "0.2cqw solid #1A73E8",
+                  borderRadius: "0.3cqw",
+                  cursor: h.cursor,
+                  touchAction: "none",
+                }}
+              />
+            ))
+          : null}
+      </div>
+    );
+  });
+
   return (
-    <div className="ap-slide" style={{ background: theme.background }}>
+    <div
+      ref={rootRef}
+      className="ap-slide"
+      style={{ background: theme.background }}
+      onPointerDown={editable ? () => onSelect?.(null) : undefined}
+    >
       <div style={{ ...frame, position: "absolute", inset: 0, display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
       {editable ? (
         <textarea
@@ -266,6 +396,7 @@ export function SlideView({
           {bodyContent}
         </div>
       )}
+      {elementNodes}
       </div>
     </div>
   );
@@ -369,6 +500,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [saveError, setSaveError] = useState(false);
   const [exportMsg, setExportMsg] = useState("");
   const [printing, setPrinting] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -377,6 +509,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const active = Math.min(index, count - 1);
   const slide = deck.slides[active];
   const theme = getTheme(deck.themeId);
+  const selected = slide.elements.find((el) => el.id === selectedId);
   const pending = deck !== savedDeck;
   const exit = async () => {
     if (deck !== savedDeck) {
@@ -404,6 +537,22 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     dispatch({ type: "edit", update, key, now: Date.now() });
   }, []);
   const closeShow = useCallback(() => setShow(null), []);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const insertPicture = (file: File) => {
+    fileToPicture(file)
+      .then(({ src, width, height }) => {
+        const element = createImageElement({ src, width, height, alt: file.name.replace(/\.[^.]+$/, "") });
+        edit((d) => addElement(d, active, element));
+        setSelectedId(element.id);
+      })
+      .catch((e: unknown) => flash(e instanceof Error ? e.message : "Could not add this picture"));
+  };
+  const removeSelected = () => {
+    if (!selected) return;
+    const id = selected.id;
+    edit((d) => deleteElement(d, active, id));
+    setSelectedId(null);
+  };
 
   const newSlide = () => {
     if (count >= MAX_SLIDES) return;
@@ -456,7 +605,17 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       return;
     } else if (e.key === "Delete") {
       e.preventDefault();
-      remove();
+      if (selected) removeSelected();
+      else remove();
+    } else if (e.key === "Escape" && selected) {
+      setSelectedId(null);
+    } else if (selected && e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      const step = e.shiftKey ? 16 : 4;
+      const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
+      const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+      const id = selected.id;
+      edit((d) => updateElement(d, active, id, { x: selected.x + dx, y: selected.y + dy }), `nudge:${id}`);
     } else if (e.key === "ArrowDown" || e.key === "PageDown") {
       e.preventDefault();
       setIndex(Math.min(active + 1, count - 1));
@@ -469,6 +628,24 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   useEffect(() => {
     keyHandler.current = onKey;
   });
+  const pasteHandler = useRef<(e: ClipboardEvent) => void>(() => {});
+  useEffect(() => {
+    pasteHandler.current = (e: ClipboardEvent) => {
+      if (show !== null) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const file = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+      if (file) {
+        e.preventDefault();
+        insertPicture(file);
+      }
+    };
+  });
+  useEffect(() => {
+    const handler = (e: ClipboardEvent) => pasteHandler.current(e);
+    window.addEventListener("paste", handler);
+    return () => window.removeEventListener("paste", handler);
+  }, []);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => keyHandler.current(e);
     window.addEventListener("keydown", handler);
@@ -612,6 +789,25 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
 
         <div className="ap-group">
           <div className="ap-row">
+            <RibbonButton icon={<ImageIcon size={18} />} label="Picture" title="Insert picture (or paste with Ctrl+V)" onClick={() => fileRef.current?.click()} />
+            <RibbonButton icon={<Trash2 size={18} />} label="Remove" title="Remove selected picture (Delete)" onClick={removeSelected} disabled={!selected} />
+          </div>
+          <div className="ap-cap">Insert</div>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) insertPicture(file);
+            }}
+          />
+        </div>
+
+        <div className="ap-group">
+          <div className="ap-row">
             <RibbonButton icon={<Download size={18} />} label="PowerPoint" title="Download as PowerPoint (.pptx)" onClick={exportPowerPoint} />
             <RibbonButton icon={<Printer size={18} />} label="PDF" title="Save as PDF (Ctrl+P)" onClick={exportPdf} />
           </div>
@@ -645,6 +841,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               slide={slide}
               theme={theme}
               editable
+              selectedId={selected ? selected.id : null}
+              onSelect={setSelectedId}
+              onElementChange={(id, patch, key) => edit((d) => updateElement(d, active, id, patch), key)}
               onTitle={(title) => edit((d) => updateSlide(d, active, { title }), `title:${slide.id}`)}
               onBody={(body) => edit((d) => updateSlide(d, active, { body }), `body:${slide.id}`)}
             />
