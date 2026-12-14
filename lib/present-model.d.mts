@@ -18,15 +18,20 @@ export interface Theme {
 }
 export const THEMES: Theme[];
 
+export type ShapeKind = "rect" | "ellipse" | "arrow";
+export const SHAPE_KINDS: ShapeKind[];
+
 export interface SlideElement {
   id: string;
-  type: "image";
+  type: "image" | "shape";
   x: number;
   y: number;
   w: number;
   h: number;
-  src: string;
-  alt: string;
+  src?: string;
+  alt?: string;
+  kind?: ShapeKind;
+  fill?: string;
 }
 
 export interface Slide {
@@ -63,12 +68,13 @@ export function setTheme(deck: Deck, themeId: string): Deck;
 export function renameDeck(deck: Deck, name: string): Deck;
 export function isImageSource(src: unknown): boolean;
 export function createImageElement(input: { src: string; width: number; height: number; alt?: string }): SlideElement;
+export function createShapeElement(kind: ShapeKind, fill?: string): SlideElement;
 export function addElement(deck: Deck, index: number, element: SlideElement): Deck;
 export function updateElement(
   deck: Deck,
   index: number,
   id: string,
-  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string },
+  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string; fill?: string },
 ): Deck;
 export function deleteElement(deck: Deck, index: number, id: string): Deck;
 export function sanitizeDeck(input: unknown): { ok: true; deck: Deck } | { ok: false; message: string };

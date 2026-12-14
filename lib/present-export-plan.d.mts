@@ -37,7 +37,17 @@ export interface PlanImage {
   alt: string;
 }
 
-export type PlanElement = PlanText | PlanRect | PlanImage;
+export interface PlanShape {
+  kind: "shape";
+  shape: "rect" | "ellipse" | "arrow";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fill: string;
+}
+
+export type PlanElement = PlanText | PlanRect | PlanImage | PlanShape;
 
 export interface SlidePlan {
   background: string;
