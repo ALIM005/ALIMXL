@@ -1,7 +1,7 @@
-import PresentEditor from "../../components/PresentEditor";
+import PresentApp from "../../components/PresentApp";
 
 export const metadata = { title: "ALIMXL Present" };
 
 export default function PresentPage() {
-  return <PresentEditor />;
+  return <PresentApp />;
 }
