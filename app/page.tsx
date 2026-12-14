@@ -32,6 +32,7 @@ import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
 import { usePlan } from "../lib/use-plan";
 import { buildShareSnapshot } from "../lib/share-snapshot.mjs";
+import { bytesToBase64 } from "../lib/share-mail.mjs";
 import UpgradeDialog from "../components/UpgradeDialog";
 import AiAssistant from "../components/AiAssistant";
 import { HELP_COPY, HELP_FACTS, HELP_LANG_LABELS, type HelpLang } from "../lib/help-content";
@@ -13174,6 +13175,78 @@ export default function ExcelStudioPage() {
     }
   };
 
+  const sendAttachedEmail = async (recipients: string): Promise<void> => {
+    const to = recipients.trim();
+    if (!to) return;
+    try {
+      showToast("Preparing workbook…");
+      setLastUsedRowCache(new WeakMap<object, number>());
+      let blob: Blob;
+      try {
+        blob = await exportXlsxWorkbook({
+          sheets,
+          namedRanges: workbookNamedRanges,
+          helpers: {
+            getCellValueInSheet,
+            normalizeDigitsOutsideQuotes,
+            parseDateTextToSerial,
+            strictNumber,
+            findCurrency,
+            FORMULA_ERRORS,
+          },
+          options: {
+            maxRows: MAX_ROWS,
+            maxCols: MAX_COLS,
+            defaultRows: DEFAULT_ROWS,
+            defaultCols: DEFAULT_COLS,
+          },
+        });
+      } finally {
+        setLastUsedRowCache(null);
+      }
+      const title = workbookName.trim() || "ALIMXL Workbook";
+      const contentBase64 = bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+      showToast("Sending email…");
+      const res = await fetch("/api/share/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to, subject: title, fileName: title, contentBase64 }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        showToast("Please sign in to send email.");
+        return;
+      }
+      if (res.status === 403) {
+        setUpgradeFeatureId("share-email-attach");
+        return;
+      }
+      if (!res.ok) {
+        showToast(json.error || "Could not send the email.");
+        return;
+      }
+      showToast("Email sent to " + (Array.isArray(json.sent) ? json.sent.join(", ") : to) + ".");
+    } catch (error) {
+      console.error("ALIMXL send attached email failed:", error);
+      showToast("Email failed: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
+
+  const handleSendAttachedEmail = (): void => {
+    if (!hasFeature("share-email-attach")) {
+      setUpgradeFeatureId("share-email-attach");
+      return;
+    }
+    requestPrompt(
+      "Send by email",
+      "Recipient email address(es), separated by commas",
+      (entered) => {
+        void sendAttachedEmail(entered);
+      },
+      ""
+    );
+  };
+
   const handleCopyShareLink = async (): Promise<void> => {
     if (!hasFeature("share-readonly-link")) {
       setUpgradeFeatureId("share-readonly-link");
@@ -17682,6 +17755,23 @@ export default function ExcelStudioPage() {
                   >
                     Copy share link (read-only)
                     {!hasFeature("share-readonly-link") && (
+                      <span className="rounded bg-[#107C41] px-1 py-0.5 text-[10px] font-bold leading-none" style={{ color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" }}>
+                        PRO
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center gap-2 px-4 py-1.5 text-left text-[13px] text-black hover:bg-[#F3F2F1]"
+                    style={{ color: "#000000", WebkitTextFillColor: "#000000" }}
+                    onClick={() => {
+                      setShowShareMenu(false);
+                      handleSendAttachedEmail();
+                    }}
+                  >
+                    Send by email (attached)
+                    {!hasFeature("share-email-attach") && (
                       <span className="rounded bg-[#107C41] px-1 py-0.5 text-[10px] font-bold leading-none" style={{ color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" }}>
                         PRO
                       </span>
