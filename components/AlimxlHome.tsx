@@ -36,6 +36,7 @@ import {
   Home as HomeIcon,
   Image as ImageIcon,
   FileText as WriteIcon,
+  Presentation as PresentIcon,
   LayoutGrid,
   Plus,
   Search,
@@ -111,7 +112,7 @@ export interface AlimxlHomeProps {
 
 type HomeTab = "home" | "new" | "templates" | "recent" | "favorites";
 type RecentSort = "newest" | "name";
-type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/business" | "/ielts";
+type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/present" | "/business" | "/ielts";
 type DialogKind = "help" | "notifications" | "compare" | null;
 type SearchScope = "files" | "templates";
 
@@ -168,6 +169,7 @@ const ROUTE_LABELS: Record<HomeRoute, string> = {
   "/settings": "Settings",
   "/photo-studio": "Photo Studio",
   "/write": "ALIMXL Write",
+  "/present": "ALIMXL Present",
   "/business": "ALIMXL Business",
   "/ielts": "ALIMXL IELTS",
 };
@@ -1082,6 +1084,7 @@ function AlimxlHomeContent({
       case "files": void runAction(onMyFiles); break;
       case "photo": navigateToTool("/photo-studio"); break;
       case "write": navigateToTool("/write"); break;
+      case "present": navigateToTool("/present"); break;
       case "business": navigateToTool("/business"); break;
       case "ielts": navigateToTool("/ielts"); break;
       case "settings": navigateToTool("/settings"); break;
@@ -1098,6 +1101,7 @@ function AlimxlHomeContent({
     { key: "open", label: "Open File", icon: FolderOpen, disabled: busy },
     { key: "files", label: "My Files", icon: HardDrive, disabled: busy },
     { key: "write", label: "ALIMXL Write", icon: WriteIcon, disabled: busy },
+    { key: "present", label: "ALIMXL Present", icon: PresentIcon, disabled: busy },
     { key: "business", label: "ALIMXL Business", icon: BusinessIcon, disabled: busy },
     { key: "ielts", label: "ALIMXL IELTS", icon: IeltsIcon, disabled: busy },
     { key: "recent", label: "Recent Files", icon: Clock, active: tab === "recent" },
