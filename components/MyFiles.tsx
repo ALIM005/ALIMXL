@@ -19,6 +19,7 @@ import { createBackupText, parseBackupText, MAX_BACKUP_BYTES } from "../lib/work
 import { sanitizeFileName } from "../lib/device-files";
 import { usePlan } from "../lib/use-plan";
 import UpgradeDialog from "./UpgradeDialog";
+import { packCloudData, unpackCloudData } from "../lib/cloud-codec.mjs";
 
 interface MyFilesProps {
     open: boolean;
@@ -42,6 +43,10 @@ function errorMessage(
     fallback: string
 ): string {
     return error instanceof Error ? error.message : fallback;
+}
+
+function formatMegabytes(bytes: number): string {
+    return (Math.round((bytes / 1_000_000) * 10) / 10).toString() + " MB";
 }
 
 const WRITE_KEY = "alimxl-write-docs-v2";
@@ -338,6 +343,8 @@ export default function MyFiles({
     type CloudRow = { id: string; name: string; kind: string; size_bytes: number; updated_at: string };
     const [cloudFiles, setCloudFiles] = useState<CloudRow[]>([]);
     const [cloudState, setCloudState] = useState<"idle" | "loading" | "login" | "error">("idle");
+    type CloudQuota = { tier: string; maxFiles: number; maxBytes: number; usedFiles: number; usedBytes: number };
+    const [cloudQuota, setCloudQuota] = useState<CloudQuota | null>(null);
 
     const refreshCloud = useCallback(async () => {
         setCloudState("loading");
@@ -351,6 +358,7 @@ export default function MyFiles({
             const json = await res.json();
             if (!res.ok) throw new Error(json.error || "Could not load the cloud list.");
             setCloudFiles(Array.isArray(json.files) ? json.files : []);
+            setCloudQuota(json.quota && typeof json.quota === "object" ? (json.quota as CloudQuota) : null);
             setCloudState("idle");
         } catch {
             setCloudState("error");
@@ -388,8 +396,9 @@ export default function MyFiles({
         try {
             const workbook = await getLocalWorkbook(file.id);
             if (!workbook) throw new Error("Workbook not found.");
-            const payload = JSON.stringify({ id: file.id, kind: "workbook", name: file.name, data: workbook });
-            if (new Blob([payload]).size > 3_500_000) throw new Error("This file is too large for cloud save (limit about 3.5 MB).");
+            const packed = await packCloudData(workbook);
+            const payload = JSON.stringify({ id: file.id, kind: "workbook", name: file.name, data: packed });
+            if (new Blob([payload]).size > 3_500_000) throw new Error("This file is too large for cloud save (limit about 3.5 MB after compression).");
             const res = await fetch("/api/cloud/files", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
@@ -397,7 +406,7 @@ export default function MyFiles({
             });
             const json = await res.json().catch(() => ({}));
             if (res.status === 401) throw new Error("Please sign in to save to the cloud.");
-            if (res.status === 413) throw new Error(json.error || "This file is too large for cloud save (limit about 3.5 MB).");
+            if (res.status === 413) throw new Error(json.error || "This file is too large for cloud save (limit about 3.5 MB after compression).");
             if (res.status === 403) {
                 setUpgradeOpen(true);
                 throw new Error("Saving new files to the cloud is a Pro feature.");
@@ -429,7 +438,8 @@ export default function MyFiles({
             const res = await fetch("/api/cloud/files/" + encodeURIComponent(row.id), { cache: "no-store" });
             const json = await res.json().catch(() => ({}));
             if (!res.ok || !json.file) throw new Error(json.error || "Could not get the file from the cloud.");
-            await saveLocalWorkbook(json.file.data as Parameters<typeof saveLocalWorkbook>[0]);
+            const restored = await unpackCloudData(json.file.data);
+            await saveLocalWorkbook(restored as Parameters<typeof saveLocalWorkbook>[0]);
             await refreshFiles();
             setNotice(`"${row.name}" was downloaded to this device. Open it from the list above.`);
         } catch (cause) {
@@ -689,6 +699,11 @@ export default function MyFiles({
                             <button type="button" onClick={() => setUpgradeOpen(true)} className="font-semibold underline">
                                 Activate Pro
                             </button>
+                        </p>
+                    )}
+                    {cloudState === "idle" && cloudQuota && (
+                        <p className="mb-2 text-xs text-gray-600">
+                            {cloudQuota.tier === "trial" ? "Free trial" : "Pro"} cloud space: {cloudQuota.usedFiles} of {cloudQuota.maxFiles} files · {formatMegabytes(cloudQuota.usedBytes)} of {formatMegabytes(cloudQuota.maxBytes)} used
                         </p>
                     )}
                     {cloudState === "loading" && <p className="text-sm text-gray-600">Loading cloud list…</p>}

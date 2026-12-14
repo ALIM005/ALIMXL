@@ -1729,6 +1729,7 @@
         "components/OfflineSetup.tsx",
         "components/WriteEditor.tsx",
         "lib/built-in-templates.ts",
+        "lib/cloud-limits.mjs",
         "lib/currency.ts",
         "lib/extra-functions.mjs",
         "lib/formula-advanced-6.mjs",
@@ -3894,6 +3895,7 @@
       "files": [
         "app/page.tsx",
         "components/SettingsProvider.tsx",
+        "lib/cloud-limits.mjs",
         "lib/formula-lambda-core.mjs",
         "lib/missing-features.mjs",
         "lib/xlsx-format-io.mjs",
