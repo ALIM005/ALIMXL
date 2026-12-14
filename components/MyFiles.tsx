@@ -388,13 +388,16 @@ export default function MyFiles({
         try {
             const workbook = await getLocalWorkbook(file.id);
             if (!workbook) throw new Error("Workbook not found.");
+            const payload = JSON.stringify({ id: file.id, kind: "workbook", name: file.name, data: workbook });
+            if (new Blob([payload]).size > 3_500_000) throw new Error("This file is too large for cloud save (limit about 3.5 MB).");
             const res = await fetch("/api/cloud/files", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id: file.id, kind: "workbook", name: file.name, data: workbook }),
+                body: payload,
             });
             const json = await res.json().catch(() => ({}));
             if (res.status === 401) throw new Error("Please sign in to save to the cloud.");
+            if (res.status === 413) throw new Error(json.error || "This file is too large for cloud save (limit about 3.5 MB).");
             if (res.status === 403) {
                 setUpgradeOpen(true);
                 throw new Error("Saving new files to the cloud is a Pro feature.");

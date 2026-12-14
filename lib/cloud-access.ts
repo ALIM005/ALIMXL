@@ -11,7 +11,10 @@ export async function hasCloudAccess(email: string): Promise<boolean> {
   const db = getSupabaseAdmin();
   const now = Date.now();
 
-  const grants = await db.from("license_grants").select("license_id, started_at, days, expires_at, status").eq("email", key);
+  const grants = await db
+    .from("license_grants")
+    .select("license_id, started_at, days, expires_at, status")
+    .eq("email", key);
   if (grants.error) throw grants.error;
   if (pickActiveGrant(grants.data ?? [], now)) return true;
 
@@ -25,11 +28,11 @@ export async function requireCloudPro(email: string): Promise<NextResponse | nul
   try {
     if (await hasCloudAccess(email)) return null;
     return NextResponse.json(
-      { error: "pro-required", message: "ক্লাউডে নতুন ফাইল সেভ করা Pro সংস্করণের ফিচার।" },
+      { error: "Saving new files to the cloud is a Pro feature.", code: "pro-required" },
       { status: 403, headers: NO_STORE },
     );
   } catch (error) {
     console.error("[cloud] access check failed:", error);
-    return NextResponse.json({ error: "লাইসেন্স যাচাই করা যায়নি।" }, { status: 500, headers: NO_STORE });
+    return NextResponse.json({ error: "Could not verify your license." }, { status: 500, headers: NO_STORE });
   }
 }
