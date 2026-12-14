@@ -1729,6 +1729,7 @@
         "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/OfflineSetup.tsx",
+        "components/PresentEditor.tsx",
         "components/WriteEditor.tsx",
         "lib/built-in-templates.ts",
         "lib/cloud-limits.mjs",
