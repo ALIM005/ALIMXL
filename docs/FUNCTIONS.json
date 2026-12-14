@@ -1132,6 +1132,7 @@
         "components/WriteEditor.tsx",
         "lib/app-settings.ts",
         "lib/batch1-functions.mjs",
+        "lib/cloud-access.ts",
         "lib/copy-pdf-assets.mjs",
         "lib/date-time-engine.ts",
         "lib/direct-pdf.ts",

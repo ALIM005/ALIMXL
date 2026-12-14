@@ -17,6 +17,8 @@ import {
 
 import { createBackupText, parseBackupText, MAX_BACKUP_BYTES } from "../lib/workbook-backup.mjs";
 import { sanitizeFileName } from "../lib/device-files";
+import { usePlan } from "../lib/use-plan";
+import UpgradeDialog from "./UpgradeDialog";
 
 interface MyFilesProps {
     open: boolean;
@@ -32,7 +34,7 @@ function formatDate(value: string): string {
         return "";
     }
 
-    return date.toLocaleString("bn-BD");
+    return date.toLocaleString("en-GB");
 }
 
 function errorMessage(
@@ -108,7 +110,7 @@ export default function MyFiles({
                 setError(
                     errorMessage(
                         cause,
-                        "ওয়ার্কবুকের তালিকা খোলা যায়নি।"
+                        "Could not load the workbook list."
                     )
                 );
             }
@@ -190,7 +192,7 @@ export default function MyFiles({
             setError(
                 errorMessage(
                     cause,
-                    "ওয়ার্কবুক খোলা যায়নি।"
+                    "Could not open the workbook."
                 )
             );
         } finally {
@@ -207,7 +209,7 @@ export default function MyFiles({
         setNotice("");
         try {
             const workbook = await getLocalWorkbook(file.id);
-            if (!workbook) throw new Error("ওয়ার্কবুকটি পাওয়া যায়নি।");
+            if (!workbook) throw new Error("Workbook not found.");
             const backup = await createBackupText(workbook);
             const url = URL.createObjectURL(new Blob([backup], { type: "application/json;charset=utf-8" }));
             const link = document.createElement("a");
@@ -221,9 +223,9 @@ export default function MyFiles({
                 link.remove();
                 window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
             }
-            setNotice("ব্যাকআপ ডাউনলোডের অনুরোধ পাঠানো হয়েছে। Downloads-এ ফাইলটি আছে কি না যাচাই করুন। শুধু সর্বশেষ সেভ করা ডেটা অন্তর্ভুক্ত।");
+            setNotice("Backup download requested. Check your Downloads folder for the file. Only the last saved data is included.");
         } catch (cause) {
-            setError(errorMessage(cause, "ব্যাকআপ তৈরি করা যায়নি।"));
+            setError(errorMessage(cause, "Could not create the backup."));
         } finally {
             actionLock.current = false;
             setBusyId(null);
@@ -237,14 +239,14 @@ export default function MyFiles({
         setError("");
         setNotice("");
         try {
-            if (file.size > MAX_BACKUP_BYTES) throw new Error("ব্যাকআপের সীমা ২৫ MiB।");
+            if (file.size > MAX_BACKUP_BYTES) throw new Error("Backups are limited to 25 MiB.");
             const workbook = await parseBackupText(await file.text());
-            if (!window.confirm(`"${workbook.name}" নতুন কপি হিসেবে ফিরিয়ে আনবেন? বর্তমান কাজ বা পুরোনো ফাইল বদলাবে না।`)) return;
+            if (!window.confirm(`"${workbook.name}" will be restored as a new copy. Your current work and existing files will not change. Continue?`)) return;
             const saved = await saveLocalWorkbook(workbook);
             await refreshFiles();
-            setNotice(`"${saved.name}" নতুন কপি হিসেবে সেভ হয়েছে। তালিকা থেকে ওপেন করুন।`);
+            setNotice(`"${saved.name}" was saved as a new copy. Open it from the list.`);
         } catch (cause) {
-            setError(errorMessage(cause, "ব্যাকআপ ফিরিয়ে আনা যায়নি।"));
+            setError(errorMessage(cause, "Could not restore the backup."));
         } finally {
             actionLock.current = false;
             setBusyId(null);
@@ -279,7 +281,7 @@ export default function MyFiles({
                 : null;
 
             if (!store || !Array.isArray(store.docs) || !store.docs.some((d) => d && d.id === id)) {
-                setError("ডকুমেন্টটি পাওয়া যায়নি।");
+                setError("Document not found.");
                 return;
             }
 
@@ -287,7 +289,7 @@ export default function MyFiles({
             window.localStorage.setItem(WRITE_KEY, JSON.stringify(store));
             window.location.assign("/write");
         } catch (cause) {
-            setError(errorMessage(cause, "ডকুমেন্ট খোলা যায়নি।"));
+            setError(errorMessage(cause, "Could not open the document."));
         }
     }
 
@@ -303,16 +305,16 @@ export default function MyFiles({
                 : null;
 
             if (!store || !Array.isArray(store.docs)) {
-                setError("ডকুমেন্টের তালিকা পাওয়া যায়নি।");
+                setError("Document list not found.");
                 return;
             }
 
             if (store.docs.length <= 1) {
-                setError("Write-এ অন্তত একটি ডকুমেন্ট থাকতে হবে, তাই শেষটি ডিলিট করা যাবে না।");
+                setError("Write needs at least one document, so the last one cannot be deleted.");
                 return;
             }
 
-            if (!window.confirm(`"${name}" ডিলিট করবেন?\n\nএই কাজ ফিরিয়ে নেওয়া যাবে না।`)) {
+            if (!window.confirm(`Delete "${name}"?\n\nThis cannot be undone.`)) {
                 return;
             }
 
@@ -326,7 +328,132 @@ export default function MyFiles({
             setWriteDocs(readWriteDocs());
             setError("");
         } catch (cause) {
-            setError(errorMessage(cause, "ডকুমেন্ট ডিলিট করা যায়নি।"));
+            setError(errorMessage(cause, "Could not delete the document."));
+        }
+    }
+
+    const { hasFeature } = usePlan();
+    const cloudAllowed = hasFeature("cloud-backup");
+    const [upgradeOpen, setUpgradeOpen] = useState(false);
+    type CloudRow = { id: string; name: string; kind: string; size_bytes: number; updated_at: string };
+    const [cloudFiles, setCloudFiles] = useState<CloudRow[]>([]);
+    const [cloudState, setCloudState] = useState<"idle" | "loading" | "login" | "error">("idle");
+
+    const refreshCloud = useCallback(async () => {
+        setCloudState("loading");
+        try {
+            const res = await fetch("/api/cloud/files", { cache: "no-store" });
+            if (res.status === 401) {
+                setCloudFiles([]);
+                setCloudState("login");
+                return;
+            }
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.error || "Could not load the cloud list.");
+            setCloudFiles(Array.isArray(json.files) ? json.files : []);
+            setCloudState("idle");
+        } catch {
+            setCloudState("error");
+        }
+    }, []);
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        let cancelled = false;
+
+        void Promise.resolve().then(() => {
+            if (!cancelled) {
+                return refreshCloud();
+            }
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [open, refreshCloud]);
+
+    async function handleUpload(file: LocalWorkbookSummary) {
+        if (actionLock.current) return;
+        if (!hasFeature("cloud-backup")) {
+            setUpgradeOpen(true);
+            return;
+        }
+        actionLock.current = true;
+        setBusyId(file.id);
+        setError("");
+        setNotice("");
+        try {
+            const workbook = await getLocalWorkbook(file.id);
+            if (!workbook) throw new Error("Workbook not found.");
+            const res = await fetch("/api/cloud/files", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: file.id, kind: "workbook", name: file.name, data: workbook }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (res.status === 401) throw new Error("Please sign in to save to the cloud.");
+            if (res.status === 403) {
+                setUpgradeOpen(true);
+                throw new Error("Saving new files to the cloud is a Pro feature.");
+            }
+            if (!res.ok) throw new Error(json.error || "Could not save to the cloud.");
+            await refreshCloud();
+            setNotice(`"${file.name}" was saved to the cloud.`);
+        } catch (cause) {
+            setError(errorMessage(cause, "Could not save to the cloud."));
+        } finally {
+            actionLock.current = false;
+            setBusyId(null);
+        }
+    }
+
+    async function handleCloudDownload(row: CloudRow) {
+        if (actionLock.current) return;
+        actionLock.current = true;
+        setBusyId("cloud:" + row.id);
+        setError("");
+        setNotice("");
+        try {
+            if (row.id === activeWorkbookId) {
+                throw new Error("A cloud copy cannot replace the workbook that is currently open. Open another workbook first.");
+            }
+            if (files.some((f) => f.id === row.id) && !window.confirm(`"${row.name}" on this device will be replaced by the cloud copy. Continue?`)) {
+                return;
+            }
+            const res = await fetch("/api/cloud/files/" + encodeURIComponent(row.id), { cache: "no-store" });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok || !json.file) throw new Error(json.error || "Could not get the file from the cloud.");
+            await saveLocalWorkbook(json.file.data as Parameters<typeof saveLocalWorkbook>[0]);
+            await refreshFiles();
+            setNotice(`"${row.name}" was downloaded to this device. Open it from the list above.`);
+        } catch (cause) {
+            setError(errorMessage(cause, "Could not get the file from the cloud."));
+        } finally {
+            actionLock.current = false;
+            setBusyId(null);
+        }
+    }
+
+    async function handleCloudDelete(row: CloudRow) {
+        if (actionLock.current) return;
+        if (!window.confirm(`Delete "${row.name}" from the cloud?\n\nThe copy on this device will not be deleted. This cannot be undone.`)) return;
+        actionLock.current = true;
+        setBusyId("cloud:" + row.id);
+        setError("");
+        setNotice("");
+        try {
+            const res = await fetch("/api/cloud/files/" + encodeURIComponent(row.id), { method: "DELETE" });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.error || "Could not delete from the cloud.");
+            await refreshCloud();
+        } catch (cause) {
+            setError(errorMessage(cause, "Could not delete from the cloud."));
+        } finally {
+            actionLock.current = false;
+            setBusyId(null);
         }
     }
 
@@ -339,13 +466,13 @@ export default function MyFiles({
 
         if (file.id === activeWorkbookId) {
             setError(
-                "বর্তমানে খোলা ওয়ার্কবুক ডিলিট করা যাবে না। আগে অন্য ওয়ার্কবুক খুলুন।"
+                "The workbook that is currently open cannot be deleted. Open another workbook first."
             );
             return;
         }
 
         const confirmed = window.confirm(
-            `"${file.name}" ডিলিট করবেন?\n\nএই কাজ ফিরিয়ে নেওয়া যাবে না।`
+            `Delete "${file.name}"?\n\nThis cannot be undone.`
         );
 
         if (!confirmed) {
@@ -366,7 +493,7 @@ export default function MyFiles({
             setError(
                 errorMessage(
                     cause,
-                    "ওয়ার্কবুক ডিলিট করা যায়নি।"
+                    "Could not delete the workbook."
                 )
             );
         } finally {
@@ -400,12 +527,12 @@ export default function MyFiles({
                             id="alimxl-my-files-title"
                             className="text-lg font-bold text-[#106ebe]"
                         >
-                            আমার ফাইল
+                            My Files
                         </h2>
 
                         <p className="mt-1 text-sm text-gray-600">
-                            এই ডিভাইসে অ্যাপের ভেতরে সেভ করা
-                            ওয়ার্কবুক
+                            Workbooks saved inside the app on this device
+                            
                         </p>
                     </div>
 
@@ -416,15 +543,15 @@ export default function MyFiles({
                         onClick={onClose}
                         className="rounded-md border border-gray-300 px-3 py-2 text-sm hover:bg-gray-100 disabled:opacity-50"
                     >
-                        বন্ধ করুন
+                        Close
                     </button>
                 </header>
 
                 <div className="flex items-center justify-between gap-3 border-b border-gray-200 px-5 py-3">
                     <span className="text-sm text-gray-600">
                         {loading
-                            ? "তালিকা লোড হচ্ছে..."
-                            : `${files.length}টি ওয়ার্কবুক`}
+                            ? "Loading list..."
+                            : `${files.length} ${files.length === 1 ? "workbook" : "workbooks"}`}
                     </span>
 
                     <button
@@ -433,7 +560,7 @@ export default function MyFiles({
                         onClick={() => void refreshFiles()}
                         className="rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-100 disabled:opacity-50"
                     >
-                        তালিকা রিফ্রেশ
+                        Refresh list
                     </button>
                 </div>
 
@@ -448,9 +575,9 @@ export default function MyFiles({
                     <button type="button" disabled={loading || busy}
                         onClick={() => restoreInput.current?.click()}
                         className="rounded-md border border-gray-300 px-3 py-2 disabled:opacity-50">
-                        ব্যাকআপ ফিরিয়ে আনুন
+                        Restore backup
                     </button>
-                    <p className="mt-2 text-xs text-gray-600">এই সংস্করণের ALIMXL backup ফাইল, সর্বোচ্চ ২৫ MiB। ফিরিয়ে আনলে নতুন কপি তৈরি হবে।</p>
+                    <p className="mt-2 text-xs text-gray-600">ALIMXL backup files from this version, up to 25 MiB. Restoring creates a new copy.</p>
                 </div>
                 {notice && <div role="status" className="mx-5 mt-3 rounded border border-green-200 bg-green-50 p-3 text-sm text-green-900">{notice}</div>}
 
@@ -466,13 +593,13 @@ export default function MyFiles({
                 <div className="min-h-0 flex-1 overflow-y-auto p-5">
                     {loading ? (
                         <p role="status" className="text-sm text-gray-600">
-                            অপেক্ষা করুন…
+                            Please wait…
                         </p>
                     ) : files.length === 0 ? (
                         <p className="py-8 text-center text-sm text-gray-600">
                             {error
-                                ? "তালিকা পাওয়া যায়নি। আবার রিফ্রেশ করুন।"
-                                : "এখনো কোনো ওয়ার্কবুক সেভ করা হয়নি।"}
+                                ? "Could not load the list. Please refresh."
+                                : "No workbooks saved yet."}
                         </p>
                     ) : (
                         <ul className="space-y-3">
@@ -492,22 +619,27 @@ export default function MyFiles({
                                                 </p>
 
                                                 <p className="mt-1 text-xs text-gray-500">
-                                                    শেষ সেভ:{" "}
+                                                    Last saved:{" "}
                                                     {formatDate(file.updatedAt)}
                                                 </p>
 
                                                 {isActive && (
                                                     <p className="mt-1 text-xs text-[#106ebe]">
-                                                        বর্তমানে খোলা আছে
+                                                        Currently open
                                                     </p>
                                                 )}
                                             </div>
 
                                             <div className="flex shrink-0 gap-2">
                                                 <button type="button" disabled={busy || loading}
+                                                    onClick={() => void handleUpload(file)}
+                                                    className="rounded-md border border-gray-300 px-3 py-2 text-sm disabled:opacity-50">
+                                                    ☁ Cloud
+                                                </button>
+                                                <button type="button" disabled={busy || loading}
                                                     onClick={() => void handleBackup(file)}
                                                     className="rounded-md border border-gray-300 px-3 py-2 text-sm disabled:opacity-50">
-                                                    ব্যাকআপ
+                                                    Backup
                                                 </button>
                                                 <button
                                                     type="button"
@@ -518,8 +650,8 @@ export default function MyFiles({
                                                     className="rounded-md bg-[#106ebe] px-3 py-2 text-sm text-white hover:bg-[#005a9e] disabled:opacity-50"
                                                 >
                                                     {busyId === file.id
-                                                        ? "অপেক্ষা করুন"
-                                                        : "ওপেন"}
+                                                        ? "Please wait"
+                                                        : "Open"}
                                                 </button>
 
                                                 <button
@@ -530,7 +662,7 @@ export default function MyFiles({
                                                     }
                                                     className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
                                                 >
-                                                    ডিলিট
+                                                    Delete
                                                 </button>
                                             </div>
                                         </div>
@@ -539,10 +671,64 @@ export default function MyFiles({
                             })}
                         </ul>
                     )}
+                <div className="mt-6">
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                        <h3 className="text-sm font-bold text-[#106ebe]">☁ Saved in the cloud</h3>
+                        <button type="button" disabled={busy || cloudState === "loading"}
+                            onClick={() => void refreshCloud()}
+                            className="rounded-md border border-gray-300 px-3 py-1.5 text-xs hover:bg-gray-100 disabled:opacity-50">
+                            Refresh cloud
+                        </button>
+                    </div>
+                    {!cloudAllowed && (
+                        <p className="mb-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                            Saving new files to the cloud is a Pro feature.{" "}
+                            <button type="button" onClick={() => setUpgradeOpen(true)} className="font-semibold underline">
+                                Activate Pro
+                            </button>
+                        </p>
+                    )}
+                    {cloudState === "loading" && <p className="text-sm text-gray-600">Loading cloud list…</p>}
+                    {cloudState === "login" && <p className="text-sm text-gray-600">Sign in to use cloud files.</p>}
+                    {cloudState === "error" && <p className="text-sm text-red-700">Could not load the cloud list. Try refreshing.</p>}
+                    {cloudState === "idle" && cloudFiles.length === 0 && (
+                        <p className="text-sm text-gray-600">Nothing in the cloud yet. Press “☁ Cloud” next to a workbook above.</p>
+                    )}
+                    {cloudFiles.length > 0 && (
+                        <ul className="space-y-3">
+                            {cloudFiles.map((row) => (
+                                <li key={row.id} className="rounded-lg border border-gray-200 p-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="wrap-break-word font-semibold">{row.name}</p>
+                                            <p className="mt-1 text-xs text-gray-500">
+                                                Last saved to cloud: {formatDate(row.updated_at)} · {Math.max(1, Math.round(row.size_bytes / 1024))} KB
+                                            </p>
+                                        </div>
+                                        <div className="flex shrink-0 gap-2">
+                                            {row.kind === "workbook" && (
+                                                <button type="button" disabled={busy}
+                                                    onClick={() => void handleCloudDownload(row)}
+                                                    className="rounded-md bg-[#106ebe] px-3 py-2 text-sm text-white hover:bg-[#005a9e] disabled:opacity-50">
+                                                    {busyId === "cloud:" + row.id ? "Please wait" : "Download to this device"}
+                                                </button>
+                                            )}
+                                            <button type="button" disabled={busy}
+                                                onClick={() => void handleCloudDelete(row)}
+                                                className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50">
+                                                Delete from cloud
+                                            </button>
+                                        </div>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
                 {writeDocs.length > 0 && (
                         <div className="mt-6">
                             <h3 className="mb-2 text-sm font-bold text-[#106ebe]">
-                                ALIMXL Write ডকুমেন্ট
+                                ALIMXL Write documents
                             </h3>
 
                             <ul className="space-y-3">
@@ -559,8 +745,8 @@ export default function MyFiles({
 
                                                 <p className="mt-1 text-xs text-gray-500">
                                                     {doc.at > 0
-                                                        ? "শেষ সেভ: " + formatDate(new Date(doc.at).toISOString())
-                                                        : "এখনো সেভ হয়নি"}
+                                                        ? "Last saved: " + formatDate(new Date(doc.at).toISOString())
+                                                        : "Not saved yet"}
                                                 </p>
                                             </div>
 
@@ -571,7 +757,7 @@ export default function MyFiles({
                                                     onClick={() => openWriteDoc(doc.id)}
                                                     className="rounded-md bg-[#106ebe] px-3 py-2 text-sm text-white hover:bg-[#005a9e] disabled:opacity-50"
                                                 >
-                                                    ওপেন
+                                                    Open
                                                 </button>
 
                                                 <button
@@ -580,7 +766,7 @@ export default function MyFiles({
                                                     onClick={() => deleteWriteDoc(doc.id, doc.name)}
                                                     className="rounded-md border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
                                                 >
-                                                    ডিলিট
+                                                    Delete
                                                 </button>
                                             </div>
                                         </div>
@@ -592,10 +778,10 @@ export default function MyFiles({
                 </div>
 
                 <footer className="border-t border-gray-200 px-5 py-3 text-xs text-gray-600">
-                    এটি ক্লাউড স্টোরেজ নয়। ফাইলগুলো এই ডিভাইসের
-                    স্থানীয় ব্রাউজার স্টোরেজে রাখা হচ্ছে।
+                    Workbooks are stored in this device's browser storage. With Pro, you can also save them to the cloud and open them on other devices.
                 </footer>
             </section>
+            <UpgradeDialog open={upgradeOpen} featureId="cloud-backup" onClose={() => setUpgradeOpen(false)} />
         </div>
     );
 }
