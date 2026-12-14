@@ -27,6 +27,7 @@ import type { Deck, ShapeKind, Slide, SlideElement, SlideLayout, Theme } from ".
 import { saveDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
 import { fileToPicture } from "../lib/present-image";
+import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type DragState = {
@@ -152,6 +153,13 @@ const CSS = `
   .ap-page:last-child{break-after:auto;page-break-after:auto}
 }
 @keyframes apFade{from{opacity:.0}to{opacity:1}}
+.ap-layouts{width:236px;flex:none;overflow-y:auto;padding:20px 12px;background:#dcebe0;border-left:1px solid #cfe3d5}
+.ap-layouts h2{font-size:13px;font-weight:600;margin:0 0 10px;color:#40594a}
+.ap-lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ap-lbtn{padding:2px;border:2px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
+.ap-lbtn:hover{border-color:#9fc4ad}
+.ap-lbtn[aria-pressed="true"]{border-color:#F2B705}
+@media (max-width:800px){.ap-layouts{width:auto;max-height:170px;border-left:none;border-top:1px solid #cfe3d5}}
 @media (max-width:800px){
   .ap-main{flex-direction:column}
   .ap-thumbs{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:8px 12px}
@@ -166,6 +174,7 @@ export function SlideView({
   editable = false,
   onTitle,
   onBody,
+  onMore,
   selectedId = null,
   onSelect,
   onElementChange,
@@ -175,6 +184,7 @@ export function SlideView({
   editable?: boolean;
   onTitle?: (value: string) => void;
   onBody?: (lines: string[]) => void;
+  onMore?: (index: number, lines: string[]) => void;
   selectedId?: string | null;
   onSelect?: (id: string | null) => void;
   onElementChange?: (id: string, patch: { x?: number; y?: number; w?: number; h?: number }, key: string) => void;
@@ -359,6 +369,83 @@ export function SlideView({
     );
   });
 
+  const regionMode = !["title", "content", "section"].includes(slide.layout);
+  const layoutDef = getLayoutDef(slide.layout);
+  const isTextRole = (role: string) => role === "title" || role === "vtitle";
+  const bodyTotal = layoutDef.regions.filter((r) => !isTextRole(r.role)).length;
+  const regionNodes = regionMode
+    ? layoutDef.regions.map((r, i) => {
+        const box: CSSProperties = {
+          position: "absolute",
+          left: `${r.x * 100}%`,
+          top: `${r.y * 100}%`,
+          width: `${r.w * 100}%`,
+          height: `${r.h * 100}%`,
+          boxSizing: "border-box",
+          overflow: "hidden",
+          padding: "0.6cqw",
+          outline: editable ? "0.15cqw dashed rgba(127,127,127,0.4)" : "none",
+          outlineOffset: "-0.15cqw",
+          color: theme.text,
+        };
+        if (isTextRole(r.role)) {
+          const vertical = r.role === "vtitle";
+          const ts: CSSProperties = {
+            fontSize: vertical ? "3.4cqw" : "3.8cqw",
+            fontWeight: 800,
+            lineHeight: 1.15,
+            color: theme.title,
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-word",
+            writingMode: vertical ? "vertical-rl" : undefined,
+            height: vertical ? "100%" : undefined,
+            textAlign: "left",
+          };
+          return (
+            <div key={i} style={box}>
+              {editable ? (
+                <textarea
+                  className="ap-field"
+                  rows={1}
+                  value={slide.title}
+                  placeholder="Click to add title"
+                  aria-label="Slide title"
+                  onChange={(e) => onTitle?.(e.target.value)}
+                  style={ts}
+                />
+              ) : (
+                <div style={ts}>{slide.title}</div>
+              )}
+            </div>
+          );
+        }
+        const slot = layoutDef.regions.slice(0, i).filter((x) => !isTextRole(x.role)).length;
+        const lines = slot === 0 ? slide.body : (slide.more ?? [])[slot - 1] ?? [];
+        const centered = slide.layout === "centered";
+        const bs: CSSProperties = {
+          fontSize: centered ? "3.2cqw" : bodyTotal >= 4 ? "1.9cqw" : bodyTotal >= 2 ? "2.2cqw" : "2.6cqw",
+          lineHeight: 1.4,
+          color: theme.text,
+          textAlign: centered ? "center" : "left",
+          height: "100%",
+        };
+        return (
+          <div key={i} style={box}>
+            <RegionBody
+              lines={lines}
+              editable={editable}
+              onChange={(next) => (slot === 0 ? onBody?.(next) : onMore?.(slot - 1, next))}
+              style={bs}
+              hint="Click to add text"
+              bullets={!centered}
+              theme={theme}
+              label={`Slide text ${slot + 1}, one bullet per line`}
+            />
+          </div>
+        );
+      })
+    : null;
+
   return (
     <div
       ref={rootRef}
@@ -366,6 +453,12 @@ export function SlideView({
       style={{ background: theme.background }}
       onPointerDown={editable ? () => onSelect?.(null) : undefined}
     >
+      {regionMode ? (
+        <>
+          {regionNodes}
+          {elementNodes}
+        </>
+      ) : (
       <div style={{ ...frame, position: "absolute", inset: 0, display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
       {editable ? (
         <textarea
@@ -413,7 +506,119 @@ export function SlideView({
       )}
       {elementNodes}
       </div>
+      )}
     </div>
+  );
+}
+
+function RegionBody({
+  lines,
+  editable,
+  onChange,
+  style,
+  hint,
+  bullets,
+  theme,
+  label,
+}: {
+  lines: string[];
+  editable: boolean;
+  onChange?: (lines: string[]) => void;
+  style: CSSProperties;
+  hint: string;
+  bullets: boolean;
+  theme: Theme;
+  label: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const shown = lines.filter((line) => line.trim() !== "");
+  if (editable && editing) {
+    return (
+      <textarea
+        className="ap-field"
+        autoFocus
+        rows={3}
+        value={lines.join("\n")}
+        aria-label={label}
+        onChange={(e) => onChange?.(e.target.value.split("\n"))}
+        onBlur={() => setEditing(false)}
+        onFocus={(e) => {
+          const end = e.currentTarget.value.length;
+          e.currentTarget.setSelectionRange(end, end);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.blur();
+        }}
+        style={style}
+      />
+    );
+  }
+  return (
+    <div
+      className={editable ? "ap-click" : undefined}
+      role={editable ? "button" : undefined}
+      tabIndex={editable ? 0 : undefined}
+      onClick={editable ? () => setEditing(true) : undefined}
+      onFocus={editable ? () => setEditing(true) : undefined}
+      style={style}
+    >
+      {shown.length === 0 ? (
+        editable ? <span style={{ opacity: 0.4 }}>{hint}</span> : null
+      ) : bullets ? (
+        <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+          {shown.map((line, i) => (
+            <li key={i} style={{ display: "flex", gap: "1.2cqw", marginBottom: "0.8cqw" }}>
+              <span style={{ flex: "none", width: "0.9cqw", height: "0.9cqw", marginTop: "0.7cqw", borderRadius: "0.25cqw", background: theme.accent }} />
+              <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{line}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        shown.map((line, i) => (
+          <div key={i} style={{ whiteSpace: "pre-wrap" }}>
+            {line}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: SlideLayout) => void }) {
+  return (
+    <aside className="ap-layouts" aria-label="Layouts">
+      <h2>Layouts</h2>
+      <div className="ap-lgrid">
+        {GALLERY_LAYOUTS.map((def) => (
+          <button
+            key={def.id}
+            type="button"
+            className="ap-lbtn"
+            aria-pressed={def.id === current}
+            title={def.name}
+            aria-label={def.name}
+            onClick={() => onPick(def.id as SlideLayout)}
+          >
+            <span style={{ display: "block", position: "relative", aspectRatio: "16 / 9", background: "#fff", borderRadius: 4, overflow: "hidden" }}>
+              {def.regions.map((r, i) => (
+                <span
+                  key={i}
+                  style={{
+                    position: "absolute",
+                    left: `${r.x * 100}%`,
+                    top: `${r.y * 100}%`,
+                    width: `${r.w * 100}%`,
+                    height: `${r.h * 100}%`,
+                    background: r.role === "title" || r.role === "vtitle" ? "#107C41" : "#bcd7c4",
+                    borderRadius: 1,
+                  }}
+                />
+              ))}
+            </span>
+          </button>
+        ))}
+      </div>
+    </aside>
   );
 }
 
@@ -759,24 +964,6 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
           <div className="ap-cap">Slides</div>
         </div>
 
-        <div className="ap-group">
-          <div className="ap-row">
-            <select
-              className="ap-select"
-              aria-label="Slide layout"
-              value={slide.layout}
-              onChange={(e) => {
-                const layout = e.target.value as SlideLayout;
-                edit((d) => updateSlide(d, active, { layout }));
-              }}
-            >
-              <option value="title">Title slide</option>
-              <option value="content">Title and content</option>
-              <option value="section">Section header</option>
-            </select>
-          </div>
-          <div className="ap-cap">Layout</div>
-        </div>
 
         <div className="ap-group">
           <div className="ap-row">
@@ -883,6 +1070,12 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               onElementChange={(id, patch, key) => edit((d) => updateElement(d, active, id, patch), key)}
               onTitle={(title) => edit((d) => updateSlide(d, active, { title }), `title:${slide.id}`)}
               onBody={(body) => edit((d) => updateSlide(d, active, { body }), `body:${slide.id}`)}
+              onMore={(k, lines) => {
+                const more = (slide.more ?? []).slice();
+                while (more.length <= k) more.push([]);
+                more[k] = lines;
+                edit((d) => updateSlide(d, active, { more }), `more:${slide.id}:${k}`);
+              }}
             />
           </div>
           <div className="ap-notes">
@@ -898,6 +1091,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             />
           </div>
         </section>
+        <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
       </div>
 
       <footer className="ap-status">
