@@ -135,7 +135,7 @@ export default function UpgradeDialog({ open, featureId, onClose }: UpgradeDialo
           )}
 
           <Link href="/settings" onClick={close} className={secondaryClass}>
-            লাইসেন্স সেটিংস
+            License settings
           </Link>
 
           <button
@@ -144,7 +144,7 @@ export default function UpgradeDialog({ open, featureId, onClose }: UpgradeDialo
             onClick={close}
             className="inline-flex items-center rounded-xl px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-100"
           >
-            {started ? "Done" : "বন্ধ করুন"}
+            {started ? "Done" : "Close"}
           </button>
         </div>
       </div>

@@ -874,16 +874,15 @@ export const PRO_FEATURES: Record<string, ProFeature> = {
       "প্রিমিয়াম টেমপ্লেট Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
   },
 
-  // ⚠️ এই ফিচার সফটওয়্যারে নেই (বর্তমানে শুধু লোকাল/ডিভাইস ব্যাকআপ আছে, ক্লাউড সিঙ্ক নেই)। বানানো শেষ হলে এই কমেন্ট মুছে ready: true করুন।
   "cloud-backup": {
     id: "cloud-backup",
-    title: "ক্লাউড ব্যাকআপ ও সিঙ্ক",
-    description: "ওয়ার্কবুক ক্লাউডে সংরক্ষণ, পুনরুদ্ধার ও একাধিক ডিভাইসে সিঙ্ক করুন।",
+    title: "Cloud backup & sync",
+    description: "Save workbooks to the cloud, restore them, and sync across devices.",
     category: "template",
-    ready: false,
-    lockTitle: "ক্লাউড ব্যাকআপ ও সিঙ্ক Pro ফিচার",
+    ready: true,
+    lockTitle: "Cloud backup & sync is a Pro feature",
     lockMessage:
-      "ক্লাউড ব্যাকআপ ও সিঙ্ক Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
+      "Cloud backup & sync is available with Pro. Activate or renew Pro to use it.",
   },
 
   // ⚠️ এটি সফটওয়্যারের ফিচার নয়, সেবা। সহায়তা চ্যানেল চালু হলে এই কমেন্ট মুছে ready: true করুন।
