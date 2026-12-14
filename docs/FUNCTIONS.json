@@ -1815,6 +1815,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentEditor.tsx",
         "components/SharedWorkbookView.tsx",
         "components/SiteStats.tsx",
         "lib/batch1-functions.mjs",
@@ -2749,6 +2750,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentEditor.tsx",
         "components/SharedWorkbookView.tsx",
         "components/WriteEditor.tsx",
         "lib/built-in-templates.ts",
@@ -3062,6 +3064,7 @@
         "components/AccountMenu.tsx",
         "components/AiAssistant.tsx",
         "components/AlimxlHome.tsx",
+        "components/PresentEditor.tsx",
         "components/SiteStats.tsx",
         "components/WriteEditor.tsx",
         "lib/formula-core.mjs",
@@ -3214,6 +3217,7 @@
       "files": [
         "app/page.tsx",
         "components/EnglishChat.tsx",
+        "components/PresentEditor.tsx",
         "lib/batch1-functions.mjs",
         "lib/built-in-templates.ts",
         "lib/extra-functions-3.mjs",
@@ -3373,6 +3377,7 @@
         "app/page.tsx",
         "components/AlimxlHome.tsx",
         "components/OfflineSetup.tsx",
+        "components/PresentEditor.tsx",
         "components/SettingsProvider.tsx",
         "components/WelcomeScreen.tsx",
         "components/WriteEditor.tsx",
@@ -4930,6 +4935,7 @@
         "components/MyFiles.tsx",
         "components/OfflineSetup.tsx",
         "components/PdfTableImport.tsx",
+        "components/PresentEditor.tsx",
         "components/ProLicenseSection.tsx",
         "components/SiteStats.tsx",
         "components/UpgradeDialog.tsx",

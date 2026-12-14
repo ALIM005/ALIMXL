@@ -1,0 +1,600 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Play, Plus, Redo2, Trash2, Undo2 } from "lucide-react";
+import {
+  MAX_SLIDES,
+  THEMES,
+  addSlide,
+  deleteSlide,
+  duplicateSlide,
+  getTheme,
+  moveSlide,
+  renameDeck,
+  setTheme,
+  updateSlide,
+} from "../lib/present-model.mjs";
+import type { Deck, Slide, SlideLayout, Theme } from "../lib/present-model.mjs";
+
+type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
+type Action =
+  | { type: "edit"; update: (deck: Deck) => Deck; key: string; now: number }
+  | { type: "undo" }
+  | { type: "redo" };
+
+const INITIAL_STATE: HistoryState = {
+  past: [],
+  present: {
+    version: 1,
+    id: "deck_new",
+    name: "Untitled presentation",
+    themeId: "forest-gold",
+    slides: [{ id: "s_first", layout: "title", title: "", body: [], notes: "" }],
+  },
+  future: [],
+  key: "",
+  at: 0,
+};
+
+function reducer(state: HistoryState, action: Action): HistoryState {
+  switch (action.type) {
+    case "edit": {
+      const next = action.update(state.present);
+      if (next === state.present) return state;
+      const merge =
+        action.key !== "" && state.key === action.key && action.now - state.at < 1000 && state.past.length > 0;
+      return {
+        past: merge ? state.past : [...state.past, state.present].slice(-100),
+        present: next,
+        future: [],
+        key: action.key,
+        at: action.now,
+      };
+    }
+    case "undo": {
+      if (state.past.length === 0) return state;
+      return {
+        past: state.past.slice(0, -1),
+        present: state.past[state.past.length - 1],
+        future: [state.present, ...state.future],
+        key: "",
+        at: 0,
+      };
+    }
+    case "redo": {
+      if (state.future.length === 0) return state;
+      return {
+        past: [...state.past, state.present],
+        present: state.future[0],
+        future: state.future.slice(1),
+        key: "",
+        at: 0,
+      };
+    }
+    default:
+      return state;
+  }
+}
+
+const CSS = `
+.ap-root{display:flex;flex-direction:column;height:100vh;background:#E9F4EC;color:#0F1F17;font-family:system-ui,-apple-system,"Segoe UI",Inter,sans-serif}
+.ap-title{display:flex;align-items:center;gap:14px;padding:0 16px;height:48px;background:#04290F;color:#fff;flex:none}
+.ap-title a{display:flex;align-items:center;gap:6px;color:#E9F4EC;text-decoration:none;font-size:14px}
+.ap-title a:hover{color:#F2B705}
+.ap-brand{font-weight:800;color:#F2B705;letter-spacing:.2px}
+.ap-name{background:transparent;border:1px solid transparent;border-radius:6px;color:#fff;font-size:15px;padding:5px 8px;min-width:120px;width:min(360px,40vw)}
+.ap-name:hover,.ap-name:focus{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.08);outline:none}
+.ap-ribbon{display:flex;align-items:stretch;gap:4px;padding:6px 12px;background:#fff;border-bottom:1px solid #cfe3d5;flex:none;overflow-x:auto}
+.ap-group{display:flex;flex-direction:column;justify-content:space-between;padding:0 10px;border-right:1px solid #dcebe0}
+.ap-group:last-child{border-right:none}
+.ap-row{display:flex;gap:2px;align-items:center;flex:1}
+.ap-cap{font-size:11px;color:#5a7364;text-align:center;margin-top:2px}
+.ap-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;padding:6px 6px;border:1px solid transparent;border-radius:8px;background:transparent;color:#0F1F17;font-size:12px;cursor:pointer}
+.ap-btn:hover:not(:disabled){background:#E9F4EC;border-color:#cfe3d5}
+.ap-btn:disabled{opacity:.4;cursor:default}
+.ap-btn.primary{background:#107C41;color:#fff}
+.ap-btn.primary:hover:not(:disabled){background:#0b6334;border-color:#0b6334}
+.ap-select{height:32px;border:1px solid #cfe3d5;border-radius:8px;background:#fff;padding:0 8px;font-size:13px;color:#0F1F17}
+.ap-swatch{width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.2);cursor:pointer;padding:0}
+.ap-swatch[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px #F2B705}
+.ap-main{display:flex;flex:1;min-height:0}
+.ap-thumbs{width:208px;flex:none;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px;background:#dcebe0}
+.ap-thumb{display:flex;gap:8px;align-items:flex-start;border:none;background:transparent;padding:0;cursor:pointer;text-align:left}
+.ap-thumb-n{width:18px;flex:none;font-size:12px;color:#40594a;text-align:right;padding-top:2px}
+.ap-thumb-box{flex:1;border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px transparent;transition:box-shadow .12s}
+.ap-thumb:hover .ap-thumb-box{box-shadow:0 0 0 2px #9fc4ad}
+.ap-thumb[aria-current="true"] .ap-thumb-box{box-shadow:0 0 0 3px #F2B705}
+.ap-stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px;overflow-y:auto}
+.ap-canvas{width:100%;max-width:calc((100vh - 370px) * 16 / 9);min-width:280px;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(4,41,15,.22)}
+.ap-notes{width:100%;max-width:calc((100vh - 370px) * 16 / 9);min-width:280px}
+.ap-notes label{display:block;font-size:12px;color:#40594a;margin-bottom:4px}
+.ap-notes textarea{width:100%;height:76px;resize:vertical;border:1px solid #cfe3d5;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#0F1F17}
+.ap-status{display:flex;justify-content:space-between;gap:12px;padding:5px 14px;background:#107C41;color:#fff;font-size:12px;flex:none}
+.ap-slide{container-type:inline-size;aspect-ratio:16/9;position:relative;overflow:hidden;width:100%;display:flex;flex-direction:column}
+.ap-field{display:block;width:100%;background:transparent;border:none;padding:0;margin:0;color:inherit;font-family:inherit;resize:none;overflow:hidden;field-sizing:content;border-radius:.6cqw}
+.ap-field:focus{outline:.25cqw dashed rgba(127,127,127,.7);outline-offset:.5cqw}
+.ap-field::placeholder{color:currentColor;opacity:.4}
+.ap-click{cursor:text;border-radius:.6cqw}
+.ap-click:hover{outline:.25cqw dashed rgba(127,127,127,.5);outline-offset:.5cqw}
+.ap-show{position:fixed;inset:0;z-index:1000;background:#000;display:grid;place-items:center;cursor:pointer}
+.ap-fade{animation:apFade .25s ease}
+@keyframes apFade{from{opacity:.0}to{opacity:1}}
+@media (max-width:800px){
+  .ap-main{flex-direction:column}
+  .ap-thumbs{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:8px 12px}
+  .ap-thumb{width:140px;flex:none}
+  .ap-canvas,.ap-notes{max-width:100%}
+}
+`;
+
+function SlideView({
+  slide,
+  theme,
+  editable = false,
+  onTitle,
+  onBody,
+}: {
+  slide: Slide;
+  theme: Theme;
+  editable?: boolean;
+  onTitle?: (value: string) => void;
+  onBody?: (lines: string[]) => void;
+}) {
+  const [editingBody, setEditingBody] = useState(false);
+  const isTitle = slide.layout === "title";
+  const isSection = slide.layout === "section";
+  const lines = slide.body.filter((line) => line.trim() !== "");
+  const titleSize = isTitle ? "6.4cqw" : isSection ? "6cqw" : "3.8cqw";
+  const bodySize = "2.6cqw";
+  const align: CSSProperties["textAlign"] = isTitle ? "center" : "left";
+
+  const frame: CSSProperties = {
+    background: theme.background,
+    color: theme.text,
+    padding: isTitle || isSection ? "9cqw" : "5cqw 6cqw",
+    justifyContent: isTitle ? "center" : isSection ? "flex-end" : "flex-start",
+    alignItems: isTitle ? "center" : "stretch",
+  };
+  const titleStyle: CSSProperties = {
+    fontSize: titleSize,
+    fontWeight: 800,
+    lineHeight: 1.15,
+    color: theme.title,
+    textAlign: align,
+    whiteSpace: "pre-wrap",
+    wordBreak: "break-word",
+    minHeight: `calc(${titleSize} * 1.15)`,
+  };
+  const bodyStyle: CSSProperties = {
+    fontSize: bodySize,
+    lineHeight: 1.4,
+    color: theme.text,
+    textAlign: align,
+    minHeight: `calc(${bodySize} * 1.4)`,
+  };
+  const bar: CSSProperties = {
+    width: isTitle ? "12cqw" : "8cqw",
+    height: "0.7cqw",
+    borderRadius: "1cqw",
+    background: theme.accent,
+    margin: isTitle ? "2.4cqw auto" : "1.4cqw 0 2.6cqw",
+    flex: "none",
+  };
+  const emptyHint = isTitle ? "Click to add subtitle" : "Click to add text";
+
+  const bodyContent =
+    lines.length === 0 ? (
+      editable ? <span style={{ opacity: 0.4 }}>{emptyHint}</span> : null
+    ) : isTitle ? (
+      lines.map((line, i) => (
+        <div key={i} style={{ whiteSpace: "pre-wrap" }}>
+          {line}
+        </div>
+      ))
+    ) : (
+      <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+        {lines.map((line, i) => (
+          <li key={i} style={{ display: "flex", gap: "1.4cqw", marginBottom: "1cqw" }}>
+            <span
+              style={{
+                flex: "none",
+                width: "1cqw",
+                height: "1cqw",
+                marginTop: "0.95cqw",
+                borderRadius: "0.25cqw",
+                background: theme.accent,
+              }}
+            />
+            <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{line}</span>
+          </li>
+        ))}
+      </ul>
+    );
+
+  return (
+    <div className="ap-slide" style={frame}>
+      {editable ? (
+        <textarea
+          className="ap-field"
+          rows={1}
+          value={slide.title}
+          placeholder="Click to add title"
+          aria-label="Slide title"
+          onChange={(e) => onTitle?.(e.target.value)}
+          style={titleStyle}
+        />
+      ) : (
+        <div style={titleStyle}>{slide.title}</div>
+      )}
+      <div style={bar} />
+      {editable && editingBody ? (
+        <textarea
+          className="ap-field"
+          autoFocus
+          rows={3}
+          value={slide.body.join("\n")}
+          aria-label="Slide text, one bullet per line"
+          onChange={(e) => onBody?.(e.target.value.split("\n"))}
+          onBlur={() => setEditingBody(false)}
+          onFocus={(e) => {
+            const end = e.currentTarget.value.length;
+            e.currentTarget.setSelectionRange(end, end);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") e.currentTarget.blur();
+          }}
+          style={bodyStyle}
+        />
+      ) : (
+        <div
+          className={editable ? "ap-click" : undefined}
+          role={editable ? "button" : undefined}
+          tabIndex={editable ? 0 : undefined}
+          onClick={editable ? () => setEditingBody(true) : undefined}
+          onFocus={editable ? () => setEditingBody(true) : undefined}
+          style={bodyStyle}
+        >
+          {bodyContent}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RibbonButton({
+  icon,
+  label,
+  onClick,
+  disabled,
+  primary,
+  title,
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  primary?: boolean;
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={primary ? "ap-btn primary" : "ap-btn"}
+      onClick={onClick}
+      disabled={disabled}
+      title={title ?? label}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClose: () => void }) {
+  const [i, setI] = useState(start);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const theme = getTheme(deck.themeId);
+  const last = deck.slides.length - 1;
+
+  const next = useCallback(() => {
+    if (i >= last) onClose();
+    else setI(i + 1);
+  }, [i, last, onClose]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      } else if ([" ", "ArrowRight", "ArrowDown", "PageDown", "Enter", "n"].includes(e.key)) {
+        e.preventDefault();
+        next();
+      } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p"].includes(e.key)) {
+        e.preventDefault();
+        setI(Math.max(0, i - 1));
+      } else if (e.key === "Home") {
+        setI(0);
+      } else if (e.key === "End") {
+        setI(last);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [i, last, next, onClose]);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    let entered = false;
+    const onFullscreen = () => {
+      if (document.fullscreenElement) entered = true;
+      else if (entered) onClose();
+    };
+    document.addEventListener("fullscreenchange", onFullscreen);
+    const request = el?.requestFullscreen?.();
+    if (request) request.catch(() => {});
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreen);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, [onClose]);
+
+  return (
+    <div ref={rootRef} className="ap-show" onClick={next} role="dialog" aria-label="Slide show">
+      <div key={i} className="ap-fade" style={{ width: "min(100vw, calc(100vh * 16 / 9))" }}>
+        <SlideView slide={deck.slides[i]} theme={theme} />
+      </div>
+      <div
+        aria-live="polite"
+        style={{ position: "fixed", right: 16, bottom: 12, color: "#fff", opacity: 0.5, fontSize: 13 }}
+      >
+        {i + 1} / {deck.slides.length}
+      </div>
+    </div>
+  );
+}
+
+export default function PresentEditor() {
+  const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
+  const [index, setIndex] = useState(0);
+  const [show, setShow] = useState<number | null>(null);
+
+  const deck = state.present;
+  const count = deck.slides.length;
+  const active = Math.min(index, count - 1);
+  const slide = deck.slides[active];
+  const theme = getTheme(deck.themeId);
+  const dirty = state.past.length > 0;
+
+  const edit = useCallback((update: (d: Deck) => Deck, key = "") => {
+    dispatch({ type: "edit", update, key, now: Date.now() });
+  }, []);
+  const closeShow = useCallback(() => setShow(null), []);
+
+  const newSlide = () => {
+    if (count >= MAX_SLIDES) return;
+    edit((d) => addSlide(d, active + 1, "content"));
+    setIndex(active + 1);
+  };
+  const duplicate = () => {
+    if (count >= MAX_SLIDES) return;
+    edit((d) => duplicateSlide(d, active));
+    setIndex(active + 1);
+  };
+  const remove = () => {
+    if (count <= 1) return;
+    edit((d) => deleteSlide(d, active));
+    setIndex(Math.min(active, count - 2));
+  };
+  const move = (step: number) => {
+    const to = active + step;
+    if (to < 0 || to >= count) return;
+    edit((d) => moveSlide(d, active, to));
+    setIndex(to);
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    if (show !== null) return;
+    const t = e.target as HTMLElement | null;
+    const typing =
+      !!t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.key.toLowerCase();
+    if (mod && k === "z" && !e.shiftKey) {
+      e.preventDefault();
+      dispatch({ type: "undo" });
+    } else if (mod && (k === "y" || (k === "z" && e.shiftKey))) {
+      e.preventDefault();
+      dispatch({ type: "redo" });
+    } else if (mod && k === "m") {
+      e.preventDefault();
+      newSlide();
+    } else if (mod && k === "d") {
+      e.preventDefault();
+      duplicate();
+    } else if (e.key === "F5") {
+      e.preventDefault();
+      setShow(e.shiftKey ? active : 0);
+    } else if (typing || mod || e.altKey) {
+      return;
+    } else if (e.key === "Delete") {
+      e.preventDefault();
+      remove();
+    } else if (e.key === "ArrowDown" || e.key === "PageDown") {
+      e.preventDefault();
+      setIndex(Math.min(active + 1, count - 1));
+    } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+      e.preventDefault();
+      setIndex(Math.max(active - 1, 0));
+    }
+  };
+  const keyHandler = useRef(onKey);
+  useEffect(() => {
+    keyHandler.current = onKey;
+  });
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => keyHandler.current(e);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  useEffect(() => {
+    document.getElementById(`ap-thumb-${active}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
+
+  return (
+    <div className="ap-root">
+      <style>{CSS}</style>
+
+      <header className="ap-title">
+        <Link href="/">
+          <ArrowLeft size={16} aria-hidden />
+          Home
+        </Link>
+        <span className="ap-brand">ALIMXL Present</span>
+        <input
+          key={deck.name}
+          className="ap-name"
+          defaultValue={deck.name}
+          aria-label="Presentation name"
+          maxLength={120}
+          onBlur={(e) => {
+            if (e.target.value.trim() === "") e.target.value = deck.name;
+            else edit((d) => renameDeck(d, e.target.value));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+        />
+      </header>
+
+      <div className="ap-ribbon" role="toolbar" aria-label="Presentation tools">
+        <div className="ap-group">
+          <div className="ap-row">
+            <RibbonButton primary icon={<Plus size={20} />} label="New Slide" title="New slide (Ctrl+M)" onClick={newSlide} disabled={count >= MAX_SLIDES} />
+            <RibbonButton icon={<Copy size={18} />} label="Duplicate" title="Duplicate slide (Ctrl+D)" onClick={duplicate} disabled={count >= MAX_SLIDES} />
+            <RibbonButton icon={<Trash2 size={18} />} label="Delete" title="Delete slide (Delete)" onClick={remove} disabled={count <= 1} />
+            <RibbonButton icon={<ArrowUp size={18} />} label="Move up" onClick={() => move(-1)} disabled={active === 0} />
+            <RibbonButton icon={<ArrowDown size={18} />} label="Move down" onClick={() => move(1)} disabled={active === count - 1} />
+          </div>
+          <div className="ap-cap">Slides</div>
+        </div>
+
+        <div className="ap-group">
+          <div className="ap-row">
+            <select
+              className="ap-select"
+              aria-label="Slide layout"
+              value={slide.layout}
+              onChange={(e) => {
+                const layout = e.target.value as SlideLayout;
+                edit((d) => updateSlide(d, active, { layout }));
+              }}
+            >
+              <option value="title">Title slide</option>
+              <option value="content">Title and content</option>
+              <option value="section">Section header</option>
+            </select>
+          </div>
+          <div className="ap-cap">Layout</div>
+        </div>
+
+        <div className="ap-group">
+          <div className="ap-row">
+            <RibbonButton icon={<Undo2 size={18} />} label="Undo" title="Undo (Ctrl+Z)" onClick={() => dispatch({ type: "undo" })} disabled={state.past.length === 0} />
+            <RibbonButton icon={<Redo2 size={18} />} label="Redo" title="Redo (Ctrl+Y)" onClick={() => dispatch({ type: "redo" })} disabled={state.future.length === 0} />
+          </div>
+          <div className="ap-cap">Edit</div>
+        </div>
+
+        <div className="ap-group">
+          <div className="ap-row" style={{ gap: 8, padding: "0 4px" }}>
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="ap-swatch"
+                aria-pressed={t.id === deck.themeId}
+                aria-label={`Theme: ${t.name}`}
+                title={t.name}
+                onClick={() => edit((d) => setTheme(d, t.id))}
+                style={{ background: `linear-gradient(135deg, ${t.background} 55%, ${t.title} 55%)` }}
+              />
+            ))}
+          </div>
+          <div className="ap-cap">Design</div>
+        </div>
+
+        <div className="ap-group">
+          <div className="ap-row">
+            <RibbonButton icon={<Play size={18} />} label="From Beginning" title="From beginning (F5)" onClick={() => setShow(0)} />
+            <RibbonButton icon={<Play size={18} />} label="From Current" title="From current slide (Shift+F5)" onClick={() => setShow(active)} />
+          </div>
+          <div className="ap-cap">Slide Show</div>
+        </div>
+      </div>
+
+      <div className="ap-main">
+        <nav className="ap-thumbs" aria-label="Slides">
+          {deck.slides.map((s, i) => (
+            <button
+              key={s.id}
+              id={`ap-thumb-${i}`}
+              type="button"
+              className="ap-thumb"
+              aria-current={i === active}
+              aria-label={`Slide ${i + 1}`}
+              onClick={() => setIndex(i)}
+            >
+              <span className="ap-thumb-n">{i + 1}</span>
+              <span className="ap-thumb-box">
+                <SlideView slide={s} theme={theme} />
+              </span>
+            </button>
+          ))}
+        </nav>
+
+        <section className="ap-stage">
+          <div className="ap-canvas">
+            <SlideView
+              slide={slide}
+              theme={theme}
+              editable
+              onTitle={(title) => edit((d) => updateSlide(d, active, { title }), `title:${slide.id}`)}
+              onBody={(body) => edit((d) => updateSlide(d, active, { body }), `body:${slide.id}`)}
+            />
+          </div>
+          <div className="ap-notes">
+            <label htmlFor="ap-notes">Notes</label>
+            <textarea
+              id="ap-notes"
+              value={slide.notes}
+              placeholder="Click to add notes"
+              onChange={(e) => {
+                const notes = e.target.value;
+                edit((d) => updateSlide(d, active, { notes }), `notes:${slide.id}`);
+              }}
+            />
+          </div>
+        </section>
+      </div>
+
+      <footer className="ap-status">
+        <span>
+          Slide {active + 1} of {count} · {theme.name}
+        </span>
+        <span>{dirty ? "Unsaved changes — saving arrives in the next update" : "No changes yet"}</span>
+      </footer>
+
+      {show !== null ? <SlideShow deck={deck} start={Math.min(show, count - 1)} onClose={closeShow} /> : null}
+    </div>
+  );
+}
