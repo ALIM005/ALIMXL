@@ -796,7 +796,7 @@ export default function MyFiles({
                 </div>
 
                 <footer className="border-t border-gray-200 px-5 py-3 text-xs text-gray-600">
-                    Workbooks are stored in this device's browser storage. With Pro, you can also save them to the cloud and open them on other devices.
+                    Workbooks are stored in this device&apos;s browser storage. With Pro, you can also save them to the cloud and open them on other devices.
                 </footer>
             </section>
             <UpgradeDialog open={upgradeOpen} featureId="cloud-backup" onClose={() => setUpgradeOpen(false)} />
