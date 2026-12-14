@@ -1814,6 +1814,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/SharedWorkbookView.tsx",
         "components/SiteStats.tsx",
         "lib/batch1-functions.mjs",
         "lib/print-frame.ts",
@@ -2747,12 +2748,15 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/SharedWorkbookView.tsx",
         "components/WriteEditor.tsx",
         "lib/built-in-templates.ts",
         "lib/direct-pdf.ts",
         "lib/formula-core.mjs",
         "lib/print-i18n.ts",
         "lib/print-pages.ts",
+        "lib/share-snapshot.d.mts",
+        "lib/share-snapshot.mjs",
         "lib/xlsx-format-io.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
@@ -3963,6 +3967,7 @@
         "lib/missing-features.mjs",
         "lib/print-i18n.ts",
         "lib/print-render.ts",
+        "lib/share-snapshot.mjs",
         "lib/write-docx.ts",
         "lib/xlsx-conditional-formatting.mjs",
         "lib/xlsx-data-validation.mjs",
@@ -3996,12 +4001,15 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/SharedWorkbookView.tsx",
         "components/WriteEditor.tsx",
         "lib/built-in-templates.ts",
         "lib/direct-pdf.ts",
         "lib/formula-core.mjs",
         "lib/print-i18n.ts",
         "lib/print-pages.ts",
+        "lib/share-snapshot.d.mts",
+        "lib/share-snapshot.mjs",
         "lib/write-docx.ts",
         "lib/xlsx-format-io.mjs",
         "scripts/generate-result-sheets.mjs"
@@ -4200,6 +4208,7 @@
         "lib/formula-advanced-8.mjs",
         "lib/missing-features.mjs",
         "lib/print-i18n.ts",
+        "lib/share-snapshot.mjs",
         "lib/xlsx-format-io.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
@@ -4211,6 +4220,7 @@
       "files": [
         "app/page.tsx",
         "components/RecoveryDrafts.tsx",
+        "components/SharedWorkbookView.tsx",
         "lib/extra-functions-3.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
