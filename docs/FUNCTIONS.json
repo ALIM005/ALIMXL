@@ -729,6 +729,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentEditor.tsx",
         "lib/big-cells.mjs",
         "lib/built-in-templates.ts",
         "lib/formula-advanced-14.mjs",
