@@ -31,6 +31,7 @@ const CSS = `
 @media (hover:none){.ah-del{opacity:1}}
 .ah-note{margin-top:18px;font-size:14px;color:#40594a}
 .ah-err{margin-top:18px;font-size:14px;color:#8a1c1c}
+.ap-slide{container-type:inline-size;aspect-ratio:16/9;position:relative;overflow:hidden;width:100%;display:flex;flex-direction:column}
 `;
 
 function PresentHome({ onOpen }: { onOpen: (deck: Deck) => void }) {
