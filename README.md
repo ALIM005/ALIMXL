@@ -23,6 +23,11 @@ ALIMXL
 │  │  │  │  └─ route.ts
 │  │  │  └─ reset-password
 │  │  │     └─ route.ts
+│  │  ├─ cloud
+│  │  │  └─ files
+│  │  │     ├─ route.ts
+│  │  │     └─ [id]
+│  │  │        └─ route.ts
 │  │  ├─ license
 │  │  │  ├─ activate
 │  │  │  │  └─ route.ts
@@ -32,7 +37,13 @@ ALIMXL
 │  │  │  │  └─ route.ts
 │  │  │  └─ trial
 │  │  │     └─ route.ts
-│  │  └─ route.ts
+│  │  ├─ reviews
+│  │  │  └─ route.ts
+│  │  ├─ route.ts
+│  │  ├─ stats
+│  │  │  └─ route.ts
+│  │  └─ track
+│  │     └─ route.ts
 │  ├─ business
 │  │  ├─ accounting
 │  │  │  ├─ accounting-shell.tsx
@@ -354,6 +365,7 @@ ALIMXL
 │  ├─ AiVoiceOrb.tsx
 │  ├─ AlimxlHome.tsx
 │  ├─ BusinessHub.tsx
+│  ├─ EnglishChat.tsx
 │  ├─ MyFiles.tsx
 │  ├─ OfflineSetup.tsx
 │  ├─ PdfTableImport.tsx
@@ -372,6 +384,8 @@ ALIMXL
 │  ├─ ProLicenseSection.tsx
 │  ├─ RecoveryDrafts.tsx
 │  ├─ SettingsProvider.tsx
+│  ├─ SiteStats.tsx
+│  ├─ SiteTracker.tsx
 │  ├─ UpgradeDialog.tsx
 │  ├─ VoiceButton.tsx
 │  ├─ WelcomeGate.tsx
@@ -397,6 +411,7 @@ ALIMXL
 ├─ eslint.config.mjs
 ├─ lib
 │  ├─ ai
+│  │  ├─ english-prompt.ts
 │  │  ├─ feature-notes.txt
 │  │  ├─ salary-from-timesheet.ts
 │  │  └─ software-map.ts
@@ -411,6 +426,11 @@ ALIMXL
 │  ├─ business-modules.ts
 │  ├─ chart-geometry.d.mts
 │  ├─ chart-geometry.mjs
+│  ├─ cloud-access.ts
+│  ├─ cloud-codec.d.mts
+│  ├─ cloud-codec.mjs
+│  ├─ cloud-limits.d.mts
+│  ├─ cloud-limits.mjs
 │  ├─ copy-cells.ts
 │  ├─ copy-pdf-assets.mjs
 │  ├─ csv-chunked.mjs
@@ -471,6 +491,7 @@ ALIMXL
 │  ├─ spill-engine.mjs
 │  ├─ spill-functions.mjs
 │  ├─ stamp-sw-release.mjs
+│  ├─ stats-i18n.ts
 │  ├─ use-license.ts
 │  ├─ use-plan.ts
 │  ├─ use-session.ts
@@ -722,11 +743,14 @@ ALIMXL
 │  ├─ missing-functions.mjs
 │  └─ production-check.mjs
 ├─ supabase
+│  ├─ cloud_files.sql
 │  ├─ license_grants.sql
-│  └─ license_trials.sql
+│  ├─ license_trials.sql
+│  └─ site_stats.sql
 ├─ tests
 │  ├─ big-cells.test.mjs
 │  ├─ chart-geometry.test.mjs
+│  ├─ cloud.test.mjs
 │  ├─ extra-50.test.mjs
 │  ├─ formula-advanced.batch1.test.mjs
 │  ├─ formula-advanced.batch2.test.mjs
