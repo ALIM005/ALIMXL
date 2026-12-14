@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2 } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_HEIGHT,
@@ -153,13 +153,32 @@ const CSS = `
   .ap-page:last-child{break-after:auto;page-break-after:auto}
 }
 @keyframes apFade{from{opacity:.0}to{opacity:1}}
-.ap-layouts{width:236px;flex:none;overflow-y:auto;padding:20px 12px;background:#dcebe0;border-left:1px solid #cfe3d5}
-.ap-layouts h2{font-size:13px;font-weight:600;margin:0 0 10px;color:#40594a}
+.ap-dock{position:relative;flex:none;display:flex;flex-direction:column;overflow-y:auto;background:#dcebe0;border-left:1px solid #cfe3d5;padding-bottom:16px}
+.ap-dock-grip{position:absolute;left:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2;touch-action:none}
+.ap-dock-grip:hover,.ap-dock-grip:focus-visible{background:rgba(16,124,65,.35);outline:none}
+.ap-dock-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:12px;color:#40594a}
+.ap-dock-btn{display:grid;place-items:center;width:26px;height:26px;border:1px solid transparent;border-radius:6px;background:transparent;color:#40594a;cursor:pointer}
+.ap-dock-btn:hover{background:#cfe3d5}
+.ap-dock-tab{flex:none;width:22px;display:grid;place-items:start center;padding-top:12px;border:none;border-left:1px solid #cfe3d5;background:#dcebe0;color:#40594a;cursor:pointer}
+.ap-dock-tab:hover{background:#cfe3d5}
+.ap-dsec{border-top:1px solid #cfe3d5}
+.ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
+.ap-dsec-h:hover{background:#cfe3d5}
+.ap-dsec-b{padding:4px 12px 12px}
+.ap-hint{margin:0;font-size:12px;color:#5a7364}
+.ap-prop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.ap-stage{container-type:size;align-items:stretch}
+.ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 170px) * 16 / 9)) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
+.ap-zoom{align-self:flex-end;display:flex;align-items:center;gap:4px;flex:none;font-size:12px;color:#40594a}
+.ap-zoom span{min-width:42px;text-align:center}
+.ap-zoom-fit{height:26px;padding:0 10px;border:1px solid #cfe3d5;border-radius:6px;background:#fff;color:#40594a;font:inherit;font-size:12px;cursor:pointer}
+.ap-zoom-fit:hover{background:#cfe3d5}
+@media (max-width:800px){.ap-stage{container-type:inline-size}.ap-canvas,.ap-notes{width:calc(100cqw * var(--ap-zoom,1))}}
 .ap-lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ap-lbtn{padding:2px;border:2px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
 .ap-lbtn:hover{border-color:#9fc4ad}
 .ap-lbtn[aria-pressed="true"]{border-color:#F2B705}
-@media (max-width:800px){.ap-layouts{width:auto;max-height:170px;border-left:none;border-top:1px solid #cfe3d5}}
+@media (max-width:800px){.ap-dock{width:auto!important;max-height:240px;border-left:none;border-top:1px solid #cfe3d5}.ap-dock-grip{display:none}.ap-dock-tab{width:auto;height:28px;border-left:none;border-top:1px solid #cfe3d5;padding-top:0;place-items:center}}
 @media (max-width:800px){
   .ap-main{flex-direction:column}
   .ap-thumbs{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:8px 12px}
@@ -586,8 +605,7 @@ function RegionBody({
 
 function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: SlideLayout) => void }) {
   return (
-    <aside className="ap-layouts" aria-label="Layouts">
-      <h2>Layouts</h2>
+    <div className="ap-layouts-body">
       <div className="ap-lgrid">
         {GALLERY_LAYOUTS.map((def) => (
           <button
@@ -618,7 +636,19 @@ function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: Sl
           </button>
         ))}
       </div>
-    </aside>
+    </div>
+  );
+}
+
+function DockSection({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <section className="ap-dsec">
+      <button type="button" className="ap-dsec-h" aria-expanded={open} onClick={onToggle}>
+        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <span>{title}</span>
+      </button>
+      {open ? <div className="ap-dsec-b">{children}</div> : null}
+    </section>
   );
 }
 
@@ -721,6 +751,29 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [exportMsg, setExportMsg] = useState("");
   const [printing, setPrinting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [dockOpen, setDockOpen] = useState(true);
+  const [dockWidth, setDockWidth] = useState(236);
+  const [sections, setSections] = useState({ props: true, layouts: true });
+  const dockDrag = useRef<{ x: number; w: number } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem("alimxl-present-dock");
+        if (!saved) return;
+        const v = JSON.parse(saved);
+        if (typeof v.open === "boolean") setDockOpen(v.open);
+        if (typeof v.width === "number") setDockWidth(Math.min(480, Math.max(200, v.width)));
+        if (v.sections && typeof v.sections === "object") setSections({ props: v.sections.props !== false, layouts: v.sections.layouts !== false });
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("alimxl-present-dock", JSON.stringify({ open: dockOpen, width: dockWidth, sections }));
+    } catch {}
+  }, [dockOpen, dockWidth, sections]);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -1005,15 +1058,6 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             <RibbonButton icon={<Square size={18} />} label="Box" title="Insert rectangle" onClick={() => insertShape("rect")} />
             <RibbonButton icon={<Circle size={18} />} label="Circle" title="Insert circle or oval" onClick={() => insertShape("ellipse")} />
             <RibbonButton icon={<ArrowRight size={18} />} label="Arrow" title="Insert arrow" onClick={() => insertShape("arrow")} />
-            <input
-              type="color"
-              aria-label="Shape colour"
-              title="Shape colour"
-              value={selected && selected.type === "shape" ? (selected.fill ?? "#1A73E8").toLowerCase() : "#1a73e8"}
-              disabled={!selected || selected.type !== "shape"}
-              onChange={(e) => recolor(e.target.value)}
-              style={{ width: 34, height: 34, padding: 0, border: "1px solid #cfe3d5", borderRadius: 6, background: "#fff", cursor: "pointer", alignSelf: "center" }}
-            />
             <RibbonButton icon={<Trash2 size={18} />} label="Remove" title="Remove selected object (Delete)" onClick={removeSelected} disabled={!selected} />
           </div>
           <div className="ap-cap">Insert</div>
@@ -1059,7 +1103,31 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
           ))}
         </nav>
 
-        <section className="ap-stage">
+        <section className="ap-stage" style={{ "--ap-zoom": zoom } as CSSProperties}>
+          <div className="ap-zoom">
+            <button
+              type="button"
+              className="ap-dock-btn"
+              aria-label="Zoom out"
+              title="Zoom out"
+              onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))}
+            >
+              −
+            </button>
+            <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              className="ap-dock-btn"
+              aria-label="Zoom in"
+              title="Zoom in"
+              onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100))}
+            >
+              +
+            </button>
+            <button type="button" className="ap-zoom-fit" title="Fit slide to window" onClick={() => setZoom(1)}>
+              Fit
+            </button>
+          </div>
           <div className="ap-canvas">
             <SlideView
               slide={slide}
@@ -1091,7 +1159,73 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             />
           </div>
         </section>
-        <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
+        {dockOpen ? (
+          <aside className="ap-dock" aria-label="Side panel" style={{ width: dockWidth }}>
+            <div
+              className="ap-dock-grip"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize side panel"
+              tabIndex={0}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                dockDrag.current = { x: e.clientX, w: dockWidth };
+              }}
+              onPointerMove={(e) => {
+                const d = dockDrag.current;
+                if (!d) return;
+                setDockWidth(Math.round(Math.min(480, Math.max(200, d.w + (d.x - e.clientX)))));
+              }}
+              onPointerUp={() => {
+                dockDrag.current = null;
+              }}
+              onPointerCancel={() => {
+                dockDrag.current = null;
+              }}
+              onDoubleClick={() => setDockWidth(236)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  setDockWidth((w) => Math.min(480, w + 16));
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  setDockWidth((w) => Math.max(200, w - 16));
+                }
+              }}
+            />
+            <div className="ap-dock-head">
+              <span>Side panel</span>
+              <button type="button" className="ap-dock-btn" onClick={() => setDockOpen(false)} aria-label="Hide side panel" title="Hide side panel">
+                <ChevronsRight size={16} />
+              </button>
+            </div>
+            <DockSection title="Properties" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>
+              {selected && selected.type === "shape" ? (
+                <label className="ap-prop">
+                  <span>Shape colour</span>
+                  <input
+                    type="color"
+                    aria-label="Shape colour"
+                    value={(selected.fill ?? "#1A73E8").toLowerCase()}
+                    onChange={(e) => recolor(e.target.value)}
+                    style={{ width: 40, height: 30, padding: 0, border: "1px solid #cfe3d5", borderRadius: 6, background: "#fff", cursor: "pointer" }}
+                  />
+                </label>
+              ) : selected ? (
+                <p className="ap-hint">Picture selected. Drag to move, or drag a corner to resize.</p>
+              ) : (
+                <p className="ap-hint">Select a picture or shape to see its options here.</p>
+              )}
+            </DockSection>
+            <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
+              <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
+            </DockSection>
+          </aside>
+        ) : (
+          <button type="button" className="ap-dock-tab" onClick={() => setDockOpen(true)} aria-label="Show side panel" title="Show side panel">
+            <ChevronsLeft size={16} />
+          </button>
+        )}
       </div>
 
       <footer className="ap-status">
