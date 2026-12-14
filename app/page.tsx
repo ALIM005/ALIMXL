@@ -13173,6 +13173,49 @@ export default function ExcelStudioPage() {
     }
   };
 
+  const handleEmailWorkbook = async (): Promise<void> => {
+    if (!hasFeature("share-email")) {
+      setUpgradeFeatureId("share-email");
+      return;
+    }
+    try {
+      showToast("Preparing workbook…");
+      setLastUsedRowCache(new WeakMap<object, number>());
+      let blob: Blob;
+      try {
+        blob = await exportXlsxWorkbook({
+          sheets,
+          namedRanges: workbookNamedRanges,
+          helpers: {
+            getCellValueInSheet,
+            normalizeDigitsOutsideQuotes,
+            parseDateTextToSerial,
+            strictNumber,
+            findCurrency,
+            FORMULA_ERRORS,
+          },
+          options: {
+            maxRows: MAX_ROWS,
+            maxCols: MAX_COLS,
+            defaultRows: DEFAULT_ROWS,
+            defaultCols: DEFAULT_COLS,
+          },
+        });
+      } finally {
+        setLastUsedRowCache(null);
+      }
+      const fileName = (workbookName.trim() || "workbook").replace(/[<>:"/|?*]/g, "_") + ".xlsx";
+      downloadBlobFile(blob, fileName);
+      const subject = workbookName.trim() || "ALIMXL Workbook";
+      const body = "Please find the attached workbook: " + fileName;
+      window.location.href = "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      showToast('"' + fileName + '" downloaded. Attach it to the email that just opened.');
+    } catch (error) {
+      console.error("ALIMXL email workbook failed:", error);
+      showToast("Email failed: " + (error instanceof Error ? error.message : String(error)));
+    }
+  };
+
   const handleExportAlimxl = async (): Promise<void> => {
     try {
       const createBlob = async (): Promise<Blob> => {
@@ -17556,6 +17599,23 @@ export default function ExcelStudioPage() {
                     }}
                   >
                     PDF
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center gap-2 px-4 py-1.5 text-left text-[13px] text-black hover:bg-[#F3F2F1]"
+                    style={{ color: "#000000", WebkitTextFillColor: "#000000" }}
+                    onClick={() => {
+                      setShowShareMenu(false);
+                      void handleEmailWorkbook();
+                    }}
+                  >
+                    Email workbook (.xlsx)
+                    {!hasFeature("share-email") && (
+                      <span className="rounded bg-[#107C41] px-1 py-0.5 text-[10px] font-bold leading-none" style={{ color: "#FFFFFF", WebkitTextFillColor: "#FFFFFF" }}>
+                        PRO
+                      </span>
+                    )}
                   </button>
                 </div>
               </>
