@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2 } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_HEIGHT,
@@ -12,6 +12,7 @@ import {
   addElement,
   addSlide,
   createImageElement,
+  createShapeElement,
   deleteElement,
   deleteSlide,
   duplicateSlide,
@@ -22,7 +23,7 @@ import {
   updateElement,
   updateSlide,
 } from "../lib/present-model.mjs";
-import type { Deck, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
+import type { Deck, ShapeKind, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
 import { saveDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
 import { fileToPicture } from "../lib/present-image";
@@ -314,13 +315,27 @@ export function SlideView({
           boxShadow: picked ? "0 0 0 0.25cqw #1A73E8" : "none",
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={el.src}
-          alt={el.alt}
-          draggable={false}
-          style={{ width: "100%", height: "100%", display: "block", objectFit: "fill", pointerEvents: "none", userSelect: "none" }}
-        />
+        {el.type === "shape" ? (
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none", overflow: "visible" }}>
+            {el.kind === "ellipse" ? (
+              <ellipse cx="50" cy="50" rx="50" ry="50" fill={el.fill} />
+            ) : el.kind === "arrow" ? (
+              <polygon points="0,30 62,30 62,0 100,50 62,100 62,70 0,70" fill={el.fill} />
+            ) : (
+              <rect x="0" y="0" width="100" height="100" fill={el.fill} />
+            )}
+          </svg>
+        ) : (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={el.src}
+              alt={el.alt}
+              draggable={false}
+              style={{ width: "100%", height: "100%", display: "block", objectFit: "fill", pointerEvents: "none", userSelect: "none" }}
+            />
+          </>
+        )}
         {picked
           ? HANDLES.map((h) => (
               <span
@@ -546,6 +561,16 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         setSelectedId(element.id);
       })
       .catch((e: unknown) => flash(e instanceof Error ? e.message : "Could not add this picture"));
+  };
+  const insertShape = (kind: ShapeKind) => {
+    const element = createShapeElement(kind);
+    edit((d) => addElement(d, active, element));
+    setSelectedId(element.id);
+  };
+  const recolor = (fill: string) => {
+    if (!selected || selected.type !== "shape") return;
+    const id = selected.id;
+    edit((d) => updateElement(d, active, id, { fill }), `fill:${id}`);
   };
   const removeSelected = () => {
     if (!selected) return;
@@ -790,7 +815,19 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         <div className="ap-group">
           <div className="ap-row">
             <RibbonButton icon={<ImageIcon size={18} />} label="Picture" title="Insert picture (or paste with Ctrl+V)" onClick={() => fileRef.current?.click()} />
-            <RibbonButton icon={<Trash2 size={18} />} label="Remove" title="Remove selected picture (Delete)" onClick={removeSelected} disabled={!selected} />
+            <RibbonButton icon={<Square size={18} />} label="Box" title="Insert rectangle" onClick={() => insertShape("rect")} />
+            <RibbonButton icon={<Circle size={18} />} label="Circle" title="Insert circle or oval" onClick={() => insertShape("ellipse")} />
+            <RibbonButton icon={<ArrowRight size={18} />} label="Arrow" title="Insert arrow" onClick={() => insertShape("arrow")} />
+            <input
+              type="color"
+              aria-label="Shape colour"
+              title="Shape colour"
+              value={selected && selected.type === "shape" ? (selected.fill ?? "#1A73E8").toLowerCase() : "#1a73e8"}
+              disabled={!selected || selected.type !== "shape"}
+              onChange={(e) => recolor(e.target.value)}
+              style={{ width: 34, height: 34, padding: 0, border: "1px solid #cfe3d5", borderRadius: 6, background: "#fff", cursor: "pointer", alignSelf: "center" }}
+            />
+            <RibbonButton icon={<Trash2 size={18} />} label="Remove" title="Remove selected object (Delete)" onClick={removeSelected} disabled={!selected} />
           </div>
           <div className="ap-cap">Insert</div>
           <input
