@@ -168,12 +168,21 @@ const CSS = `
 .ap-hint{margin:0;font-size:12px;color:#5a7364}
 .ap-prop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 .ap-stage{container-type:size;align-items:stretch}
-.ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 170px) * 16 / 9)) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
-.ap-zoom{align-self:flex-end;display:flex;align-items:center;gap:4px;flex:none;font-size:12px;color:#40594a}
+.ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 96px) * 16 / 9)) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
+.ap-zoom{order:3;display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:#fff}
 .ap-zoom span{min-width:42px;text-align:center}
-.ap-zoom-fit{height:26px;padding:0 10px;border:1px solid #cfe3d5;border-radius:6px;background:#fff;color:#40594a;font:inherit;font-size:12px;cursor:pointer}
-.ap-zoom-fit:hover{background:#cfe3d5}
+.ap-zoom-fit{height:22px;padding:0 10px;border:1px solid rgba(255,255,255,.5);border-radius:6px;background:transparent;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+.ap-zoom-fit:hover{background:rgba(255,255,255,.2)}
 @media (max-width:800px){.ap-stage{container-type:inline-size}.ap-canvas,.ap-notes{width:calc(100cqw * var(--ap-zoom,1))}}
+.ap-edge{flex:none;width:16px;display:grid;place-items:center;padding:0;border:none;border-left:1px solid #cfe3d5;border-right:1px solid #cfe3d5;background:#dcebe0;color:#40594a;cursor:pointer}
+.ap-edge:hover{background:#cfe3d5}
+.ap-status .ap-dock-btn{width:22px;height:22px;color:#fff}
+.ap-status .ap-dock-btn:hover{background:rgba(255,255,255,.2)}
+.ap-zoom input[type=range]{width:110px;accent-color:#F2B705}
+.ap-zoom span{min-width:40px;text-align:center}
+.ap-status>span:last-of-type{margin-left:auto;margin-right:16px}
+.ap-notes textarea{height:48px}
+@media (max-width:800px){.ap-edge{width:auto;height:22px;border:none;border-top:1px solid #cfe3d5;border-bottom:1px solid #cfe3d5}.ap-zoom input[type=range]{width:70px}}
 .ap-lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ap-lbtn{padding:2px;border:2px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
 .ap-lbtn:hover{border-color:#9fc4ad}
@@ -756,6 +765,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [sections, setSections] = useState({ props: true, layouts: true });
   const dockDrag = useRef<{ x: number; w: number } | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [thumbsOpen, setThumbsOpen] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -763,6 +773,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         if (!saved) return;
         const v = JSON.parse(saved);
         if (typeof v.open === "boolean") setDockOpen(v.open);
+        if (typeof v.thumbs === "boolean") setThumbsOpen(v.thumbs);
         if (typeof v.width === "number") setDockWidth(Math.min(480, Math.max(200, v.width)));
         if (v.sections && typeof v.sections === "object") setSections({ props: v.sections.props !== false, layouts: v.sections.layouts !== false });
       } catch {}
@@ -771,9 +782,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   }, []);
   useEffect(() => {
     try {
-      window.localStorage.setItem("alimxl-present-dock", JSON.stringify({ open: dockOpen, width: dockWidth, sections }));
+      window.localStorage.setItem("alimxl-present-dock", JSON.stringify({ open: dockOpen, width: dockWidth, sections, thumbs: thumbsOpen }));
     } catch {}
-  }, [dockOpen, dockWidth, sections]);
+  }, [dockOpen, dockWidth, sections, thumbsOpen]);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -1084,6 +1095,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       </div>
 
       <div className="ap-main">
+        {thumbsOpen ? (
         <nav className="ap-thumbs" aria-label="Slides">
           {deck.slides.map((s, i) => (
             <button
@@ -1102,32 +1114,18 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             </button>
           ))}
         </nav>
+        ) : null}
+        <button
+          type="button"
+          className="ap-edge"
+          onClick={() => setThumbsOpen((v) => !v)}
+          aria-label={thumbsOpen ? "Hide slide list" : "Show slide list"}
+          title={thumbsOpen ? "Hide slide list" : "Show slide list"}
+        >
+          {thumbsOpen ? <ChevronsLeft size={14} /> : <ChevronsRight size={14} />}
+        </button>
 
         <section className="ap-stage" style={{ "--ap-zoom": zoom } as CSSProperties}>
-          <div className="ap-zoom">
-            <button
-              type="button"
-              className="ap-dock-btn"
-              aria-label="Zoom out"
-              title="Zoom out"
-              onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))}
-            >
-              −
-            </button>
-            <span aria-live="polite">{Math.round(zoom * 100)}%</span>
-            <button
-              type="button"
-              className="ap-dock-btn"
-              aria-label="Zoom in"
-              title="Zoom in"
-              onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100))}
-            >
-              +
-            </button>
-            <button type="button" className="ap-zoom-fit" title="Fit slide to window" onClick={() => setZoom(1)}>
-              Fit
-            </button>
-          </div>
           <div className="ap-canvas">
             <SlideView
               slide={slide}
@@ -1229,6 +1227,39 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       </div>
 
       <footer className="ap-status">
+        <div className="ap-zoom">
+          <button
+            type="button"
+            className="ap-dock-btn"
+            aria-label="Zoom out"
+            title="Zoom out"
+            onClick={() => setZoom((z) => Math.max(0.5, Math.round((z - 0.1) * 100) / 100))}
+          >
+            −
+          </button>
+          <input
+            type="range"
+            aria-label="Zoom"
+            min={50}
+            max={300}
+            step={5}
+            value={Math.round(zoom * 100)}
+            onChange={(e) => setZoom(Number(e.target.value) / 100)}
+          />
+          <button
+            type="button"
+            className="ap-dock-btn"
+            aria-label="Zoom in"
+            title="Zoom in"
+            onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.1) * 100) / 100))}
+          >
+            +
+          </button>
+          <span aria-live="polite">{Math.round(zoom * 100)}%</span>
+          <button type="button" className="ap-zoom-fit" title="Fit slide to window" onClick={() => setZoom(1)}>
+            Fit
+          </button>
+        </div>
         <span>
           Slide {active + 1} of {count} · {theme.name}{exportMsg ? " · " + exportMsg : ""}
         </span>
