@@ -77,6 +77,33 @@ export default function ComposePage() {
     setTpl("");
   };
 
+  const saveDraft = async () => {
+    if (channel === "Email" && address) {
+      const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      try {
+        const res = await fetch("/api/email/drafts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({
+            to: [{ name: contact?.name, address }],
+            subject,
+            html: esc(body).replace(/\n/g, "<br>"),
+          }),
+        });
+        if (!res.ok) {
+          window.alert(res.status === 401 ? "Please sign in to save drafts to your account." : "Could not save the draft to your account. Check the email address.");
+          return;
+        }
+      } catch {
+        window.alert("Could not reach the server. The draft was not saved.");
+        return;
+      }
+    }
+    log("Draft");
+    setBody("");
+  };
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(body);
@@ -129,7 +156,7 @@ export default function ComposePage() {
         <div className="flex flex-wrap gap-2">
           <button className={btnPrimary} disabled={!ok} onClick={open}>Open in {channel === "Email" ? "email app" : channel === "SMS" ? "SMS app" : "WhatsApp"} and log</button>
           <button className={btnGhost} disabled={!body.trim()} onClick={copy}>Copy text</button>
-          <button className={btnGhost} disabled={!body.trim()} onClick={() => { log("Draft"); setBody(""); }}>Save draft</button>
+          <button className={btnGhost} disabled={!body.trim()} onClick={saveDraft}>Save draft</button>
         </div>
       </div>
     </main>
