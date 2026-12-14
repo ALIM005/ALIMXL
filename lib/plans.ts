@@ -810,13 +810,12 @@ export const PRO_FEATURES: Record<string, ProFeature> = {
       "ভার্সন হিস্ট্রি Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
   },
 
-  // ⚠️ এই ফিচার সফটওয়্যারে নেই। বানানো ও পরীক্ষা শেষ হলে এই কমেন্ট মুছে ready: true করুন।
   "share-readonly-link": {
     id: "share-readonly-link",
     title: "শেয়ার লিংক (শুধু দেখা)",
     description: "লিংকের মাধ্যমে ফাইল শুধু-পড়ার জন্য শেয়ার করুন।",
     category: "security",
-    ready: false,
+    ready: true,
     lockTitle: "শেয়ার লিংক (শুধু দেখা) Pro ফিচার",
     lockMessage:
       "শেয়ার লিংক (শুধু দেখা) Pro সংস্করণের ফিচার। Pro সক্রিয় করুন অথবা নবায়ন করুন।",
