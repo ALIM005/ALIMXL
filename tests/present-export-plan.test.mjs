@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PPTX_HEIGHT, PPTX_WIDTH, planSlide, safeFileName } from "../lib/present-export-plan.mjs";
 import { LAYOUTS, THEMES } from "../lib/present-model.mjs";
+import { getLayoutDef } from "../lib/present-layouts.mjs";
 
 const slide = (layout, extra = {}) => ({ id: "s", layout, title: "Quarterly plan", body: ["One", "Two"], notes: "", ...extra });
 
@@ -10,7 +11,9 @@ test("present export: every layout and theme stays inside the slide", () => {
     for (const layout of LAYOUTS) {
       const plan = planSlide(slide(layout), theme);
       assert.match(plan.background, /^[0-9A-F]{6}$/);
-      assert.ok(plan.elements.length >= 2);
+      const regions = getLayoutDef(layout).regions.length;
+      assert.ok(plan.elements.length >= (regions ? 1 : 0), layout + " has elements");
+      if (!regions) assert.equal(plan.elements.length, 0, layout + " draws nothing");
       for (const el of plan.elements) {
         assert.ok(el.x >= 0 && el.y >= 0, layout + " origin");
         assert.ok(el.x + el.w <= PPTX_WIDTH + 1e-9, layout + " right edge");
