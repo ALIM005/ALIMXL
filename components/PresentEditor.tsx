@@ -155,6 +155,7 @@ const CSS = `
 .ap-field::placeholder{color:currentColor;opacity:.4}
 .ap-click{cursor:text;border-radius:.6cqw}
 .ap-click:hover{outline:.25cqw dashed rgba(127,127,127,.5);outline-offset:.5cqw}
+.ap-field.ap-fill{field-sizing:fixed;overflow:auto}
 .ap-frame{outline:.15cqw dashed rgba(127,127,127,.4);outline-offset:.5cqw}
 .ap-frame[data-active="true"],.ap-frame[data-active="true"]:focus{outline:.25cqw solid #1A73E8;outline-offset:.5cqw}
 .ap-show{position:fixed;inset:0;z-index:1000;background:#000;display:grid;place-items:center;cursor:pointer}
@@ -402,6 +403,7 @@ export function SlideView({
     minHeight: `calc(${titleSize} * 1.15)`,
     ...(heroTitle ? { maxWidth: "46%" } : {}),
   };
+  const fillBody = !isTitle && !isSection;
   const bodyStyle: CSSProperties = {
     fontSize: bodySize,
     ...(rs.bodyFont ? { fontFamily: rs.bodyFont } : {}),
@@ -410,6 +412,9 @@ export function SlideView({
     ...(rs.bodyBold ? { fontWeight: 700 } : {}),
     textAlign: rs.bodyAlign ?? (lines.length === 0 && !isSection && !heroTitle ? "center" : align),
     minHeight: `calc(${bodySize} * 1.4)`,
+    ...(fillBody
+      ? { flex: "1 1 0", minHeight: 0, display: "flex", flexDirection: "column", justifyContent: lines.length === 0 ? "center" : "flex-start" }
+      : {}),
     ...(heroTitle ? { maxWidth: "46%" } : {}),
   };
   const bar: CSSProperties = {
@@ -667,7 +672,7 @@ export function SlideView({
       <div style={bar} />
       {editable && editingBody ? (
         <textarea
-          className="ap-field"
+          className={fillBody ? "ap-field ap-fill" : "ap-field"}
           autoFocus
           rows={3}
           value={slide.body.join("\n")}
