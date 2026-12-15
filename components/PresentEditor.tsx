@@ -155,6 +155,8 @@ const CSS = `
 .ap-field::placeholder{color:currentColor;opacity:.4}
 .ap-click{cursor:text;border-radius:.6cqw}
 .ap-click:hover{outline:.25cqw dashed rgba(127,127,127,.5);outline-offset:.5cqw}
+.ap-frame{outline:.15cqw dashed rgba(127,127,127,.4);outline-offset:.5cqw}
+.ap-frame[data-active="true"],.ap-frame[data-active="true"]:focus{outline:.25cqw solid #1A73E8;outline-offset:.5cqw}
 .ap-show{position:fixed;inset:0;z-index:1000;background:#000;display:grid;place-items:center;cursor:pointer}
 .ap-fade{animation:apFade .25s ease}
 .ap-print{display:none}
@@ -352,6 +354,8 @@ export function SlideView({
   onBody,
   onMore,
   selectedId = null,
+  activeFrame = null,
+  onFrame,
   onSelect,
   onElementChange,
 }: {
@@ -363,6 +367,8 @@ export function SlideView({
   onBody?: (lines: string[]) => void;
   onMore?: (index: number, lines: string[]) => void;
   selectedId?: string | null;
+  activeFrame?: "title" | "body" | null;
+  onFrame?: (frame: "title" | "body" | null) => void;
   onSelect?: (id: string | null) => void;
   onElementChange?: (id: string, patch: { x?: number; y?: number; w?: number; h?: number }, key: string) => void;
 }) {
@@ -562,7 +568,7 @@ export function SlideView({
           boxSizing: "border-box",
           overflow: "hidden",
           padding: "0.6cqw",
-          outline: editable ? "0.15cqw dashed rgba(127,127,127,0.4)" : "none",
+          outline: editable ? (activeFrame === (isTextRole(r.role) ? "title" : "body") ? "0.25cqw solid #1A73E8" : "0.15cqw dashed rgba(127,127,127,0.4)") : "none",
           outlineOffset: "-0.15cqw",
           color: rs.textColor,
         };
@@ -589,6 +595,7 @@ export function SlideView({
                   value={slide.title}
                   placeholder="Click to add Title"
                   aria-label="Slide title"
+                  onFocus={() => onFrame?.("title")}
                   onChange={(e) => onTitle?.(e.target.value)}
                   style={ts}
                 />
@@ -618,6 +625,7 @@ export function SlideView({
               onChange={(next) => (slot === 0 ? onBody?.(next) : onMore?.(slot - 1, next))}
               style={bs}
               hint="Click to add Text"
+              onActivate={() => onFrame?.("body")}
               bullets={!centered}
               theme={theme}
               label={`Slide text ${slot + 1}, one bullet per line`}
@@ -632,7 +640,7 @@ export function SlideView({
       ref={rootRef}
       className="ap-slide"
       style={{ ...masterBackgroundStyle(theme, size, slide.background, slide.layout), aspectRatio: size.w + " / " + size.h }}
-      onPointerDown={editable ? () => onSelect?.(null) : undefined}
+      onPointerDown={editable ? () => { onSelect?.(null); onFrame?.(null); } : undefined}
     >
       {regionMode ? (
         <>
@@ -640,14 +648,16 @@ export function SlideView({
           {elementNodes}
         </>
       ) : (
-      <div style={{ ...frame, position: "absolute", inset: 0, display: "flex", flexDirection: "column", boxSizing: "border-box" }}>
+      <div style={{ ...frame, position: "absolute", inset: 0, display: "flex", flexDirection: "column", boxSizing: "border-box", ...(!isTitle && !isSection ? { gap: "2.2cqw" } : {}) }}>
       {editable ? (
         <textarea
-          className="ap-field"
+          className="ap-field ap-frame"
+          data-active={activeFrame === "title" ? "true" : "false"}
           rows={1}
           value={slide.title}
           placeholder="Click to add Title"
           aria-label="Slide title"
+          onFocus={() => onFrame?.("title")}
           onChange={(e) => onTitle?.(e.target.value)}
           style={titleStyle}
         />
@@ -675,11 +685,12 @@ export function SlideView({
         />
       ) : (
         <div
-          className={editable ? "ap-click" : undefined}
+          className={editable ? "ap-click ap-frame" : undefined}
+          data-active={editable && activeFrame === "body" ? "true" : "false"}
           role={editable ? "button" : undefined}
           tabIndex={editable ? 0 : undefined}
-          onClick={editable ? () => setEditingBody(true) : undefined}
-          onFocus={editable ? () => setEditingBody(true) : undefined}
+          onClick={editable ? () => { setEditingBody(true); onFrame?.("body"); } : undefined}
+          onFocus={editable ? () => { setEditingBody(true); onFrame?.("body"); } : undefined}
           style={bodyStyle}
         >
           {bodyContent}
@@ -711,6 +722,7 @@ function RegionBody({
   bullets,
   theme,
   label,
+  onActivate,
 }: {
   lines: string[];
   editable: boolean;
@@ -720,6 +732,7 @@ function RegionBody({
   bullets: boolean;
   theme: Theme;
   label: string;
+  onActivate?: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const shown = lines.filter((line) => line.trim() !== "");
@@ -749,8 +762,8 @@ function RegionBody({
       className={editable ? "ap-click" : undefined}
       role={editable ? "button" : undefined}
       tabIndex={editable ? 0 : undefined}
-      onClick={editable ? () => setEditing(true) : undefined}
-      onFocus={editable ? () => setEditing(true) : undefined}
+      onClick={editable ? () => { setEditing(true); onActivate?.(); } : undefined}
+      onFocus={editable ? () => { setEditing(true); onActivate?.(); } : undefined}
       style={style}
     >
       {shown.length === 0 ? (
@@ -1190,6 +1203,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [exportMsg, setExportMsg] = useState("");
   const [printing, setPrinting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [frameState, setFrameState] = useState<{ slideId: string; frame: "title" | "body" } | null>(null);
   const [dockOpen, setDockOpen] = useState(true);
   const [dockWidth, setDockWidth] = useState(236);
   const [sections, setSections] = useState({ props: true, layouts: true });
@@ -1235,6 +1249,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const slide = deck.slides[active];
   const theme = getTheme(deck.themeId);
   const selected = slide.elements.find((el) => el.id === selectedId);
+  const activeFrame = frameState && frameState.slideId === slide.id && !selected ? frameState.frame : null;
   const navSlides = filterSlides(deck, navQuery);
   const navElements = filterElements(slide, navQuery);
   const pending = deck !== savedDeck;
@@ -1298,12 +1313,11 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const bodyAlignNow = curStyle.bodyAlign ?? (slide.layout === "centered" ? "center" : slide.layout === "title" && !heroLayout ? "center" : "left");
   const titleBoldNow = curStyle.titleBold ?? true;
   const bodyBoldNow = curStyle.bodyBold ?? false;
-  const textTools = (role: "title" | "body") => {
-    const name = role === "title" ? "Title" : "Body";
+  const alignTool = (role: "title" | "body") => {
+    const name = role === "title" ? "Title" : "Text";
     const align = role === "title" ? titleAlignNow : bodyAlignNow;
-    const bold = role === "title" ? titleBoldNow : bodyBoldNow;
     return (
-      <div className="ap-seg" role="group" aria-label={name + " alignment and bold"}>
+      <div className="ap-seg" role="group" aria-label={name + " alignment"}>
         {ALIGN_OPTIONS.map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -1317,19 +1331,78 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             <Icon size={15} aria-hidden />
           </button>
         ))}
-        <button
-          type="button"
-          className="ap-segbtn"
-          aria-pressed={bold}
-          aria-label={name + " bold"}
-          title={name + ": bold"}
-          onClick={() => setStyle(role === "title" ? { titleBold: bold ? "normal" : "bold" } : { bodyBold: bold ? "normal" : "bold" })}
-        >
-          <BoldIcon size={15} aria-hidden />
-        </button>
       </div>
     );
   };
+  const boldTool = (role: "title" | "body") => {
+    const name = role === "title" ? "Title" : "Text";
+    const bold = role === "title" ? titleBoldNow : bodyBoldNow;
+    return (
+      <button
+        type="button"
+        className="ap-segbtn"
+        aria-pressed={bold}
+        aria-label={name + " bold"}
+        title={name + ": bold"}
+        onClick={() => setStyle(role === "title" ? { titleBold: bold ? "normal" : "bold" } : { bodyBold: bold ? "normal" : "bold" })}
+      >
+        <BoldIcon size={15} aria-hidden />
+      </button>
+    );
+  };
+  const charPanel = (role: "title" | "body") => {
+    const name = role === "title" ? "Title" : "Text";
+    const fontId = (role === "title" ? slide.textStyle?.titleFont : slide.textStyle?.bodyFont) ?? "default";
+    const sizeId = (role === "title" ? slide.textStyle?.titleSize : slide.textStyle?.bodySize) ?? "md";
+    return (
+      <>
+        <label className="ap-prop ap-prop-col">
+          <span>Font</span>
+          <select
+            className="ap-sel"
+            aria-label={name + " font"}
+            value={fontId}
+            onChange={(e) => setStyle(role === "title" ? { titleFont: e.target.value } : { bodyFont: e.target.value })}
+          >
+            {TEXT_FONTS.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="ap-prop ap-prop-col">
+          <span>Size</span>
+          <select
+            className="ap-sel"
+            aria-label={name + " size"}
+            value={sizeId}
+            onChange={(e) => setStyle(role === "title" ? { titleSize: e.target.value } : { bodySize: e.target.value })}
+          >
+            {TEXT_SIZES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="ap-prop">
+          <span>Style</span>
+          <div className="ap-seg">{boldTool(role)}</div>
+        </div>
+        <div className="ap-prop">
+          <span>Colour</span>
+          <ColorField
+            label={name + " text colour"}
+            value={role === "title" ? curStyle.titleColor : curStyle.textColor}
+            themeColors={themeColors}
+            onChange={(c) => setStyle(role === "title" ? { titleColor: c } : { textColor: c })}
+          />
+        </div>
+      </>
+    );
+  };
+
   const [recentMasters, setRecentMasters] = useState<string[]>([]);
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1696,6 +1769,8 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               theme={theme}
               editable
               selectedId={selected ? selected.id : null}
+              activeFrame={activeFrame}
+              onFrame={(f) => setFrameState(f ? { slideId: slide.id, frame: f } : null)}
               onSelect={setSelectedId}
               onElementChange={(id, patch, key) => edit((d) => updateElement(d, active, id, patch), key)}
               onTitle={(title) => edit((d) => updateSlide(d, active, { title }), `title:${slide.id}`)}
@@ -1764,6 +1839,8 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             </div>
             {panel === "properties" ? (
               <>
+            {activeFrame === null ? (
+            <>
             <section className="ap-dsec" aria-label="Slide">
               <div className="ap-dsec-b">
                 <h3 className="ap-nav-h">Slide</h3>
@@ -1809,75 +1886,35 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
               <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
             </DockSection>
-            <section className="ap-dsec" aria-label="Text">
-              <div className="ap-dsec-b">
-                <h3 className="ap-nav-h">Text</h3>
-                <label className="ap-prop ap-prop-col">
-                  <span>Title font</span>
-                  <select className="ap-sel" aria-label="Title font" value={slide.textStyle?.titleFont ?? "default"} onChange={(e) => setStyle({ titleFont: e.target.value })}>
-                    {TEXT_FONTS.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="ap-prop ap-prop-col">
-                  <span>Title size</span>
-                  <select className="ap-sel" aria-label="Title size" value={slide.textStyle?.titleSize ?? "md"} onChange={(e) => setStyle({ titleSize: e.target.value })}>
-                    {TEXT_SIZES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="ap-prop ap-prop-col">
-                  <span>Body font</span>
-                  <select className="ap-sel" aria-label="Body font" value={slide.textStyle?.bodyFont ?? "default"} onChange={(e) => setStyle({ bodyFont: e.target.value })}>
-                    {TEXT_FONTS.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="ap-prop ap-prop-col">
-                  <span>Body size</span>
-                  <select className="ap-sel" aria-label="Body size" value={slide.textStyle?.bodySize ?? "md"} onChange={(e) => setStyle({ bodySize: e.target.value })}>
-                    {TEXT_SIZES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <div className="ap-prop">
-                  <span>Title format</span>
-                  {textTools("title")}
-                </div>
-                <div className="ap-prop">
-                  <span>Body format</span>
-                  {textTools("body")}
-                </div>
-                <div className="ap-prop">
-                  <span>Title colour</span>
-                  <ColorField label="Title text colour" value={curStyle.titleColor} themeColors={themeColors} onChange={(c) => setStyle({ titleColor: c })} />
-                </div>
-                <div className="ap-prop">
-                  <span>Text colour</span>
-                  <ColorField label="Body text colour" value={curStyle.textColor} themeColors={themeColors} onChange={(c) => setStyle({ textColor: c })} />
-                </div>
-                <div className="ap-prop-row">
-                  <button type="button" className="ap-mini" disabled={!slide.textStyle} onClick={() => edit((d) => setSlideTextStyle(d, active, null))}>
-                    Reset text style
-                  </button>
-                  <button type="button" className="ap-mini" onClick={() => edit((d) => setAllTextStyles(d, slide.textStyle ?? null))}>
-                    Apply to all slides
-                  </button>
-                </div>
-              </div>
-            </section>
+            </>
+            ) : null}
+            {activeFrame ? (
+              <>
+                <section className="ap-dsec" aria-label="Character">
+                  <div className="ap-dsec-b">
+                    <h3 className="ap-nav-h">Character · {activeFrame === "title" ? "Title" : "Text"}</h3>
+                    {charPanel(activeFrame)}
+                  </div>
+                </section>
+                <section className="ap-dsec" aria-label="Paragraph">
+                  <div className="ap-dsec-b">
+                    <h3 className="ap-nav-h">Paragraph</h3>
+                    <div className="ap-prop">
+                      <span>Align</span>
+                      {alignTool(activeFrame)}
+                    </div>
+                    <div className="ap-prop-row">
+                      <button type="button" className="ap-mini" disabled={!slide.textStyle} onClick={() => edit((d) => setSlideTextStyle(d, active, null))}>
+                        Reset text style
+                      </button>
+                      <button type="button" className="ap-mini" onClick={() => edit((d) => setAllTextStyles(d, slide.textStyle ?? null))}>
+                        Apply to all slides
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              </>
+            ) : null}
             <DockSection title="Selection" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>
               {selected ? (
                 <>
