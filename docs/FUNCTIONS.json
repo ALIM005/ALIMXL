@@ -1741,6 +1741,7 @@
         "lib/formula-lambda-core.mjs",
         "lib/missing-features.mjs",
         "lib/plans.ts",
+        "lib/present-dock.mjs",
         "lib/present-export-plan.mjs",
         "lib/present-layouts.mjs",
         "lib/print-pages.ts",

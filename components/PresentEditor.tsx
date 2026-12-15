@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_HEIGHT,
@@ -21,13 +21,17 @@ import {
   renameDeck,
   setTheme,
   updateElement,
-  updateSlide, setTransition, setAllTransitions } from "../lib/present-model.mjs";
+  updateSlide,
+  setTransition,
+  setAllTransitions,
+} from "../lib/present-model.mjs";
 import type { TransitionType, TransitionSpeed } from "../lib/present-model.mjs";
 import type { Deck, ShapeKind, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
 import { saveDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
 import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
+import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type DragState = {
@@ -161,6 +165,13 @@ const CSS = `
 .ap-dock-btn:hover{background:#cfe3d5}
 .ap-dock-tab{flex:none;width:22px;display:grid;place-items:start center;padding-top:12px;border:none;border-left:1px solid #cfe3d5;background:#dcebe0;color:#40594a;cursor:pointer}
 .ap-dock-tab:hover{background:#cfe3d5}
+.ap-dock{flex-direction:row;overflow:hidden;padding-bottom:0}
+.ap-dock-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow-y:auto;padding-bottom:16px}
+.ap-rail{flex:none;width:40px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;background:#cfe3d5;border-left:1px solid #bcd7c4}
+.ap-rail-btn{display:grid;place-items:center;width:32px;height:32px;border:1px solid transparent;border-radius:6px;background:transparent;color:#40594a;cursor:pointer}
+.ap-rail-btn:hover{background:#dcebe0}
+.ap-rail-btn[aria-selected="true"]{background:#fff;border-color:#107C41;color:#107C41}
+.ap-rail-btn:focus-visible{outline:2px solid #107C41;outline-offset:1px}
 .ap-dsec{border-top:1px solid #cfe3d5}
 .ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
 .ap-dsec-h:hover{background:#cfe3d5}
@@ -666,6 +677,11 @@ function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: Sl
   );
 }
 
+const PANEL_ICONS: Record<string, ReactNode> = {
+  properties: <SlidersHorizontal size={18} />,
+  transition: <Layers size={18} />,
+};
+
 function DockSection({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
     <section className="ap-dsec">
@@ -796,7 +812,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [dockOpen, setDockOpen] = useState(true);
   const [dockWidth, setDockWidth] = useState(236);
   const [sections, setSections] = useState({ props: true, layouts: true });
-  const [transOpen, setTransOpen] = useState(true);
+  const [panel, setPanel] = useState<string>(DEFAULT_PANEL);
   const dockDrag = useRef<{ x: number; w: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [thumbsOpen, setThumbsOpen] = useState(true);
@@ -814,15 +830,16 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         if (window.innerWidth < 800) setDockOpen(false);
         if (typeof v.width === "number") setDockWidth(Math.min(480, Math.max(200, v.width)));
         if (v.sections && typeof v.sections === "object") setSections({ props: v.sections.props !== false, layouts: v.sections.layouts !== false });
+        if (typeof v.panel === "string") setPanel(normalizePanel(v.panel));
       } catch {}
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
     try {
-      window.localStorage.setItem("alimxl-present-dock", JSON.stringify({ open: dockOpen, width: dockWidth, sections, thumbs: thumbsOpen }));
+      window.localStorage.setItem("alimxl-present-dock", JSON.stringify({ open: dockOpen, width: dockWidth, sections, thumbs: thumbsOpen, panel }));
     } catch {}
-  }, [dockOpen, dockWidth, sections, thumbsOpen]);
+  }, [dockOpen, dockWidth, sections, thumbsOpen, panel]);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -1229,12 +1246,15 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                 }
               }}
             />
+            <div className="ap-dock-main">
             <div className="ap-dock-head">
-              <span>Side panel</span>
+              <span>{DOCK_PANELS.find((p) => p.id === panel)?.label ?? "Side panel"}</span>
               <button type="button" className="ap-dock-btn" onClick={() => setDockOpen(false)} aria-label="Hide side panel" title="Hide side panel">
                 <ChevronsRight size={16} />
               </button>
             </div>
+            {panel === "properties" ? (
+              <>
             <DockSection title="Properties" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>
               {selected && selected.type === "shape" ? (
                 <label className="ap-prop">
@@ -1256,7 +1276,11 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
               <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
             </DockSection>
-            <DockSection title="Slide Transition" open={transOpen} onToggle={() => setTransOpen((v) => !v)}>
+              </>
+            ) : null}
+            {panel === "transition" ? (
+              <section className="ap-dsec" aria-label="Slide Transition">
+                <div className="ap-dsec-b">
               <label className="ap-prop">
                 <span>Effect</span>
                 <select
@@ -1286,7 +1310,36 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               <button type="button" className="ap-dock-btn" style={{ width: "auto", padding: "4px 10px" }} onClick={() => edit((d) => setAllTransitions(d, slide.transition ?? { type: "none", speed: "medium" }))}>
                 Apply to all slides
               </button>
-            </DockSection>
+                </div>
+              </section>
+            ) : null}
+            </div>
+            <div className="ap-rail" role="tablist" aria-orientation="vertical" aria-label="Side panel tabs">
+              {readyPanels().map((p) => (
+                <button
+                  key={p.id}
+                  id={"ap-rail-" + p.id}
+                  type="button"
+                  role="tab"
+                  className="ap-rail-btn"
+                  aria-selected={p.id === panel}
+                  aria-label={p.label}
+                  title={p.label}
+                  tabIndex={p.id === panel ? 0 : -1}
+                  onClick={() => setPanel(p.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                      e.preventDefault();
+                      const to = nextPanel(panel, e.key === "ArrowDown" ? 1 : -1);
+                      setPanel(to);
+                      document.getElementById("ap-rail-" + to)?.focus();
+                    }
+                  }}
+                >
+                  {PANEL_ICONS[p.id]}
+                </button>
+              ))}
+            </div>
           </aside>
         ) : (
           <button type="button" className="ap-dock-tab" onClick={() => setDockOpen(true)} aria-label="Show side panel" title="Show side panel">
