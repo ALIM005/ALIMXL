@@ -42,7 +42,7 @@ test("designed masters stay readable and keep their decoration inside the slide"
 
 test("getTheme and setTheme understand designed masters", () => {
   assert.equal(getTheme("aurora").name, "Aurora");
-  assert.equal(getTheme("no-such-master").id, THEMES[0].id);
+  assert.equal(getTheme("no-such-master").id, "clean-mint");
   const deck = setTheme(createDeck(), "navy-gold");
   assert.equal(deck.themeId, "navy-gold");
   assert.equal(setTheme(deck, "no-such-master"), deck);
