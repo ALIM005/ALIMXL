@@ -1,3 +1,4 @@
+import { getShape } from "./present-shapes.mjs";
 import { getTheme } from "./present-model.mjs";
 import type { Deck } from "./present-model.mjs";
 import { planSlide, safeFileName } from "./present-export-plan.mjs";
@@ -38,8 +39,13 @@ export async function exportPptx(deck: Deck): Promise<void> {
           line: { type: "none" },
         });
       } else if (el.kind === "shape") {
-        const type = el.shape === "ellipse" ? pres.ShapeType.ellipse : el.shape === "arrow" ? pres.ShapeType.rightArrow : pres.ShapeType.rect;
-        slide.addShape(type, { x: el.x, y: el.y, w: el.w, h: el.h, fill: { color: el.fill }, line: { type: "none" } });
+        const def = getShape(el.shape);
+        const type = (pres.ShapeType as unknown as Record<string, typeof pres.ShapeType.rect>)[def.pptx];
+        if (def.line) {
+          slide.addShape(type, { x: el.x, y: el.y + el.h / 2, w: el.w, h: 0, line: { color: el.fill, width: 2.25 } });
+        } else {
+          slide.addShape(type, { x: el.x, y: el.y, w: el.w, h: el.h, fill: { color: el.fill }, line: { type: "none" } });
+        }
       } else if (el.kind === "image") {
         slide.addImage({ data: el.data, x: el.x, y: el.y, w: el.w, h: el.h, altText: el.alt });
       } else {

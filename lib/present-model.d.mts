@@ -35,7 +35,21 @@ export interface Theme {
 }
 export const THEMES: Theme[];
 
-export type ShapeKind = "rect" | "ellipse" | "arrow";
+export type ShapeKind =
+  | "rect"
+  | "ellipse"
+  | "arrow"
+  | "line"
+  | "triangle"
+  | "rtriangle"
+  | "diamond"
+  | "pentagon"
+  | "hexagon"
+  | "star"
+  | "heart"
+  | "plus"
+  | "chevron"
+  | "callout";
 export const SHAPE_KINDS: ShapeKind[];
 
 export interface SlideElement {
