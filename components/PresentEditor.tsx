@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_HEIGHT,
@@ -32,6 +32,7 @@ import { exportPptx } from "../lib/present-export";
 import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
+import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type DragState = {
@@ -172,6 +173,17 @@ const CSS = `
 .ap-rail-btn:hover{background:#dcebe0}
 .ap-rail-btn[aria-selected="true"]{background:#fff;border-color:#107C41;color:#107C41}
 .ap-rail-btn:focus-visible{outline:2px solid #107C41;outline-offset:1px}
+.ap-nav-search,.ap-nav-input{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #9fc4ad;border-radius:6px;font:inherit;font-size:13px;background:#fff;color:#16301f}
+.ap-nav-h{margin:10px 0 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#5a7364}
+.ap-nav-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.ap-nav-row{display:flex;align-items:center;gap:2px}
+.ap-nav-item{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:5px 6px;border:1px solid transparent;border-radius:6px;background:transparent;color:#16301f;font-size:13px;text-align:left;cursor:pointer}
+.ap-nav-item:hover{background:#cfe3d5}
+.ap-nav-item[aria-current="true"]{background:#fff;border-color:#F2B705}
+.ap-nav-n{flex:none;width:18px;text-align:right;color:#5a7364;font-size:12px}
+.ap-nav-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-nav-edit{flex:none;display:grid;place-items:center;width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:#40594a;cursor:pointer}
+.ap-nav-edit:hover{background:#cfe3d5}
 .ap-dsec{border-top:1px solid #cfe3d5}
 .ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
 .ap-dsec-h:hover{background:#cfe3d5}
@@ -677,8 +689,46 @@ function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: Sl
   );
 }
 
+function NavRename({ initial, label, onCommit, onCancel }: { initial: string; label: string; onCommit: (value: string) => void; onCancel: () => void }) {
+  const [value, setValue] = useState(initial);
+  const done = useRef(false);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+    ref.current?.select();
+  }, []);
+  const finish = (commit: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (commit && value.trim() !== initial.trim()) onCommit(value);
+    else onCancel();
+  };
+  return (
+    <input
+      ref={ref}
+      className="ap-nav-input"
+      aria-label={label}
+      value={value}
+      maxLength={120}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => finish(true)}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          finish(false);
+        }
+      }}
+    />
+  );
+}
+
 const PANEL_ICONS: Record<string, ReactNode> = {
   properties: <SlidersHorizontal size={18} />,
+  navigator: <Compass size={18} />,
   transition: <Layers size={18} />,
 };
 
@@ -813,6 +863,8 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [dockWidth, setDockWidth] = useState(236);
   const [sections, setSections] = useState({ props: true, layouts: true });
   const [panel, setPanel] = useState<string>(DEFAULT_PANEL);
+  const [navQuery, setNavQuery] = useState("");
+  const [renaming, setRenaming] = useState<{ kind: "slide" | "element"; slideId: string; elId?: string } | null>(null);
   const dockDrag = useRef<{ x: number; w: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [thumbsOpen, setThumbsOpen] = useState(true);
@@ -849,6 +901,8 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const slide = deck.slides[active];
   const theme = getTheme(deck.themeId);
   const selected = slide.elements.find((el) => el.id === selectedId);
+  const navSlides = filterSlides(deck, navQuery);
+  const navElements = filterElements(slide, navQuery);
   const pending = deck !== savedDeck;
   const exit = async () => {
     if (deck !== savedDeck) {
@@ -876,6 +930,16 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     dispatch({ type: "edit", update, key, now: Date.now() });
   }, []);
   const closeShow = useCallback(() => setShow(null), []);
+  const commitRename = (value: string) => {
+    const r = renaming;
+    setRenaming(null);
+    if (!r) return;
+    edit((d) => {
+      const i = d.slides.findIndex((s) => s.id === r.slideId);
+      if (i < 0) return d;
+      return r.kind === "slide" ? updateSlide(d, i, { name: value }) : updateElement(d, i, r.elId ?? "", { name: value });
+    }, `rename:${r.slideId}:${r.elId ?? ""}`);
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const insertPicture = (file: File) => {
     fileToPicture(file)
@@ -1255,7 +1319,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             </div>
             {panel === "properties" ? (
               <>
-            <DockSection title="Properties" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>
+            <DockSection title="Selection" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>
               {selected && selected.type === "shape" ? (
                 <label className="ap-prop">
                   <span>Shape colour</span>
@@ -1277,6 +1341,99 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
             </DockSection>
               </>
+            ) : null}
+            {panel === "navigator" ? (
+              <section className="ap-dsec" aria-label="Navigator">
+                <div className="ap-dsec-b">
+                  <input
+                    className="ap-nav-search"
+                    type="search"
+                    placeholder="Search slides and objects"
+                    aria-label="Search slides and objects"
+                    value={navQuery}
+                    onChange={(e) => setNavQuery(e.target.value)}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  />
+                  <h3 className="ap-nav-h">Slides</h3>
+                  {navSlides.length === 0 ? (
+                    <p className="ap-hint">No matching slides.</p>
+                  ) : (
+                    <ul className="ap-nav-list">
+                      {navSlides.map(({ index, label }) => {
+                        const s = deck.slides[index];
+                        const editing = renaming?.kind === "slide" && renaming.slideId === s.id;
+                        return (
+                          <li key={s.id} className="ap-nav-row">
+                            {editing ? (
+                              <NavRename initial={label} label={`Rename slide ${index + 1}`} onCommit={commitRename} onCancel={() => setRenaming(null)} />
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  className="ap-nav-item"
+                                  aria-current={index === active}
+                                  onClick={() => setIndex(index)}
+                                  onDoubleClick={() => setRenaming({ kind: "slide", slideId: s.id })}
+                                >
+                                  <span className="ap-nav-n">{index + 1}</span>
+                                  <span className="ap-nav-t">{label}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ap-nav-edit"
+                                  aria-label={`Rename ${label}`}
+                                  title="Rename"
+                                  onClick={() => setRenaming({ kind: "slide", slideId: s.id })}
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                              </>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <h3 className="ap-nav-h">Objects on this slide</h3>
+                  {navElements.length === 0 ? (
+                    <p className="ap-hint">{slide.elements.length === 0 ? "No objects on this slide." : "No matching objects."}</p>
+                  ) : (
+                    <ul className="ap-nav-list">
+                      {navElements.map((el) => {
+                        const editing = renaming?.kind === "element" && renaming.elId === el.id;
+                        return (
+                          <li key={el.id} className="ap-nav-row">
+                            {editing ? (
+                              <NavRename initial={el.label} label={`Rename ${el.label}`} onCommit={commitRename} onCancel={() => setRenaming(null)} />
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  className="ap-nav-item"
+                                  aria-current={el.id === selectedId}
+                                  onClick={() => setSelectedId(el.id)}
+                                  onDoubleClick={() => setRenaming({ kind: "element", slideId: slide.id, elId: el.id })}
+                                >
+                                  <span className="ap-nav-t">{el.label}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className="ap-nav-edit"
+                                  aria-label={`Rename ${el.label}`}
+                                  title="Rename"
+                                  onClick={() => setRenaming({ kind: "element", slideId: slide.id, elId: el.id })}
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                              </>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </section>
             ) : null}
             {panel === "transition" ? (
               <section className="ap-dsec" aria-label="Slide Transition">
