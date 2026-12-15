@@ -47,6 +47,7 @@ export interface SlideElement {
   h: number;
   src?: string;
   alt?: string;
+  name?: string;
   kind?: ShapeKind;
   fill?: string;
 }
@@ -64,6 +65,7 @@ export interface Slide {
   id: string;
   layout: SlideLayout;
   title: string;
+  name?: string;
   body: string[];
   notes: string;
   elements: SlideElement[];
@@ -90,7 +92,7 @@ export function duplicateSlide(deck: Deck, index: number): Deck;
 export function updateSlide(
   deck: Deck,
   index: number,
-  patch: { title?: string; body?: string[]; more?: string[][]; notes?: string; layout?: SlideLayout },
+  patch: { title?: string; body?: string[]; more?: string[][]; notes?: string; layout?: SlideLayout; name?: string },
 ): Deck;
 export function setTheme(deck: Deck, themeId: string): Deck;
 export function renameDeck(deck: Deck, name: string): Deck;
@@ -102,7 +104,7 @@ export function updateElement(
   deck: Deck,
   index: number,
   id: string,
-  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string; fill?: string },
+  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string; fill?: string; name?: string },
 ): Deck;
 export function deleteElement(deck: Deck, index: number, id: string): Deck;
 export function sanitizeDeck(input: unknown): { ok: true; deck: Deck } | { ok: false; message: string };

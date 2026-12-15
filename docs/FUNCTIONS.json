@@ -2256,6 +2256,8 @@
         "lib/present-export.ts",
         "lib/present-model.d.mts",
         "lib/present-model.mjs",
+        "lib/present-navigator.d.mts",
+        "lib/present-navigator.mjs",
         "lib/print-i18n.ts",
         "lib/write-docx.ts",
         "scripts/generate-result-sheets.mjs"
@@ -4169,6 +4171,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/PresentEditor.tsx",
         "lib/formula-core.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
@@ -4918,6 +4921,7 @@
         "lib/missing-features.mjs",
         "lib/present-export-plan.mjs",
         "lib/present-model.mjs",
+        "lib/present-navigator.mjs",
         "lib/print-pages.ts",
         "lib/remove-duplicates.mjs",
         "lib/share-mail.mjs",
