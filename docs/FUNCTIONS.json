@@ -1689,6 +1689,7 @@
         "app/page.tsx",
         "components/AlimxlHome.tsx",
         "components/OfflineSetup.tsx",
+        "components/PresentEditor.tsx",
         "components/WriteEditor.tsx",
         "lib/batch1-functions.mjs",
         "lib/extra-functions-3.mjs",
