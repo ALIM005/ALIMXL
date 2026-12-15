@@ -288,9 +288,10 @@ const CSS = `
 .ap-zoom{margin-left:auto}
 }
 .ap-lgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.ap-lbtn{padding:2px;border:2px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
-.ap-lbtn:hover{border-color:#9fc4ad}
-.ap-lbtn[aria-pressed="true"]{border-color:#F2B705}
+.ap-layouts-body{background:#fff;border:1px solid #b8c9be;padding:6px}
+.ap-lbtn{padding:1px;border:3px solid transparent;border-radius:0;background:#fff;cursor:pointer}
+.ap-lbtn:hover{border-color:#9ec3e8}
+.ap-lbtn[aria-pressed="true"]{border-color:#0A66C2}
 @media (max-width:800px){.ap-dock{width:auto!important;max-height:240px;border-left:none;border-top:1px solid #cfe3d5}.ap-dock-grip{display:none}.ap-dock-tab{width:auto;height:28px;border-left:none;border-top:1px solid #cfe3d5;padding-top:0;place-items:center}}
 @media (max-width:800px){
   .ap-main{flex-direction:column}
@@ -815,7 +816,7 @@ function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: Sl
             aria-label={def.name}
             onClick={() => onPick(def.id as SlideLayout)}
           >
-            <span style={{ display: "block", position: "relative", aspectRatio: "var(--ap-ratio,1.7778)", background: "#fff", borderRadius: 4, overflow: "hidden" }}>
+            <span className="ap-lthumb" style={{ display: "block", position: "relative", aspectRatio: "var(--ap-ratio,1.7778)", background: "#fff", border: "1px solid #444", boxSizing: "border-box", overflow: "hidden" }}>
               {def.regions.map((r, i) => (
                 <span
                   key={i}
@@ -825,10 +826,21 @@ function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: Sl
                     top: `${r.y * 100}%`,
                     width: `${r.w * 100}%`,
                     height: `${r.h * 100}%`,
-                    background: r.role === "title" || r.role === "vtitle" ? "#107C41" : "#bcd7c4",
-                    borderRadius: 1,
+                    background: "#fff",
+                    border: "1px solid #444",
+                    boxSizing: "border-box",
                   }}
-                />
+                >
+                  {r.role === "title" || r.role === "vtitle" ? (
+                    <span
+                      style={
+                        r.role === "vtitle"
+                          ? { position: "absolute", top: "10%", bottom: "10%", left: "50%", width: "16%", minWidth: 2, transform: "translateX(-50%)", background: "#1E88E5" }
+                          : { position: "absolute", left: "10%", right: "10%", top: "50%", height: "16%", minHeight: 2, transform: "translateY(-50%)", background: "#1E88E5" }
+                      }
+                    />
+                  ) : null}
+                </span>
               ))}
             </span>
           </button>
