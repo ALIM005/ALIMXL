@@ -1,4 +1,4 @@
-import type { MasterDecor } from "./present-masters.mjs";
+import type { MasterArt, MasterDecor, ThemeFonts } from "./present-masters.mjs";
 import type { TextStyle } from "./present-style.mjs";
 export const SLIDE_WIDTH: number;
 export const SLIDE_HEIGHT: number;
@@ -36,6 +36,11 @@ export interface Theme {
   accent: string;
   group?: string;
   decor?: MasterDecor[];
+  gradient?: string;
+  sub?: string;
+  hero?: boolean;
+  fonts?: ThemeFonts;
+  art?: MasterArt;
 }
 export const THEMES: Theme[];
 export const MASTERS: Theme[];

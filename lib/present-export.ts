@@ -15,6 +15,27 @@ function download(blob: Blob, fileName: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+const artCache = new Map<string, string>();
+
+async function toDataUrl(src?: string): Promise<string> {
+  if (!src) return "";
+  const cached = artCache.get(src);
+  if (cached) return cached;
+  try {
+    const blob = await (await fetch(src)).blob();
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+    const url = canvas.toDataURL("image/png");
+    artCache.set(src, url);
+    return url;
+  } catch {
+    return "";
+  }
+}
+
 export async function exportPptx(deck: Deck): Promise<void> {
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pres = new PptxGenJS();
@@ -46,10 +67,11 @@ export async function exportPptx(deck: Deck): Promise<void> {
         if (def.line) {
           slide.addShape(type, { x: el.x, y: el.y + el.h / 2, w: el.w, h: 0, line: { color: el.fill, width: el.strokeWidth ?? 2.25, ...(def.dash ? { dashType: (def.dash === "dot" ? "sysDot" : "dash") as "sysDot" | "dash" } : {}), ...(def.heads === "start" || def.heads === "both" ? { beginArrowType: "triangle" as const } : {}), ...(def.heads === "end" || def.heads === "both" ? { endArrowType: "triangle" as const } : {}) } });
         } else {
-          slide.addShape(type, { x: el.x, y: el.y, w: el.w, h: el.h, fill: { color: el.fill, ...(el.opacity !== undefined && el.opacity < 1 ? { transparency: Math.round((1 - el.opacity) * 100) } : {}) }, line: el.stroke ? { color: el.stroke, width: el.strokeWidth ?? 2.25 } : { type: "none" } });
+          slide.addShape(type, { x: el.x, y: el.y, w: el.w, h: el.h, ...(el.radius ? { rectRadius: el.radius } : {}), fill: { color: el.fill, ...(el.opacity !== undefined && el.opacity < 1 ? { transparency: Math.round((1 - el.opacity) * 100) } : {}) }, line: el.stroke ? { color: el.stroke, width: el.strokeWidth ?? 2.25 } : { type: "none" } });
         }
       } else if (el.kind === "image") {
-        slide.addImage({ data: el.data, x: el.x, y: el.y, w: el.w, h: el.h, altText: el.alt });
+        const imageData = el.data || (await toDataUrl(el.src));
+        if (imageData) slide.addImage({ data: imageData, x: el.x, y: el.y, w: el.w, h: el.h, altText: el.alt });
       } else {
         const runs = el.lines.map((text, i) => ({
           text,

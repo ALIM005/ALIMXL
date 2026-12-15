@@ -36,6 +36,7 @@ export interface PlanImage {
   w: number;
   h: number;
   data: string;
+  src?: string;
   alt: string;
 }
 
@@ -46,7 +47,7 @@ export interface PlanShape {
   y: number;
   w: number;
   h: number;
-  fill: string; stroke?: string; strokeWidth?: number; opacity?: number;
+  fill: string; stroke?: string; strokeWidth?: number; opacity?: number; radius?: number;
 }
 
 export type PlanElement = PlanText | PlanRect | PlanImage | PlanShape;
