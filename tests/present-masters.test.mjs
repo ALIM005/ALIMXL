@@ -14,8 +14,8 @@ function ratio(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-test("the master list keeps the six themes first and has twenty unique designs", () => {
-  assert.equal(MASTERS.length, 35);
+test("the master list keeps the six themes first and has thirty-nine unique designs", () => {
+  assert.equal(MASTERS.length, 39);
   assert.deepEqual(MASTERS.slice(0, 6).map((m) => m.id), THEMES.map((t) => t.id));
   assert.equal(new Set(MASTERS.map((m) => m.id)).size, MASTERS.length);
   for (const m of MASTERS) {
@@ -37,6 +37,16 @@ test("designed masters stay readable and keep their decoration inside the slide"
       assert.ok(d.opacity > 0 && d.opacity <= 1, m.id + " opacity");
       assert.match(decorColor(d.fill, m), /^#[0-9A-F]{6}$/i);
     }
+  }
+});
+
+test("the 2026 designs all sit on a plain white background", () => {
+  const ids = ["cloud-dancer", "transformative-teal", "warm-mocha", "soft-violet"];
+  for (const id of ids) {
+    const m = getTheme(id);
+    assert.equal(m.id, id);
+    assert.equal(m.background, "#FFFFFF");
+    assert.equal(m.group, "Designs");
   }
 });
 
