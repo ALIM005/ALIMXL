@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import PresentEditor, { SlideView } from "./PresentEditor";
-import { createDeck, getTheme } from "../lib/present-model.mjs";
+import { createDeck, getSlideSize, getTheme } from "../lib/present-model.mjs";
 import type { Deck } from "../lib/present-model.mjs";
 import { deleteDeck, listDecks } from "../lib/present-store";
 import type { StoredDeck } from "../lib/present-store";
@@ -85,7 +85,7 @@ function PresentHome({ onOpen }: { onOpen: (deck: Deck) => void }) {
               <div key={item.id} className="ah-card">
                 <button type="button" className="ah-open" onClick={() => onOpen(item.deck)}>
                   <div className="ah-thumb">
-                    <SlideView slide={item.deck.slides[0]} theme={getTheme(item.deck.themeId)} />
+                    <SlideView slide={item.deck.slides[0]} theme={getTheme(item.deck.themeId)} size={getSlideSize(item.deck)} />
                   </div>
                   <div className="ah-name">{item.name}</div>
                   <div className="ah-meta">

@@ -57,4 +57,4 @@ export interface SlidePlan {
 }
 
 export function safeFileName(name: string, ext: string): string;
-export function planSlide(slide: Slide, theme: Theme): SlidePlan;
+export function planSlide(slide: Slide, theme: Theme, size?: { h: number; inchH: number }): SlidePlan;

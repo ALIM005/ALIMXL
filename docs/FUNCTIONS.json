@@ -1779,6 +1779,7 @@
         "lib/formula-core.mjs",
         "lib/formula-lambda-spill.mjs",
         "lib/present-layouts.mjs",
+        "lib/present-model.mjs",
         "lib/write-docx.ts",
         "scripts/generate-result-sheets.mjs"
       ]
