@@ -409,7 +409,7 @@ export function SlideView({
     margin: heroTitle ? "2.4cqw 0" : isTitle ? "2.4cqw auto" : "1.4cqw 0 2.6cqw",
     flex: "none",
   };
-  const emptyHint = isTitle ? "Click to add subtitle" : "Click to add text";
+  const emptyHint = "Click to add Text";
 
   const bodyContent =
     lines.length === 0 ? (
@@ -581,7 +581,7 @@ export function SlideView({
                   className="ap-field"
                   rows={1}
                   value={slide.title}
-                  placeholder="Click to add title"
+                  placeholder="Click to add Title"
                   aria-label="Slide title"
                   onChange={(e) => onTitle?.(e.target.value)}
                   style={ts}
@@ -610,7 +610,7 @@ export function SlideView({
               editable={editable}
               onChange={(next) => (slot === 0 ? onBody?.(next) : onMore?.(slot - 1, next))}
               style={bs}
-              hint="Click to add text"
+              hint="Click to add Text"
               bullets={!centered}
               theme={theme}
               label={`Slide text ${slot + 1}, one bullet per line`}
@@ -639,7 +639,7 @@ export function SlideView({
           className="ap-field"
           rows={1}
           value={slide.title}
-          placeholder="Click to add title"
+          placeholder="Click to add Title"
           aria-label="Slide title"
           onChange={(e) => onTitle?.(e.target.value)}
           style={titleStyle}

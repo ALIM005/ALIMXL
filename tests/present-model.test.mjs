@@ -31,14 +31,14 @@ test("present: contrast ratio matches known values", () => {
   assert.throws(() => contrastRatio("red", "#FFFFFF"));
 });
 
-test("present: a new deck has one title slide and the brand theme", () => {
+test("present: a new deck has one content slide and the brand theme", () => {
   const deck = createDeck();
   assert.equal(deck.slides.length, 1);
-  assert.equal(deck.slides[0].layout, "title");
-  assert.equal(deck.themeId, "forest-gold");
+  assert.equal(deck.slides[0].layout, "content");
+  assert.equal(deck.themeId, "clean-mint");
   assert.equal(createDeck("  ", "nope").name, "Untitled presentation");
-  assert.equal(createDeck("A", "nope").themeId, "forest-gold");
-  assert.equal(getTheme("missing").id, "forest-gold");
+  assert.equal(createDeck("A", "nope").themeId, "clean-mint");
+  assert.equal(getTheme("missing").id, "clean-mint");
 });
 
 test("present: add, duplicate, move and delete never change the original deck", () => {
@@ -93,7 +93,7 @@ test("present: slide text is cleaned and limited", () => {
   assert.equal(next.slides[0].body.length, 30);
   assert.equal(next.slides[0].body[0].length, 500);
   assert.equal(next.slides[0].notes, "note");
-  assert.equal(next.slides[0].layout, "title");
+  assert.equal(next.slides[0].layout, "content");
 });
 
 test("present: theme and name changes ignore bad values", () => {
@@ -127,7 +127,7 @@ test("present: loading a saved deck repairs or refuses damaged data", () => {
     ],
   });
   assert.equal(repaired.ok, true);
-  assert.equal(repaired.deck.themeId, "forest-gold");
+  assert.equal(repaired.deck.themeId, "clean-mint");
   assert.equal(repaired.deck.name, "Untitled presentation");
   assert.notEqual(repaired.deck.slides[0].id, repaired.deck.slides[1].id);
   assert.equal(repaired.deck.slides[0].layout, "content");
