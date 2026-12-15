@@ -1,6 +1,7 @@
 import { getTheme } from "./present-model.mjs";
 import type { Deck } from "./present-model.mjs";
 import { planSlide, safeFileName } from "./present-export-plan.mjs";
+import { injectTransition } from "./present-transition-xml.mjs";
 
 function download(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
@@ -67,6 +68,23 @@ export async function exportPptx(deck: Deck): Promise<void> {
     if (plan.notes) slide.addNotes(plan.notes);
   }
 
-  const blob = (await pres.write({ outputType: "blob" })) as Blob;
+  let blob = (await pres.write({ outputType: "blob" })) as Blob;
+  if (deck.slides.some((s) => s.transition && s.transition.type !== "none")) {
+    try {
+      const { default: JSZip } = await import("jszip");
+      const zip = await JSZip.loadAsync(blob);
+      for (let n = 0; n < deck.slides.length; n += 1) {
+        const transition = deck.slides[n].transition;
+        if (!transition || transition.type === "none") continue;
+        const path = "ppt/slides/slide" + (n + 1) + ".xml";
+        const file = zip.file(path);
+        if (!file) continue;
+        zip.file(path, injectTransition(await file.async("string"), transition));
+      }
+      blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
+    } catch {
+      // keep the file without transitions
+    }
+  }
   download(blob, safeFileName(deck.name, "pptx"));
 }

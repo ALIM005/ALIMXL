@@ -2967,6 +2967,7 @@
         "lib/missing-features.mjs",
         "lib/present-export-plan.mjs",
         "lib/present-model.mjs",
+        "lib/present-transition-xml.mjs",
         "lib/print-layout.ts",
         "lib/share-mail.mjs",
         "lib/spill-dependency.mjs",

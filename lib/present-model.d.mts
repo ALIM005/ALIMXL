@@ -51,6 +51,15 @@ export interface SlideElement {
   fill?: string;
 }
 
+export type TransitionType = "none" | "fade" | "push" | "wipe";
+export type TransitionSpeed = "slow" | "medium" | "fast";
+export interface Transition {
+  type: TransitionType;
+  speed: TransitionSpeed;
+}
+export const TRANSITION_TYPES: TransitionType[];
+export const TRANSITION_SPEEDS: TransitionSpeed[];
+
 export interface Slide {
   id: string;
   layout: SlideLayout;
@@ -59,6 +68,7 @@ export interface Slide {
   notes: string;
   elements: SlideElement[];
   more?: string[][];
+  transition?: Transition;
 }
 
 export interface Deck {
@@ -97,3 +107,6 @@ export function updateElement(
 export function deleteElement(deck: Deck, index: number, id: string): Deck;
 export function sanitizeDeck(input: unknown): { ok: true; deck: Deck } | { ok: false; message: string };
 export function contrastRatio(a: string, b: string): number;
+export function normalizeTransition(raw: unknown): Transition;
+export function setTransition(deck: Deck, index: number, patch: Partial<Transition>): Deck;
+export function setAllTransitions(deck: Deck, transition: Transition): Deck;
