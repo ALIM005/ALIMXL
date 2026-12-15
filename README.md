@@ -28,6 +28,9 @@ ALIMXL
 │  │  │     ├─ route.ts
 │  │  │     └─ [id]
 │  │  │        └─ route.ts
+│  │  ├─ email
+│  │  │  └─ drafts
+│  │  │     └─ route.ts
 │  │  ├─ license
 │  │  │  ├─ activate
 │  │  │  │  └─ route.ts
@@ -40,6 +43,12 @@ ALIMXL
 │  │  ├─ reviews
 │  │  │  └─ route.ts
 │  │  ├─ route.ts
+│  │  ├─ share
+│  │  │  ├─ email
+│  │  │  │  └─ route.ts
+│  │  │  ├─ route.ts
+│  │  │  └─ [token]
+│  │  │     └─ route.ts
 │  │  ├─ stats
 │  │  │  └─ route.ts
 │  │  └─ track
@@ -353,7 +362,12 @@ ALIMXL
 │  ├─ page.tsx
 │  ├─ photo-studio
 │  │  └─ page.tsx
+│  ├─ present
+│  │  └─ page.tsx
 │  ├─ robots.ts
+│  ├─ s
+│  │  └─ [token]
+│  │     └─ page.tsx
 │  ├─ settings
 │  │  └─ page.tsx
 │  ├─ sitemap.ts
@@ -369,6 +383,8 @@ ALIMXL
 │  ├─ MyFiles.tsx
 │  ├─ OfflineSetup.tsx
 │  ├─ PdfTableImport.tsx
+│  ├─ PresentApp.tsx
+│  ├─ PresentEditor.tsx
 │  ├─ print
 │  │  ├─ LivePrintPreview.tsx
 │  │  ├─ PageSetupDialog.tsx
@@ -384,6 +400,7 @@ ALIMXL
 │  ├─ ProLicenseSection.tsx
 │  ├─ RecoveryDrafts.tsx
 │  ├─ SettingsProvider.tsx
+│  ├─ SharedWorkbookView.tsx
 │  ├─ SiteStats.tsx
 │  ├─ SiteTracker.tsx
 │  ├─ UpgradeDialog.tsx
@@ -438,6 +455,9 @@ ALIMXL
 │  ├─ date-time-engine.ts
 │  ├─ device-files.ts
 │  ├─ direct-pdf.ts
+│  ├─ email
+│  │  ├─ schema.ts
+│  │  └─ types.ts
 │  ├─ extra-functions-3.mjs
 │  ├─ extra-functions.mjs
 │  ├─ formula-advanced-1.mjs
@@ -472,6 +492,15 @@ ALIMXL
 │  ├─ missing-features.d.mts
 │  ├─ missing-features.mjs
 │  ├─ plans.ts
+│  ├─ present-export-plan.d.mts
+│  ├─ present-export-plan.mjs
+│  ├─ present-export.ts
+│  ├─ present-image.ts
+│  ├─ present-layouts.d.mts
+│  ├─ present-layouts.mjs
+│  ├─ present-model.d.mts
+│  ├─ present-model.mjs
+│  ├─ present-store.ts
 │  ├─ print-borders.ts
 │  ├─ print-frame.ts
 │  ├─ print-i18n.ts
@@ -487,6 +516,10 @@ ALIMXL
 │  ├─ remove-duplicates.d.mts
 │  ├─ remove-duplicates.mjs
 │  ├─ safe-id.ts
+│  ├─ share-mail.d.mts
+│  ├─ share-mail.mjs
+│  ├─ share-snapshot.d.mts
+│  ├─ share-snapshot.mjs
 │  ├─ spill-dependency.mjs
 │  ├─ spill-engine.mjs
 │  ├─ spill-functions.mjs
@@ -744,8 +777,11 @@ ALIMXL
 │  └─ production-check.mjs
 ├─ supabase
 │  ├─ cloud_files.sql
+│  ├─ email_messages.sql
 │  ├─ license_grants.sql
 │  ├─ license_trials.sql
+│  ├─ share_links.sql
+│  ├─ share_mail_log.sql
 │  └─ site_stats.sql
 ├─ tests
 │  ├─ big-cells.test.mjs
@@ -809,11 +845,20 @@ ALIMXL
 │  ├─ missing-features.test.mjs
 │  ├─ oracle
 │  │  └─ batch1.oracle.json
+│  ├─ present-elements.test.mjs
+│  ├─ present-export-layouts.test.mjs
+│  ├─ present-export-plan.test.mjs
+│  ├─ present-layouts-model.test.mjs
+│  ├─ present-layouts.test.mjs
+│  ├─ present-model.test.mjs
+│  ├─ present-shapes.test.mjs
 │  ├─ print-async.test.mjs
 │  ├─ print-phase3.test.mjs
 │  ├─ print-phase4.test.mjs
 │  ├─ recovery-policy.test.mjs
 │  ├─ remove-duplicates.test.mjs
+│  ├─ share-mail.test.mjs
+│  ├─ share-snapshot.test.mjs
 │  ├─ workbook-backup.test.mjs
 │  ├─ workbook-integrity.test.mjs
 │  ├─ xlsx-conditional-formatting.test.mjs
