@@ -4977,6 +4977,7 @@
         "components/AccountMenu.tsx",
         "components/AiAssistant.tsx",
         "components/AlimxlHome.tsx",
+        "components/AppHeader.tsx",
         "components/BusinessHub.tsx",
         "components/MyFiles.tsx",
         "components/OfflineSetup.tsx",
