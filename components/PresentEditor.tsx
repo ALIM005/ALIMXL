@@ -165,7 +165,7 @@ const CSS = `
   .ap-page:last-child{break-after:auto;page-break-after:auto}
 }
 @keyframes apFade{from{opacity:.0}to{opacity:1}}
-.ap-dock{position:relative;flex:none;display:flex;flex-direction:column;overflow-y:auto;background:#dcebe0;border-left:1px solid #cfe3d5;padding-bottom:16px}
+.ap-dock{position:relative;flex:none;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;background:#dcebe0;border-left:1px solid #cfe3d5;padding-bottom:16px}
 .ap-dock-grip{position:absolute;left:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2;touch-action:none}
 .ap-dock-grip:hover,.ap-dock-grip:focus-visible{background:rgba(16,124,65,.35);outline:none}
 .ap-dock-head{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:12px;color:#40594a}
@@ -218,7 +218,7 @@ const CSS = `
 .ap-sw:focus-visible{outline:2px solid #107C41;outline-offset:2px}
 .ap-cp-actions{display:flex;gap:6px;margin-top:12px}
 .ap-cp-native{position:absolute;width:0;height:0;opacity:0;pointer-events:none;border:0;padding:0}
-.ap-sel{max-width:150px;padding:5px 8px;border:1px solid #9fc4ad;border-radius:8px;background:#fff;color:#16301f;font:inherit;font-size:12px;cursor:pointer}
+.ap-sel{width:120px;min-width:0;max-width:100%;text-overflow:ellipsis;padding:5px 8px;border:1px solid #9fc4ad;border-radius:8px;background:#fff;color:#16301f;font:inherit;font-size:12px;cursor:pointer}
 .ap-dsec{border-top:1px solid #cfe3d5}
 .ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
 .ap-dsec-h:hover{background:#cfe3d5}
