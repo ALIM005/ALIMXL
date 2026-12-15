@@ -141,6 +141,17 @@ export interface Transition {
 export const TRANSITION_TYPES: TransitionType[];
 export const TRANSITION_SPEEDS: TransitionSpeed[];
 
+export type AnimationEffect = "appear" | "fade" | "fly-in" | "zoom";
+export type AnimationSpeed = "slow" | "medium" | "fast";
+export interface SlideAnimation {
+  id: string;
+  target: string;
+  effect: AnimationEffect;
+  speed: AnimationSpeed;
+}
+export const ANIMATION_EFFECTS: AnimationEffect[];
+export const ANIMATION_SPEEDS: AnimationSpeed[];
+
 export interface Slide {
   id: string;
   layout: SlideLayout;
@@ -153,6 +164,7 @@ export interface Slide {
   elements: SlideElement[];
   more?: string[][];
   transition?: Transition;
+  animations?: SlideAnimation[];
 }
 
 export interface Deck {
@@ -197,6 +209,11 @@ export function contrastRatio(a: string, b: string): number;
 export function normalizeTransition(raw: unknown): Transition;
 export function setTransition(deck: Deck, index: number, patch: Partial<Transition>): Deck;
 export function setAllTransitions(deck: Deck, transition: Transition): Deck;
+export function addAnimation(deck: Deck, index: number, input: { target: string; effect?: AnimationEffect; speed?: AnimationSpeed }): Deck;
+export function updateAnimation(deck: Deck, index: number, id: string, patch: { effect?: AnimationEffect; speed?: AnimationSpeed }): Deck;
+export function removeAnimation(deck: Deck, index: number, id: string): Deck;
+export function moveAnimation(deck: Deck, index: number, id: string, delta: number): Deck;
+export function playableAnimations(slide: Slide | undefined): SlideAnimation[];
 
 export type SlideFormatId = "wide" | "wide-10" | "standard" | "photo" | "square" | "a4" | "letter" | "legal";
 export type SlideOrientation = "landscape" | "portrait";

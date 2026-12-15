@@ -2,7 +2,7 @@
 
 import AppHeader from "./AppHeader";
 import { AlignCenter, AlignLeft, AlignRight, Bold as BoldIcon } from "lucide-react";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon } from "lucide-react";
@@ -25,9 +25,14 @@ import {
   updateSlide,
   setTransition,
   setAllTransitions,
+  addAnimation,
+  updateAnimation,
+  removeAnimation,
+  moveAnimation,
+  playableAnimations,
   setAllBackgrounds,
 } from "../lib/present-model.mjs";
-import type { TransitionType, TransitionSpeed } from "../lib/present-model.mjs";
+import type { TransitionType, TransitionSpeed, AnimationEffect, AnimationSpeed } from "../lib/present-model.mjs";
 import type { Deck, ShapeKind, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
 import { saveDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
@@ -35,6 +40,7 @@ import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
 import { Palette } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { masterBackgroundStyle } from "../lib/present-masters.mjs";
 import { MASTERS } from "../lib/present-model.mjs";
 import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
@@ -505,6 +511,7 @@ export function SlideView({
     return (
       <div
         key={el.id}
+        data-anim={el.id}
         onPointerDown={editable ? (e) => beginDrag(e, el, "move") : undefined}
         onPointerMove={editable ? moveDrag : undefined}
         onPointerUp={editable ? endDrag : undefined}
@@ -592,7 +599,7 @@ export function SlideView({
             textAlign: rs.titleAlign ?? "left",
           };
           return (
-            <div key={i} style={box}>
+            <div key={i} style={box} data-anim="title">
               {editable ? (
                 <textarea
                   className="ap-field"
@@ -623,7 +630,7 @@ export function SlideView({
           height: "100%",
         };
         return (
-          <div key={i} style={box}>
+          <div key={i} style={box} data-anim={slot === 0 ? "body" : undefined}>
             <RegionBody
               lines={lines}
               editable={editable}
@@ -667,7 +674,7 @@ export function SlideView({
           style={titleStyle}
         />
       ) : (
-        <div style={titleStyle}>{slide.title}</div>
+        <div style={titleStyle} data-anim="title">{slide.title}</div>
       )}
       <div style={bar} />
       {editable && editingBody ? (
@@ -690,6 +697,7 @@ export function SlideView({
         />
       ) : (
         <div
+          data-anim="body"
           className={editable ? "ap-click ap-frame" : undefined}
           data-active={editable && activeFrame === "body" ? "true" : "false"}
           role={editable ? "button" : undefined}
@@ -1078,6 +1086,7 @@ const PANEL_ICONS: Record<string, ReactNode> = {
   shapes: <ShapesIcon size={18} />,
   navigator: <Compass size={18} />,
   transition: <Layers size={18} />,
+  animation: <Sparkles size={18} />,
   master: <Palette size={18} />,
 };
 
@@ -1123,7 +1132,10 @@ function RibbonButton({
 }
 
 function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClose: () => void }) {
-  const [i, setI] = useState(start);
+  const [pos, setPos] = useState({ i: start, step: 0 });
+  const i = pos.i;
+  const step = pos.step;
+  const setI = useCallback((n: number) => setPos({ i: n, step: 0 }), []);
   const rootRef = useRef<HTMLDivElement>(null);
   const theme = getTheme(deck.themeId);
   const last = deck.slides.length - 1;
@@ -1144,10 +1156,42 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
     return () => anim.cancel();
   }, [i, transition]);
 
+  const anims = useMemo(() => playableAnimations(deck.slides[i]), [deck, i]);
+  const animCount = anims.length;
+  const lastStep = useRef({ i: -1, step: 0 });
+  useEffect(() => {
+    const root = stageRef.current;
+    const prev = lastStep.current;
+    lastStep.current = { i, step };
+    if (!root || anims.length === 0) return;
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-anim]"));
+    const find = (t: string) => nodes.find((n) => n.dataset.anim === t);
+    anims.forEach((a, k) => {
+      const n = find(a.target);
+      if (n) n.style.visibility = k < step ? "visible" : "hidden";
+    });
+    if (prev.i !== i || step !== prev.step + 1) return;
+    const a = anims[step - 1];
+    const n = find(a.target);
+    if (!n || typeof n.animate !== "function") return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ms = a.speed === "slow" ? 1200 : a.speed === "fast" ? 300 : 600;
+    const frames: Keyframe[] | null =
+      a.effect === "fade"
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : a.effect === "fly-in"
+          ? [{ opacity: 0, transform: "translateY(40%)" }, { opacity: 1, transform: "translateY(0)" }]
+          : a.effect === "zoom"
+            ? [{ opacity: 0, transform: "scale(0.4)" }, { opacity: 1, transform: "scale(1)" }]
+            : null;
+    if (frames) n.animate(frames, { duration: ms, easing: "ease-out" });
+  }, [anims, i, step]);
+
   const next = useCallback(() => {
-    if (i >= last) onClose();
+    if (step < animCount) setPos({ i, step: step + 1 });
+    else if (i >= last) onClose();
     else setI(i + 1);
-  }, [i, last, onClose]);
+  }, [i, step, animCount, last, onClose, setI]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1159,7 +1203,8 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
         next();
       } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace", "p"].includes(e.key)) {
         e.preventDefault();
-        setI(Math.max(0, i - 1));
+        if (step > 0) setPos({ i, step: step - 1 });
+        else setI(Math.max(0, i - 1));
       } else if (e.key === "Home") {
         setI(0);
       } else if (e.key === "End") {
@@ -1168,7 +1213,7 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [i, last, next, onClose]);
+  }, [i, step, last, next, onClose, setI]);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -1209,6 +1254,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [printing, setPrinting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [frameState, setFrameState] = useState<{ slideId: string; frame: "title" | "body" } | null>(null);
+  const [animTarget, setAnimTarget] = useState("title");
+  const [animEffect, setAnimEffect] = useState<AnimationEffect>("fade");
+  const [animSpeed, setAnimSpeed] = useState<AnimationSpeed>("medium");
   const [dockOpen, setDockOpen] = useState(true);
   const [dockWidth, setDockWidth] = useState(236);
   const [sections, setSections] = useState({ props: true, layouts: true });
@@ -1255,6 +1303,14 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const theme = getTheme(deck.themeId);
   const selected = slide.elements.find((el) => el.id === selectedId);
   const activeFrame = frameState && frameState.slideId === slide.id && !selected ? frameState.frame : null;
+  const animTargets = [
+    { id: "title", label: "Title" },
+    { id: "body", label: "Text" },
+    ...slide.elements.map((el, n) => ({ id: el.id, label: el.name?.trim() || (el.type === "shape" ? "Shape " : "Picture ") + (n + 1) })),
+  ];
+  const animTargetNow = animTargets.some((t) => t.id === animTarget) ? animTarget : "title";
+  const slideAnims = slide.animations ?? [];
+  const animLabel = (t: string) => animTargets.find((x) => x.id === t)?.label ?? "Missing object";
   const navSlides = filterSlides(deck, navQuery);
   const navElements = filterElements(slide, navQuery);
   const pending = deck !== savedDeck;
@@ -2126,6 +2182,84 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                       })}
                     </ul>
                   )}
+                </div>
+              </section>
+            ) : null}
+            {panel === "animation" ? (
+              <section className="ap-dsec" aria-label="Animation">
+                <div className="ap-dsec-b">
+                  <h3 className="ap-nav-h">Add animation</h3>
+                  <label className="ap-prop ap-prop-col">
+                    <span>Object</span>
+                    <select className="ap-sel" aria-label="Animation object" value={animTargetNow} onChange={(e) => setAnimTarget(e.target.value)}>
+                      {animTargets.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="ap-prop ap-prop-col">
+                    <span>Effect</span>
+                    <select className="ap-sel" aria-label="Animation effect" value={animEffect} onChange={(e) => setAnimEffect(e.target.value as AnimationEffect)}>
+                      <option value="appear">Appear</option>
+                      <option value="fade">Fade in</option>
+                      <option value="fly-in">Fly in</option>
+                      <option value="zoom">Zoom in</option>
+                    </select>
+                  </label>
+                  <label className="ap-prop ap-prop-col">
+                    <span>Speed</span>
+                    <select className="ap-sel" aria-label="Animation speed" value={animSpeed} onChange={(e) => setAnimSpeed(e.target.value as AnimationSpeed)}>
+                      <option value="slow">Slow</option>
+                      <option value="medium">Medium</option>
+                      <option value="fast">Fast</option>
+                    </select>
+                  </label>
+                  <div className="ap-prop-row">
+                    <button type="button" className="ap-mini" onClick={() => edit((d) => addAnimation(d, active, { target: animTargetNow, effect: animEffect, speed: animSpeed }))}>
+                      Add animation
+                    </button>
+                  </div>
+                  <h3 className="ap-nav-h">Slide animations</h3>
+                  {slideAnims.length === 0 ? (
+                    <p style={{ fontSize: 12, color: "#40594a", margin: "4px 0" }}>No animations on this slide yet.</p>
+                  ) : (
+                    <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+                      {slideAnims.map((a, n) => (
+                        <li key={a.id} style={{ border: "1px solid #cfe3d5", borderRadius: 6, padding: 6, display: "grid", gap: 4 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                            <span style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {n + 1}. {animLabel(a.target)}
+                            </span>
+                            <button type="button" className="ap-dock-btn" aria-label="Move animation earlier" title="Move earlier" disabled={n === 0} onClick={() => edit((d) => moveAnimation(d, active, a.id, -1))}>
+                              <ArrowUp size={14} />
+                            </button>
+                            <button type="button" className="ap-dock-btn" aria-label="Move animation later" title="Move later" disabled={n === slideAnims.length - 1} onClick={() => edit((d) => moveAnimation(d, active, a.id, 1))}>
+                              <ArrowDown size={14} />
+                            </button>
+                            <button type="button" className="ap-dock-btn" aria-label="Remove animation" title="Remove animation" onClick={() => edit((d) => removeAnimation(d, active, a.id))}>
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                          <div style={{ display: "flex", gap: 4 }}>
+                            <select className="ap-sel" style={{ flex: 1, minWidth: 0 }} aria-label={"Effect for animation " + (n + 1)} value={a.effect} onChange={(e) => edit((d) => updateAnimation(d, active, a.id, { effect: e.target.value as AnimationEffect }))}>
+                              <option value="appear">Appear</option>
+                              <option value="fade">Fade in</option>
+                              <option value="fly-in">Fly in</option>
+                              <option value="zoom">Zoom in</option>
+                            </select>
+                            <select className="ap-sel" style={{ flex: 1, minWidth: 0 }} aria-label={"Speed for animation " + (n + 1)} value={a.speed} onChange={(e) => edit((d) => updateAnimation(d, active, a.id, { speed: e.target.value as AnimationSpeed }))}>
+                              <option value="slow">Slow</option>
+                              <option value="medium">Medium</option>
+                              <option value="fast">Fast</option>
+                            </select>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p style={{ fontSize: 12, color: "#40594a", margin: "8px 0 0" }}>Each click in Slide Show plays the next animation, in this order.</p>
                 </div>
               </section>
             ) : null}
