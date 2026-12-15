@@ -1,3 +1,4 @@
+import type { MasterDecor } from "./present-masters.mjs";
 import type { TextStyle } from "./present-style.mjs";
 export const SLIDE_WIDTH: number;
 export const SLIDE_HEIGHT: number;
@@ -33,8 +34,11 @@ export interface Theme {
   title: string;
   text: string;
   accent: string;
+  group?: string;
+  decor?: MasterDecor[];
 }
 export const THEMES: Theme[];
+export const MASTERS: Theme[];
 
 export type ShapeKind =
   | "rect"
