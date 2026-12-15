@@ -24,6 +24,7 @@ import {
   updateSlide,
   setTransition,
   setAllTransitions,
+  setAllBackgrounds,
 } from "../lib/present-model.mjs";
 import type { TransitionType, TransitionSpeed } from "../lib/present-model.mjs";
 import type { Deck, ShapeKind, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
@@ -34,6 +35,7 @@ import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
 import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
 import { SHAPES, getShape } from "../lib/present-shapes.mjs";
+import { hasLowContrast } from "../lib/present-properties.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type DragState = {
@@ -189,6 +191,12 @@ const CSS = `
 .ap-shbtn{display:grid;place-items:center;aspect-ratio:1;border:1px solid #bcd7c4;border-radius:6px;background:#fff;cursor:pointer;padding:4px}
 .ap-shbtn:hover{background:#cfe3d5;border-color:#107C41}
 .ap-shbtn:focus-visible{outline:2px solid #107C41;outline-offset:1px}
+.ap-num{width:58px;box-sizing:border-box;padding:4px 6px;border:1px solid #9fc4ad;border-radius:6px;font:inherit;font-size:13px;background:#fff;color:#16301f;text-align:right}
+.ap-prop-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-bottom:8px}
+.ap-prop-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ap-mini{padding:5px 8px;border:1px solid #9fc4ad;border-radius:6px;background:#fff;color:#16301f;font-size:12px;cursor:pointer}
+.ap-mini:hover:not(:disabled){background:#cfe3d5}
+.ap-mini:disabled{opacity:.5;cursor:default}
 .ap-dsec{border-top:1px solid #cfe3d5}
 .ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
 .ap-dsec-h:hover{background:#cfe3d5}
@@ -241,14 +249,18 @@ const CSS = `
 }
 `;
 
-function ShapeGlyph({ kind, fill, preview = false }: { kind?: ShapeKind; fill?: string; preview?: boolean }) {
+function ShapeGlyph({ kind, fill, stroke, strokeWidth, preview = false }: { kind?: ShapeKind; fill?: string; stroke?: string; strokeWidth?: number; preview?: boolean }) {
   const def = getShape(kind);
+  const width = `${(((strokeWidth ?? 4) / SLIDE_WIDTH) * 100).toFixed(3)}cqw`;
   if (def.line) {
     return preview ? (
       <line x1="0" y1="50" x2="100" y2="50" stroke={fill} strokeWidth={6} />
     ) : (
-      <line x1="0" y1="50" x2="100" y2="50" stroke={fill} vectorEffect="non-scaling-stroke" style={{ strokeWidth: "0.32cqw" }} />
+      <line x1="0" y1="50" x2="100" y2="50" stroke={fill} vectorEffect="non-scaling-stroke" style={{ strokeWidth: width }} />
     );
+  }
+  if (stroke && !preview) {
+    return <path d={def.path} fill={fill} stroke={stroke} vectorEffect="non-scaling-stroke" style={{ strokeWidth: width }} />;
   }
   return <path d={def.path} fill={fill} />;
 }
@@ -285,7 +297,7 @@ export function SlideView({
   const align: CSSProperties["textAlign"] = isTitle ? "center" : "left";
 
   const frame: CSSProperties = {
-    background: theme.background,
+    background: slide.background ?? theme.background,
     color: theme.text,
     padding: isTitle || isSection ? "9cqw" : "5cqw 6cqw",
     justifyContent: isTitle ? "center" : isSection ? "flex-end" : "flex-start",
@@ -412,7 +424,7 @@ export function SlideView({
       >
         {el.type === "shape" ? (
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none", overflow: "visible" }}>
-            <ShapeGlyph kind={el.kind} fill={el.fill} />
+            <ShapeGlyph kind={el.kind} fill={el.fill} stroke={el.stroke} strokeWidth={el.strokeWidth} />
           </svg>
         ) : (
           <>
@@ -529,7 +541,7 @@ export function SlideView({
     <div
       ref={rootRef}
       className="ap-slide"
-      style={{ background: theme.background }}
+      style={{ background: slide.background ?? theme.background }}
       onPointerDown={editable ? () => onSelect?.(null) : undefined}
     >
       {regionMode ? (
@@ -697,6 +709,38 @@ function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: Sl
         ))}
       </div>
     </div>
+  );
+}
+
+const COLOR_INPUT_STYLE: CSSProperties = { width: 40, height: 30, padding: 0, border: "1px solid #cfe3d5", borderRadius: 6, background: "#fff", cursor: "pointer" };
+
+function NumberField({ label, value, min, max, onCommit }: { label: string; value: number; min: number; max: number; onCommit: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const n = Number(draft);
+    setDraft(null);
+    if (draft.trim() !== "" && Number.isFinite(n)) onCommit(Math.min(max, Math.max(min, n)));
+  };
+  return (
+    <label className="ap-prop">
+      <span>{label}</span>
+      <input
+        className="ap-num"
+        type="number"
+        aria-label={label}
+        value={draft ?? String(Math.round(value))}
+        min={min}
+        max={max}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Enter") commit();
+          else if (e.key === "Escape") setDraft(null);
+        }}
+      />
+    </label>
   );
 }
 
@@ -966,6 +1010,11 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     const element = createShapeElement(kind);
     edit((d) => addElement(d, active, element));
     setSelectedId(element.id);
+  };
+  const patchSelected = (patch: Parameters<typeof updateElement>[3], key: string) => {
+    if (!selected) return;
+    const id = selected.id;
+    edit((d) => updateElement(d, active, id, patch), `${key}:${id}`);
   };
   const recolor = (fill: string) => {
     if (!selected || selected.type !== "shape") return;
@@ -1331,20 +1380,84 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             </div>
             {panel === "properties" ? (
               <>
-            <DockSection title="Selection" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>
-              {selected && selected.type === "shape" ? (
+            <section className="ap-dsec" aria-label="Slide">
+              <div className="ap-dsec-b">
+                <h3 className="ap-nav-h">Slide</h3>
                 <label className="ap-prop">
-                  <span>Shape colour</span>
+                  <span>Background</span>
                   <input
                     type="color"
-                    aria-label="Shape colour"
-                    value={(selected.fill ?? "#1A73E8").toLowerCase()}
-                    onChange={(e) => recolor(e.target.value)}
-                    style={{ width: 40, height: 30, padding: 0, border: "1px solid #cfe3d5", borderRadius: 6, background: "#fff", cursor: "pointer" }}
+                    aria-label="Slide background colour"
+                    value={(slide.background ?? theme.background).toLowerCase()}
+                    onChange={(e) => edit((d) => updateSlide(d, active, { background: e.target.value }), `bg:${slide.id}`)}
+                    style={COLOR_INPUT_STYLE}
                   />
                 </label>
-              ) : selected ? (
-                <p className="ap-hint">Picture selected. Drag to move, or drag a corner to resize.</p>
+                <div className="ap-prop-row">
+                  <button type="button" className="ap-mini" disabled={!slide.background} onClick={() => edit((d) => updateSlide(d, active, { background: null }))}>
+                    Use theme colour
+                  </button>
+                  <button type="button" className="ap-mini" onClick={() => edit((d) => setAllBackgrounds(d, slide.background ?? null))}>
+                    Apply to all slides
+                  </button>
+                </div>
+                {hasLowContrast(slide.background ?? theme.background, theme) ? (
+                  <p className="ap-hint">This background makes the slide text hard to read. Pick a lighter or darker colour.</p>
+                ) : null}
+              </div>
+            </section>
+            <DockSection title="Selection" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>
+              {selected ? (
+                <>
+                  <div className="ap-prop-grid">
+                    <NumberField label="X" value={selected.x} min={0} max={SLIDE_WIDTH} onCommit={(n) => patchSelected({ x: n }, "x")} />
+                    <NumberField label="Y" value={selected.y} min={0} max={SLIDE_HEIGHT} onCommit={(n) => patchSelected({ y: n }, "y")} />
+                    <NumberField label="Width" value={selected.w} min={24} max={SLIDE_WIDTH} onCommit={(n) => patchSelected({ w: n }, "w")} />
+                    <NumberField label="Height" value={selected.h} min={24} max={SLIDE_HEIGHT} onCommit={(n) => patchSelected({ h: n }, "h")} />
+                  </div>
+                  {selected.type === "shape" ? (
+                    <>
+                      <label className="ap-prop">
+                        <span>{selected.kind === "line" ? "Line colour" : "Fill colour"}</span>
+                        <input
+                          type="color"
+                          aria-label={selected.kind === "line" ? "Line colour" : "Fill colour"}
+                          value={(selected.fill ?? "#1A73E8").toLowerCase()}
+                          onChange={(e) => recolor(e.target.value)}
+                          style={COLOR_INPUT_STYLE}
+                        />
+                      </label>
+                      {selected.kind !== "line" ? (
+                        <div className="ap-prop">
+                          <span>Outline</span>
+                          <span className="ap-prop-row">
+                            <input
+                              type="color"
+                              aria-label="Outline colour"
+                              value={(selected.stroke ?? "#000000").toLowerCase()}
+                              onChange={(e) => patchSelected({ stroke: e.target.value }, "stroke")}
+                              style={COLOR_INPUT_STYLE}
+                            />
+                            <button type="button" className="ap-mini" disabled={!selected.stroke} onClick={() => patchSelected({ stroke: null, strokeWidth: null }, "stroke")}>
+                              None
+                            </button>
+                          </span>
+                        </div>
+                      ) : null}
+                      {selected.kind === "line" || selected.stroke ? (
+                        <NumberField
+                          label={selected.kind === "line" ? "Thickness" : "Outline width"}
+                          value={selected.strokeWidth ?? 4}
+                          min={1}
+                          max={40}
+                          onCommit={(n) => patchSelected({ strokeWidth: n }, "strokeWidth")}
+                        />
+                      ) : null}
+                    </>
+                  ) : (
+                    <p className="ap-hint">Picture selected. Drag to move, or drag a corner to resize.</p>
+                  )}
+                </>
               ) : (
                 <p className="ap-hint">Select a picture or shape to see its options here.</p>
               )}
