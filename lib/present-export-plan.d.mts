@@ -12,6 +12,7 @@ export interface PlanText {
   h: number;
   lines: string[];
   fontSize: number;
+  fontFace?: string;
   bold: boolean;
   color: string;
   align: "left" | "center";

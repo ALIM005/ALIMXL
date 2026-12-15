@@ -39,6 +39,8 @@ import { SHAPES, getShape } from "../lib/present-shapes.mjs";
 import { hasLowContrast } from "../lib/present-properties.mjs";
 import { PALETTE, normalizeHex, pushRecent } from "../lib/present-colors.mjs";
 import { SLIDE_FORMATS, getSlideSize, setSlideFormat } from "../lib/present-model.mjs";
+import { TEXT_FONTS, TEXT_SIZES, resolveTextStyle, setSlideTextStyle, setAllTextStyles } from "../lib/present-style.mjs";
+import type { TextStylePatch } from "../lib/present-style.mjs";
 import type { SlideSize } from "../lib/present-model.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
@@ -201,9 +203,11 @@ const CSS = `
 .ap-mini{padding:5px 8px;border:1px solid #9fc4ad;border-radius:6px;background:#fff;color:#16301f;font-size:12px;cursor:pointer}
 .ap-mini:hover:not(:disabled){background:#cfe3d5}
 .ap-mini:disabled{opacity:.5;cursor:default}
-.ap-cf{display:inline-flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border:1px solid #9fc4ad;border-radius:999px;background:#fff;color:#16301f;font:inherit;font-size:12px;font-family:ui-monospace,Consolas,monospace;cursor:pointer}
+.ap-prop-col{flex-direction:column;align-items:stretch;gap:4px}
+.ap-prop{min-width:0}
+.ap-cf{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;max-width:100%;min-width:0;border:1px solid #9fc4ad;border-radius:999px;background:#fff;color:#16301f;font:inherit;font-size:11px;font-family:ui-monospace,Consolas,monospace;cursor:pointer}
 .ap-cf:hover{border-color:#107C41}
-.ap-cf-chip{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.ap-cf-chip{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .ap-cp{position:fixed;z-index:1000;width:268px;box-sizing:border-box;padding:12px;border-radius:14px;background:linear-gradient(180deg,#fff,#f1f9f4);border:1px solid #cfe3d5;box-shadow:0 18px 48px rgba(4,41,15,.35),0 2px 6px rgba(4,41,15,.2);overflow:auto;color:#16301f;font-size:12px}
 .ap-cp-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .ap-cp-prev{width:36px;height:36px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2);flex:none}
@@ -218,7 +222,7 @@ const CSS = `
 .ap-sw:focus-visible{outline:2px solid #107C41;outline-offset:2px}
 .ap-cp-actions{display:flex;gap:6px;margin-top:12px}
 .ap-cp-native{position:absolute;width:0;height:0;opacity:0;pointer-events:none;border:0;padding:0}
-.ap-sel{width:120px;min-width:0;max-width:100%;text-overflow:ellipsis;padding:5px 8px;border:1px solid #9fc4ad;border-radius:8px;background:#fff;color:#16301f;font:inherit;font-size:12px;cursor:pointer}
+.ap-sel{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis;padding:5px 8px;border:1px solid #9fc4ad;border-radius:8px;background:#fff;color:#16301f;font:inherit;font-size:12px;cursor:pointer}
 .ap-dsec{border-top:1px solid #cfe3d5}
 .ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
 .ap-dsec-h:hover{background:#cfe3d5}
@@ -318,22 +322,24 @@ export function SlideView({
   const isTitle = slide.layout === "title";
   const isSection = slide.layout === "section";
   const lines = slide.body.filter((line) => line.trim() !== "");
-  const titleSize = isTitle ? "6.4cqw" : isSection ? "6cqw" : "3.8cqw";
-  const bodySize = "2.6cqw";
+  const rs = resolveTextStyle(slide, theme);
+  const titleSize = ((isTitle ? 6.4 : isSection ? 6 : 3.8) * rs.titleScale).toFixed(2) + "cqw";
+  const bodySize = (2.6 * rs.bodyScale).toFixed(2) + "cqw";
   const align: CSSProperties["textAlign"] = isTitle ? "center" : "left";
 
   const frame: CSSProperties = {
     background: slide.background ?? theme.background,
-    color: theme.text,
+    color: rs.textColor,
     padding: isTitle || isSection ? "9cqw" : "5cqw 6cqw",
     justifyContent: isTitle ? "center" : isSection ? "flex-end" : "flex-start",
     alignItems: isTitle ? "center" : "stretch",
   };
   const titleStyle: CSSProperties = {
     fontSize: titleSize,
+    ...(rs.titleFont ? { fontFamily: rs.titleFont } : {}),
     fontWeight: 800,
     lineHeight: 1.15,
-    color: theme.title,
+    color: rs.titleColor,
     textAlign: align,
     whiteSpace: "pre-wrap",
     wordBreak: "break-word",
@@ -341,8 +347,9 @@ export function SlideView({
   };
   const bodyStyle: CSSProperties = {
     fontSize: bodySize,
+    ...(rs.bodyFont ? { fontFamily: rs.bodyFont } : {}),
     lineHeight: 1.4,
-    color: theme.text,
+    color: rs.textColor,
     textAlign: align,
     minHeight: `calc(${bodySize} * 1.4)`,
   };
@@ -503,15 +510,16 @@ export function SlideView({
           padding: "0.6cqw",
           outline: editable ? "0.15cqw dashed rgba(127,127,127,0.4)" : "none",
           outlineOffset: "-0.15cqw",
-          color: theme.text,
+          color: rs.textColor,
         };
         if (isTextRole(r.role)) {
           const vertical = r.role === "vtitle";
           const ts: CSSProperties = {
-            fontSize: vertical ? "3.4cqw" : "3.8cqw",
+            fontSize: ((vertical ? 3.4 : 3.8) * rs.titleScale).toFixed(2) + "cqw",
+            ...(rs.titleFont ? { fontFamily: rs.titleFont } : {}),
             fontWeight: 800,
             lineHeight: 1.15,
-            color: theme.title,
+            color: rs.titleColor,
             whiteSpace: "pre-wrap",
             wordBreak: "break-word",
             writingMode: vertical ? "vertical-rl" : undefined,
@@ -540,9 +548,10 @@ export function SlideView({
         const lines = slot === 0 ? slide.body : (slide.more ?? [])[slot - 1] ?? [];
         const centered = slide.layout === "centered";
         const bs: CSSProperties = {
-          fontSize: centered ? "3.2cqw" : bodyTotal >= 4 ? "1.9cqw" : bodyTotal >= 2 ? "2.2cqw" : "2.6cqw",
+          fontSize: ((centered ? 3.2 : bodyTotal >= 4 ? 1.9 : bodyTotal >= 2 ? 2.2 : 2.6) * rs.bodyScale).toFixed(2) + "cqw",
+          ...(rs.bodyFont ? { fontFamily: rs.bodyFont } : {}),
           lineHeight: 1.4,
-          color: theme.text,
+          color: rs.textColor,
           textAlign: centered ? "center" : "left",
           height: "100%",
         };
@@ -1212,6 +1221,8 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     setSelectedId(element.id);
   };
   const size = getSlideSize(deck);
+  const curStyle = resolveTextStyle(slide, theme);
+  const setStyle = (patch: TextStylePatch) => edit((d) => setSlideTextStyle(d, active, patch), "ts:" + slide.id + ":" + Object.keys(patch).join(","));
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--ap-ratio", String(size.ratio));
@@ -1602,7 +1613,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             <section className="ap-dsec" aria-label="Slide">
               <div className="ap-dsec-b">
                 <h3 className="ap-nav-h">Slide</h3>
-                <label className="ap-prop">
+                <label className="ap-prop ap-prop-col">
                   <span>Format</span>
                   <select className="ap-sel" aria-label="Slide format" value={size.format} onChange={(e) => edit((d) => setSlideFormat(d, { format: e.target.value }))}>
                     {SLIDE_FORMATS.map((f) => (
@@ -1612,7 +1623,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                     ))}
                   </select>
                 </label>
-                <label className="ap-prop">
+                <label className="ap-prop ap-prop-col">
                   <span>Orientation</span>
                   <select className="ap-sel" aria-label="Slide orientation" value={size.orientation} onChange={(e) => edit((d) => setSlideFormat(d, { orientation: e.target.value }))}>
                     <option value="landscape">Landscape</option>
@@ -1639,6 +1650,67 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                 {hasLowContrast(slide.background ?? theme.background, theme) ? (
                   <p className="ap-hint">This background makes the slide text hard to read. Pick a lighter or darker colour.</p>
                 ) : null}
+              </div>
+            </section>
+            <section className="ap-dsec" aria-label="Text">
+              <div className="ap-dsec-b">
+                <h3 className="ap-nav-h">Text</h3>
+                <label className="ap-prop ap-prop-col">
+                  <span>Title font</span>
+                  <select className="ap-sel" aria-label="Title font" value={slide.textStyle?.titleFont ?? "default"} onChange={(e) => setStyle({ titleFont: e.target.value })}>
+                    {TEXT_FONTS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ap-prop ap-prop-col">
+                  <span>Title size</span>
+                  <select className="ap-sel" aria-label="Title size" value={slide.textStyle?.titleSize ?? "md"} onChange={(e) => setStyle({ titleSize: e.target.value })}>
+                    {TEXT_SIZES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ap-prop ap-prop-col">
+                  <span>Body font</span>
+                  <select className="ap-sel" aria-label="Body font" value={slide.textStyle?.bodyFont ?? "default"} onChange={(e) => setStyle({ bodyFont: e.target.value })}>
+                    {TEXT_FONTS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ap-prop ap-prop-col">
+                  <span>Body size</span>
+                  <select className="ap-sel" aria-label="Body size" value={slide.textStyle?.bodySize ?? "md"} onChange={(e) => setStyle({ bodySize: e.target.value })}>
+                    {TEXT_SIZES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="ap-prop">
+                  <span>Title colour</span>
+                  <ColorField label="Title text colour" value={curStyle.titleColor} themeColors={themeColors} onChange={(c) => setStyle({ titleColor: c })} />
+                </div>
+                <div className="ap-prop">
+                  <span>Text colour</span>
+                  <ColorField label="Body text colour" value={curStyle.textColor} themeColors={themeColors} onChange={(c) => setStyle({ textColor: c })} />
+                </div>
+                <div className="ap-prop-row">
+                  <button type="button" className="ap-mini" disabled={!slide.textStyle} onClick={() => edit((d) => setSlideTextStyle(d, active, null))}>
+                    Reset text style
+                  </button>
+                  <button type="button" className="ap-mini" onClick={() => edit((d) => setAllTextStyles(d, slide.textStyle ?? null))}>
+                    Apply to all slides
+                  </button>
+                </div>
               </div>
             </section>
             <DockSection title="Selection" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>

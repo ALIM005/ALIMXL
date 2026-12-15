@@ -1,3 +1,4 @@
+import type { TextStyle } from "./present-style.mjs";
 export const SLIDE_WIDTH: number;
 export const SLIDE_HEIGHT: number;
 export const MAX_SLIDES: number;
@@ -83,6 +84,7 @@ export interface Slide {
   title: string;
   name?: string;
   background?: string;
+  textStyle?: TextStyle;
   body: string[];
   notes: string;
   elements: SlideElement[];

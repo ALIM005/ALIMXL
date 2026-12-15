@@ -1780,6 +1780,7 @@
         "lib/formula-lambda-spill.mjs",
         "lib/present-layouts.mjs",
         "lib/present-model.mjs",
+        "lib/present-style.mjs",
         "lib/write-docx.ts",
         "scripts/generate-result-sheets.mjs"
       ]
@@ -2748,6 +2749,7 @@
       "files": [
         "app/page.tsx",
         "lib/formula-core.mjs",
+        "lib/present-style.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -4343,6 +4345,7 @@
       "files": [
         "app/page.tsx",
         "lib/formula-core.mjs",
+        "lib/present-style.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -4756,6 +4759,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentEditor.tsx",
         "components/WriteEditor.tsx",
         "lib/date-time-engine.ts",
         "lib/formula-advanced-7.mjs",

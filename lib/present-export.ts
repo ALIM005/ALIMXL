@@ -60,7 +60,7 @@ export async function exportPptx(deck: Deck): Promise<void> {
           y: el.y,
           w: el.w,
           h: el.h,
-          fontFace: "Arial",
+          fontFace: el.fontFace ?? "Arial",
           fontSize: el.fontSize,
           bold: el.bold,
           color: el.color,
