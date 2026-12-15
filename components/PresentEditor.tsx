@@ -386,7 +386,7 @@ export function SlideView({
     fontWeight: 800,
     lineHeight: 1.15,
     color: rs.titleColor,
-    textAlign: align,
+    textAlign: heroTitle || isSection ? "left" : "center",
     whiteSpace: "pre-wrap",
     wordBreak: "break-word",
     minHeight: `calc(${titleSize} * 1.15)`,
@@ -397,7 +397,7 @@ export function SlideView({
     ...(rs.bodyFont ? { fontFamily: rs.bodyFont } : {}),
     lineHeight: 1.4,
     color: rs.textColor,
-    textAlign: align,
+    textAlign: lines.length === 0 && !isSection && !heroTitle ? "center" : align,
     minHeight: `calc(${bodySize} * 1.4)`,
     ...(heroTitle ? { maxWidth: "46%" } : {}),
   };
@@ -408,6 +408,7 @@ export function SlideView({
     background: theme.accent,
     margin: heroTitle ? "2.4cqw 0" : isTitle ? "2.4cqw auto" : "1.4cqw 0 2.6cqw",
     flex: "none",
+    ...(!isTitle && !isSection ? { display: "none" } : {}),
   };
   const emptyHint = "Click to add Text";
 
