@@ -492,6 +492,8 @@ ALIMXL
 │  ├─ missing-features.d.mts
 │  ├─ missing-features.mjs
 │  ├─ plans.ts
+│  ├─ present-dock.d.mts
+│  ├─ present-dock.mjs
 │  ├─ present-export-plan.d.mts
 │  ├─ present-export-plan.mjs
 │  ├─ present-export.ts
@@ -500,7 +502,13 @@ ALIMXL
 │  ├─ present-layouts.mjs
 │  ├─ present-model.d.mts
 │  ├─ present-model.mjs
+│  ├─ present-navigator.d.mts
+│  ├─ present-navigator.mjs
+│  ├─ present-shapes.d.mts
+│  ├─ present-shapes.mjs
 │  ├─ present-store.ts
+│  ├─ present-transition-xml.d.mts
+│  ├─ present-transition-xml.mjs
 │  ├─ print-borders.ts
 │  ├─ print-frame.ts
 │  ├─ print-i18n.ts
@@ -845,13 +853,16 @@ ALIMXL
 │  ├─ missing-features.test.mjs
 │  ├─ oracle
 │  │  └─ batch1.oracle.json
+│  ├─ present-dock.test.mjs
 │  ├─ present-elements.test.mjs
 │  ├─ present-export-layouts.test.mjs
 │  ├─ present-export-plan.test.mjs
 │  ├─ present-layouts-model.test.mjs
 │  ├─ present-layouts.test.mjs
 │  ├─ present-model.test.mjs
+│  ├─ present-navigator.test.mjs
 │  ├─ present-shapes.test.mjs
+│  ├─ present-transition.test.mjs
 │  ├─ print-async.test.mjs
 │  ├─ print-phase3.test.mjs
 │  ├─ print-phase4.test.mjs
