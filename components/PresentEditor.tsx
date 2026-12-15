@@ -1,14 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import AppHeader from "./AppHeader";
+import { AlignCenter, AlignLeft, AlignRight, Bold as BoldIcon } from "lucide-react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon } from "lucide-react";
 import {
   MAX_SLIDES,
-  SLIDE_HEIGHT,
   SLIDE_WIDTH,
   THEMES,
   addElement,
@@ -242,6 +241,10 @@ const CSS = `
 .ap-dsec-b{padding:4px 12px 12px}
 .ap-hint{margin:0;font-size:12px;color:#5a7364}
 .ap-prop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.ap-seg{display:inline-flex;gap:2px}
+.ap-segbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0;border:1px solid #9fc4ad;border-radius:6px;background:#fff;color:#16301f;cursor:pointer}
+.ap-segbtn:hover{background:#cfe3d5}
+.ap-segbtn[aria-pressed="true"]{background:#107C41;border-color:#107C41;color:#fff}
 .ap-stage{container-type:size;align-items:stretch}
 .ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 96px) * var(--ap-ratio,1.7778))) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
 .ap-zoom{order:3;display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:#fff}
@@ -384,10 +387,10 @@ export function SlideView({
   const titleStyle: CSSProperties = {
     fontSize: titleSize,
     ...(rs.titleFont ? { fontFamily: rs.titleFont } : {}),
-    fontWeight: 800,
+    fontWeight: rs.titleBold === false ? 400 : 800,
     lineHeight: 1.15,
     color: rs.titleColor,
-    textAlign: heroTitle || isSection ? "left" : "center",
+    textAlign: rs.titleAlign ?? (heroTitle || isSection ? "left" : "center"),
     whiteSpace: "pre-wrap",
     wordBreak: "break-word",
     minHeight: `calc(${titleSize} * 1.15)`,
@@ -398,7 +401,8 @@ export function SlideView({
     ...(rs.bodyFont ? { fontFamily: rs.bodyFont } : {}),
     lineHeight: 1.4,
     color: rs.textColor,
-    textAlign: lines.length === 0 && !isSection && !heroTitle ? "center" : align,
+    ...(rs.bodyBold ? { fontWeight: 700 } : {}),
+    textAlign: rs.bodyAlign ?? (lines.length === 0 && !isSection && !heroTitle ? "center" : align),
     minHeight: `calc(${bodySize} * 1.4)`,
     ...(heroTitle ? { maxWidth: "46%" } : {}),
   };
@@ -425,7 +429,7 @@ export function SlideView({
     ) : (
       <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
         {lines.map((line, i) => (
-          <li key={i} style={{ display: "flex", gap: "1.4cqw", marginBottom: "1cqw" }}>
+          <li key={i} style={{ display: "flex", justifyContent: flexJustify(bodyStyle.textAlign), gap: "1.4cqw", marginBottom: "1cqw" }}>
             <span
               style={{
                 flex: "none",
@@ -567,14 +571,14 @@ export function SlideView({
           const ts: CSSProperties = {
             fontSize: ((vertical ? 3.4 : 3.8) * rs.titleScale).toFixed(2) + "cqw",
             ...(rs.titleFont ? { fontFamily: rs.titleFont } : {}),
-            fontWeight: 800,
+            fontWeight: rs.titleBold === false ? 400 : 800,
             lineHeight: 1.15,
             color: rs.titleColor,
             whiteSpace: "pre-wrap",
             wordBreak: "break-word",
             writingMode: vertical ? "vertical-rl" : undefined,
             height: vertical ? "100%" : undefined,
-            textAlign: "left",
+            textAlign: rs.titleAlign ?? "left",
           };
           return (
             <div key={i} style={box}>
@@ -602,7 +606,8 @@ export function SlideView({
           ...(rs.bodyFont ? { fontFamily: rs.bodyFont } : {}),
           lineHeight: 1.4,
           color: rs.textColor,
-          textAlign: centered ? "center" : "left",
+          ...(rs.bodyBold ? { fontWeight: 700 } : {}),
+          textAlign: rs.bodyAlign ?? (centered ? "center" : "left"),
           height: "100%",
         };
         return (
@@ -687,6 +692,16 @@ export function SlideView({
   );
 }
 
+function flexJustify(a: CSSProperties["textAlign"]): CSSProperties["justifyContent"] {
+  return a === "center" ? "center" : a === "right" || a === "end" ? "flex-end" : "flex-start";
+}
+
+const ALIGN_OPTIONS = [
+  { id: "left", label: "align left", Icon: AlignLeft },
+  { id: "center", label: "align centre", Icon: AlignCenter },
+  { id: "right", label: "align right", Icon: AlignRight },
+] as const;
+
 function RegionBody({
   lines,
   editable,
@@ -743,7 +758,7 @@ function RegionBody({
       ) : bullets ? (
         <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
           {shown.map((line, i) => (
-            <li key={i} style={{ display: "flex", gap: "1.2cqw", marginBottom: "0.8cqw" }}>
+            <li key={i} style={{ display: "flex", justifyContent: flexJustify(style.textAlign), gap: "1.2cqw", marginBottom: "0.8cqw" }}>
               <span style={{ flex: "none", width: "0.9cqw", height: "0.9cqw", marginTop: "0.7cqw", borderRadius: "0.25cqw", background: theme.accent }} />
               <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{line}</span>
             </li>
@@ -1277,6 +1292,44 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const size = getSlideSize(deck);
   const curStyle = resolveTextStyle(slide, theme);
   const setStyle = (patch: TextStylePatch) => edit((d) => setSlideTextStyle(d, active, patch), "ts:" + slide.id + ":" + Object.keys(patch).join(","));
+  const heroLayout = slide.layout === "title" && !!theme.hero;
+  const titleAlignNow =
+    curStyle.titleAlign ?? (!["title", "content", "section"].includes(slide.layout) ? "left" : heroLayout || slide.layout === "section" ? "left" : "center");
+  const bodyAlignNow = curStyle.bodyAlign ?? (slide.layout === "centered" ? "center" : slide.layout === "title" && !heroLayout ? "center" : "left");
+  const titleBoldNow = curStyle.titleBold ?? true;
+  const bodyBoldNow = curStyle.bodyBold ?? false;
+  const textTools = (role: "title" | "body") => {
+    const name = role === "title" ? "Title" : "Body";
+    const align = role === "title" ? titleAlignNow : bodyAlignNow;
+    const bold = role === "title" ? titleBoldNow : bodyBoldNow;
+    return (
+      <div className="ap-seg" role="group" aria-label={name + " alignment and bold"}>
+        {ALIGN_OPTIONS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className="ap-segbtn"
+            aria-pressed={align === id}
+            aria-label={name + " " + label}
+            title={name + ": " + label}
+            onClick={() => setStyle(role === "title" ? { titleAlign: id } : { bodyAlign: id })}
+          >
+            <Icon size={15} aria-hidden />
+          </button>
+        ))}
+        <button
+          type="button"
+          className="ap-segbtn"
+          aria-pressed={bold}
+          aria-label={name + " bold"}
+          title={name + ": bold"}
+          onClick={() => setStyle(role === "title" ? { titleBold: bold ? "normal" : "bold" } : { bodyBold: bold ? "normal" : "bold" })}
+        >
+          <BoldIcon size={15} aria-hidden />
+        </button>
+      </div>
+    );
+  };
   const [recentMasters, setRecentMasters] = useState<string[]>([]);
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1799,6 +1852,14 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                     ))}
                   </select>
                 </label>
+                <div className="ap-prop">
+                  <span>Title format</span>
+                  {textTools("title")}
+                </div>
+                <div className="ap-prop">
+                  <span>Body format</span>
+                  {textTools("body")}
+                </div>
                 <div className="ap-prop">
                   <span>Title colour</span>
                   <ColorField label="Title text colour" value={curStyle.titleColor} themeColors={themeColors} onChange={(c) => setStyle({ titleColor: c })} />

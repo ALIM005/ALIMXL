@@ -1,6 +1,6 @@
 import type { Deck, Theme } from "./present-model.mjs";
 
-export type TextStyleKey = "titleFont" | "bodyFont" | "titleSize" | "bodySize" | "titleColor" | "textColor";
+export type TextStyleKey = "titleFont" | "bodyFont" | "titleSize" | "bodySize" | "titleColor" | "textColor" | "titleAlign" | "bodyAlign" | "titleBold" | "bodyBold";
 export type TextStyle = Partial<Record<TextStyleKey, string>>;
 export type TextStylePatch = Partial<Record<TextStyleKey, string | null>>;
 export interface TextFont {
@@ -23,6 +23,10 @@ export interface ResolvedTextStyle {
   bodyScale: number;
   titleColor: string;
   textColor: string;
+  titleAlign: "left" | "center" | "right" | null;
+  bodyAlign: "left" | "center" | "right" | null;
+  titleBold: boolean | null;
+  bodyBold: boolean | null;
 }
 export const TEXT_FONTS: TextFont[];
 export const TEXT_SIZES: TextSizeDef[];

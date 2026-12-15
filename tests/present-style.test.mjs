@@ -79,3 +79,32 @@ test("the PowerPoint plan applies the text style and stays unchanged without one
   assert.deepEqual([body.fontFace, body.color, body.fontSize], ["Courier New", "00FF00", Math.round(baseBody.fontSize * 0.85)]);
   assert.ok(styled.elements.filter((e) => e.kind === "text").every((e) => !("role" in e)));
 });
+
+test("align and bold are stored only when they differ from the defaults", () => {
+  assert.deepEqual(cleanTextStyle({ titleAlign: "right", bodyAlign: "justify", titleBold: "bold", bodyBold: "bold" }), { titleAlign: "right", bodyBold: "bold" });
+  assert.deepEqual(cleanTextStyle({ titleBold: "normal", bodyBold: "normal" }), { titleBold: "normal" });
+  const a = mergeTextStyle({}, { titleAlign: "left", bodyBold: "bold" });
+  assert.deepEqual(a, { titleAlign: "left", bodyBold: "bold" });
+  assert.deepEqual(mergeTextStyle(a, { bodyBold: "normal" }), { titleAlign: "left" });
+  assert.deepEqual(mergeTextStyle(a, { titleAlign: null }), { bodyBold: "bold" });
+  assert.deepEqual(mergeTextStyle(a, { titleAlign: "diagonal" }), a);
+  assert.deepEqual(mergeTextStyle({ titleBold: "normal" }, { titleBold: "bold" }), {});
+});
+
+test("resolveTextStyle reports alignment and bold overrides", () => {
+  const plain = resolveTextStyle({}, forest);
+  assert.deepEqual([plain.titleAlign, plain.bodyAlign, plain.titleBold, plain.bodyBold], [null, null, null, null]);
+  const s = resolveTextStyle({ textStyle: { titleAlign: "right", bodyAlign: "center", titleBold: "normal", bodyBold: "bold" } }, forest);
+  assert.deepEqual([s.titleAlign, s.bodyAlign, s.titleBold, s.bodyBold], ["right", "center", false, true]);
+});
+
+test("the PowerPoint plan applies alignment and bold overrides", () => {
+  const slide = { id: "s", layout: "content", title: "Hello", body: ["a"], notes: "", elements: [] };
+  const find = (plan, text) => plan.elements.find((e) => e.kind === "text" && e.lines && e.lines[0] === text);
+  const base = planSlide(slide, forest);
+  assert.equal(find(base, "Hello").bold, true);
+  assert.equal(find(base, "a").bold, false);
+  const styled = planSlide({ ...slide, textStyle: { titleAlign: "right", bodyAlign: "center", titleBold: "normal", bodyBold: "bold" } }, forest);
+  assert.deepEqual([find(styled, "Hello").align, find(styled, "Hello").bold], ["right", false]);
+  assert.deepEqual([find(styled, "a").align, find(styled, "a").bold], ["center", true]);
+});
