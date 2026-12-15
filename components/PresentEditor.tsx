@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import AppHeader from "./AppHeader";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon } from "lucide-react";
 import {
   MAX_SLIDES,
-  SLIDE_HEIGHT,
   SLIDE_WIDTH,
   THEMES,
   addElement,
