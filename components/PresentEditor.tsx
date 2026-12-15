@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon } from "lucide-react";
 import {
@@ -36,6 +37,7 @@ import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } fr
 import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
 import { SHAPES, getShape } from "../lib/present-shapes.mjs";
 import { hasLowContrast } from "../lib/present-properties.mjs";
+import { PALETTE, normalizeHex, pushRecent } from "../lib/present-colors.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type DragState = {
@@ -197,6 +199,23 @@ const CSS = `
 .ap-mini{padding:5px 8px;border:1px solid #9fc4ad;border-radius:6px;background:#fff;color:#16301f;font-size:12px;cursor:pointer}
 .ap-mini:hover:not(:disabled){background:#cfe3d5}
 .ap-mini:disabled{opacity:.5;cursor:default}
+.ap-cf{display:inline-flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border:1px solid #9fc4ad;border-radius:999px;background:#fff;color:#16301f;font:inherit;font-size:12px;font-family:ui-monospace,Consolas,monospace;cursor:pointer}
+.ap-cf:hover{border-color:#107C41}
+.ap-cf-chip{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.ap-cp{position:fixed;z-index:1000;width:268px;box-sizing:border-box;padding:12px;border-radius:14px;background:linear-gradient(180deg,#fff,#f1f9f4);border:1px solid #cfe3d5;box-shadow:0 18px 48px rgba(4,41,15,.35),0 2px 6px rgba(4,41,15,.2);overflow:auto;color:#16301f;font-size:12px}
+.ap-cp-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ap-cp-prev{width:36px;height:36px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2);flex:none}
+.ap-cp-hex{flex:1;min-width:0;padding:7px 8px;border:1px solid #9fc4ad;border-radius:8px;font:600 13px ui-monospace,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;color:#16301f;background:#fff}
+.ap-cp-h{margin:10px 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4d6b58}
+.ap-cp-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.ap-cp-row{display:flex;flex-wrap:wrap;gap:5px}
+.ap-sw{width:100%;aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:5px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);transition:transform .08s}
+.ap-cp-row .ap-sw{width:26px;height:26px;aspect-ratio:auto;border-radius:8px}
+.ap-sw:hover{transform:scale(1.25);position:relative;z-index:1}
+.ap-sw.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #107C41}
+.ap-sw:focus-visible{outline:2px solid #107C41;outline-offset:2px}
+.ap-cp-actions{display:flex;gap:6px;margin-top:12px}
+.ap-cp-native{position:absolute;width:0;height:0;opacity:0;pointer-events:none;border:0;padding:0}
 .ap-dsec{border-top:1px solid #cfe3d5}
 .ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
 .ap-dsec-h:hover{background:#cfe3d5}
@@ -712,7 +731,181 @@ function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: Sl
   );
 }
 
-const COLOR_INPUT_STYLE: CSSProperties = { width: 40, height: 30, padding: 0, border: "1px solid #cfe3d5", borderRadius: 6, background: "#fff", cursor: "pointer" };
+const RECENT_KEY = "alimxl-present-recent-colors";
+
+function loadRecent(): string[] {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(parsed) ? pushRecent(parsed.filter((x): x is string => typeof x === "string"), "") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent(list: string[]) {
+  try {
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
+
+function ColorField({ value, onChange, label, themeColors }: { value: string; onChange: (hex: string) => void; label: string; themeColors: string[] }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [hexDraft, setHexDraft] = useState<string | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const nativeRef = useRef<HTMLInputElement>(null);
+  const current = normalizeHex(value) ?? "#000000";
+
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (popRef.current?.contains(target) || btnRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const close = () => setOpen(false);
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
+
+  const openPop = () => {
+    const r = btnRef.current?.getBoundingClientRect();
+    if (r) {
+      const width = 268;
+      const height = 440;
+      const left = Math.max(8, Math.min(window.innerWidth - width - 8, r.right - width));
+      const below = r.bottom + 6;
+      const top = below + height > window.innerHeight ? Math.max(8, r.top - height - 6) : below;
+      setPos({ left, top });
+    }
+    setRecent(loadRecent());
+    setHexDraft(null);
+    setOpen(true);
+  };
+
+  const remember = (hex: string) => {
+    const next = pushRecent(loadRecent(), hex);
+    saveRecent(next);
+    setRecent(next);
+  };
+
+  const pick = (hex: string) => {
+    const h = normalizeHex(hex);
+    if (!h) return;
+    setHexDraft(null);
+    onChange(h);
+    remember(h);
+  };
+
+  const commitHex = () => {
+    if (hexDraft === null) return;
+    const h = normalizeHex(hexDraft);
+    if (h) pick(h);
+    else setHexDraft(null);
+  };
+
+  const eyedropper = async () => {
+    const ctor = (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
+    if (!ctor) return;
+    try {
+      const result = await new ctor().open();
+      pick(result.sRGBHex);
+    } catch {
+      /* cancelled */
+    }
+  };
+
+  const swatch = (hex: string, key: string) => (
+    <button key={key} type="button" className={"ap-sw" + (hex === current ? " on" : "")} style={{ background: hex }} aria-label={hex} title={hex} onClick={() => pick(hex)} />
+  );
+
+  const canPick = open && typeof window !== "undefined" && "EyeDropper" in window;
+
+  return (
+    <>
+      <button ref={btnRef} type="button" className="ap-cf" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openPop())}>
+        <span className="ap-cf-chip" style={{ background: current }} />
+        <span>{current}</span>
+      </button>
+      {open && pos
+        ? createPortal(
+            <div
+              ref={popRef}
+              className="ap-cp"
+              role="dialog"
+              aria-label={label}
+              style={{ left: pos.left, top: pos.top, maxHeight: "calc(100vh - 16px)" }}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === "Escape") {
+                  setOpen(false);
+                  btnRef.current?.focus();
+                }
+              }}
+            >
+              <div className="ap-cp-top">
+                <span className="ap-cp-prev" style={{ background: current }} />
+                <input
+                  className="ap-cp-hex"
+                  aria-label="Hex colour"
+                  spellCheck={false}
+                  value={hexDraft ?? current}
+                  onChange={(e) => setHexDraft(e.target.value)}
+                  onBlur={commitHex}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") commitHex();
+                  }}
+                />
+                {canPick ? (
+                  <button type="button" className="ap-mini" onClick={eyedropper} title="Pick a colour from the screen">
+                    Pick
+                  </button>
+                ) : null}
+              </div>
+              <div className="ap-cp-h">Theme</div>
+              <div className="ap-cp-row">{themeColors.map((c) => swatch(c, "t" + c))}</div>
+              <div className="ap-cp-h">Palette</div>
+              <div className="ap-cp-grid" role="group" aria-label="Palette">
+                {PALETTE.flat().map((c, i) => swatch(c, "p" + i))}
+              </div>
+              {recent.length ? (
+                <>
+                  <div className="ap-cp-h">Recent</div>
+                  <div className="ap-cp-row">{recent.map((c) => swatch(c, "r" + c))}</div>
+                </>
+              ) : null}
+              <div className="ap-cp-actions">
+                <button type="button" className="ap-mini" onClick={() => nativeRef.current?.click()}>
+                  Custom colour…
+                </button>
+              </div>
+              <input
+                ref={nativeRef}
+                type="color"
+                className="ap-cp-native"
+                tabIndex={-1}
+                aria-hidden="true"
+                value={current.toLowerCase()}
+                onChange={(e) => onChange(e.target.value.toUpperCase())}
+                onBlur={(e) => remember(e.target.value)}
+              />
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
 
 function NumberField({ label, value, min, max, onCommit }: { label: string; value: number; min: number; max: number; onCommit: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -1011,6 +1204,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     edit((d) => addElement(d, active, element));
     setSelectedId(element.id);
   };
+  const themeColors = Array.from(new Set([theme.background, theme.title, theme.text].map((c) => c.toUpperCase())));
   const patchSelected = (patch: Parameters<typeof updateElement>[3], key: string) => {
     if (!selected) return;
     const id = selected.id;
@@ -1385,12 +1579,11 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                 <h3 className="ap-nav-h">Slide</h3>
                 <label className="ap-prop">
                   <span>Background</span>
-                  <input
-                    type="color"
-                    aria-label="Slide background colour"
-                    value={(slide.background ?? theme.background).toLowerCase()}
-                    onChange={(e) => edit((d) => updateSlide(d, active, { background: e.target.value }), `bg:${slide.id}`)}
-                    style={COLOR_INPUT_STYLE}
+                  <ColorField
+                    label="Slide background colour"
+                    value={slide.background ?? theme.background}
+                    themeColors={themeColors}
+                    onChange={(c) => edit((d) => updateSlide(d, active, { background: c }), `bg:${slide.id}`)}
                   />
                 </label>
                 <div className="ap-prop-row">
@@ -1419,24 +1612,22 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                     <>
                       <label className="ap-prop">
                         <span>{selected.kind === "line" ? "Line colour" : "Fill colour"}</span>
-                        <input
-                          type="color"
-                          aria-label={selected.kind === "line" ? "Line colour" : "Fill colour"}
-                          value={(selected.fill ?? "#1A73E8").toLowerCase()}
-                          onChange={(e) => recolor(e.target.value)}
-                          style={COLOR_INPUT_STYLE}
+                        <ColorField
+                          label={selected.kind === "line" ? "Line colour" : "Fill colour"}
+                          value={selected.fill ?? "#1A73E8"}
+                          themeColors={themeColors}
+                          onChange={(c) => recolor(c)}
                         />
                       </label>
                       {selected.kind !== "line" ? (
                         <div className="ap-prop">
                           <span>Outline</span>
                           <span className="ap-prop-row">
-                            <input
-                              type="color"
-                              aria-label="Outline colour"
-                              value={(selected.stroke ?? "#000000").toLowerCase()}
-                              onChange={(e) => patchSelected({ stroke: e.target.value }, "stroke")}
-                              style={COLOR_INPUT_STYLE}
+                            <ColorField
+                              label="Outline colour"
+                              value={selected.stroke ?? "#000000"}
+                              themeColors={themeColors}
+                              onChange={(c) => patchSelected({ stroke: c }, "stroke")}
                             />
                             <button type="button" className="ap-mini" disabled={!selected.stroke} onClick={() => patchSelected({ stroke: null, strokeWidth: null }, "stroke")}>
                               None
