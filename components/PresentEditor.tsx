@@ -35,7 +35,7 @@ import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
 import { Palette } from "lucide-react";
-import { masterBackdrop } from "../lib/present-masters.mjs";
+import { masterBackgroundStyle } from "../lib/present-masters.mjs";
 import { MASTERS } from "../lib/present-model.mjs";
 import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
 import { SHAPES, getShape, SHAPE_CATEGORIES } from "../lib/present-shapes.mjs";
@@ -315,8 +315,9 @@ function ShapeGlyph({ kind, fill, stroke, strokeWidth, preview = false }: { kind
   return <path d={def.path} fillRule={rule} fill={fill} />;
 }
 
+const MASTER_GROUPS = ["Default", "Designs", "Presentation designs"];
+
 function MasterCard({ m, current, onPick }: { m: Theme; current: boolean; onPick: () => void }) {
-  const backdrop = masterBackdrop(m);
   return (
     <button
       type="button"
@@ -325,13 +326,13 @@ function MasterCard({ m, current, onPick }: { m: Theme; current: boolean; onPick
       aria-label={`Apply master: ${m.name}`}
       title={m.name}
       onClick={onPick}
-      style={{ background: m.background, ...(backdrop ? { backgroundImage: backdrop, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" } : {}) }}
+      style={masterBackgroundStyle(m, { w: 1280, h: 720 }, undefined, "title")}
     >
       <span className="ap-mcard-t" style={{ color: m.title }}>
         {m.name}
       </span>
       <span className="ap-mcard-b" style={{ background: m.text }} />
-      <span className="ap-mcard-b ap-mcard-b2" style={{ background: m.text }} />
+      <span className="ap-mcard-b ap-mcard-b2" style={{ background: m.sub ?? m.text }} />
     </button>
   );
 }
@@ -368,18 +369,16 @@ export function SlideView({
   const isSection = slide.layout === "section";
   const lines = slide.body.filter((line) => line.trim() !== "");
   const rs = resolveTextStyle(slide, theme);
-  const backdrop = masterBackdrop(theme);
-  const titleSize = ((isTitle ? 6.4 : isSection ? 6 : 3.8) * rs.titleScale).toFixed(2) + "cqw";
+  const heroTitle = isTitle && !!theme.hero;
+  const titleSize = ((isTitle ? (heroTitle ? 5 : 6.4) : isSection ? 6 : 3.8) * rs.titleScale).toFixed(2) + "cqw";
   const bodySize = (2.6 * rs.bodyScale).toFixed(2) + "cqw";
-  const align: CSSProperties["textAlign"] = isTitle ? "center" : "left";
+  const align: CSSProperties["textAlign"] = isTitle && !heroTitle ? "center" : "left";
 
   const frame: CSSProperties = {
-    background: slide.background ?? theme.background,
-    ...(backdrop ? { backgroundImage: backdrop, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" } : {}),
     color: rs.textColor,
-    padding: isTitle || isSection ? "9cqw" : "5cqw 6cqw",
+    padding: heroTitle ? "9cqw 6cqw" : isTitle || isSection ? "9cqw" : "5cqw 6cqw",
     justifyContent: isTitle ? "center" : isSection ? "flex-end" : "flex-start",
-    alignItems: isTitle ? "center" : "stretch",
+    alignItems: heroTitle ? "flex-start" : isTitle ? "center" : "stretch",
   };
   const titleStyle: CSSProperties = {
     fontSize: titleSize,
@@ -391,6 +390,7 @@ export function SlideView({
     whiteSpace: "pre-wrap",
     wordBreak: "break-word",
     minHeight: `calc(${titleSize} * 1.15)`,
+    ...(heroTitle ? { maxWidth: "46%" } : {}),
   };
   const bodyStyle: CSSProperties = {
     fontSize: bodySize,
@@ -399,13 +399,14 @@ export function SlideView({
     color: rs.textColor,
     textAlign: align,
     minHeight: `calc(${bodySize} * 1.4)`,
+    ...(heroTitle ? { maxWidth: "46%" } : {}),
   };
   const bar: CSSProperties = {
     width: isTitle ? "12cqw" : "8cqw",
     height: "0.7cqw",
     borderRadius: "1cqw",
     background: theme.accent,
-    margin: isTitle ? "2.4cqw auto" : "1.4cqw 0 2.6cqw",
+    margin: heroTitle ? "2.4cqw 0" : isTitle ? "2.4cqw auto" : "1.4cqw 0 2.6cqw",
     flex: "none",
   };
   const emptyHint = isTitle ? "Click to add subtitle" : "Click to add text";
@@ -623,7 +624,7 @@ export function SlideView({
     <div
       ref={rootRef}
       className="ap-slide"
-      style={{ background: slide.background ?? theme.background, aspectRatio: size.w + " / " + size.h }}
+      style={{ ...masterBackgroundStyle(theme, size, slide.background, slide.layout), aspectRatio: size.w + " / " + size.h }}
       onPointerDown={editable ? () => onSelect?.(null) : undefined}
     >
       {regionMode ? (
@@ -1887,11 +1888,16 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                     </>
                   ) : null}
                   <h3 className="ap-nav-h">Available for Use</h3>
-                  <div className="ap-mgrid">
-                    {MASTERS.map((m) => (
-                      <MasterCard key={m.id} m={m} current={m.id === deck.themeId} onPick={() => applyMaster(m.id)} />
-                    ))}
-                  </div>
+                  {MASTER_GROUPS.map((group) => (
+                    <div key={group}>
+                      <p className="ap-hint">{group}</p>
+                      <div className="ap-mgrid">
+                        {MASTERS.filter((m) => (m.group ?? "Default") === group).map((m) => (
+                          <MasterCard key={m.id} m={m} current={m.id === deck.themeId} onPick={() => applyMaster(m.id)} />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                   <p className="ap-hint">Click a design to apply it to every slide.</p>
                 </div>
               </section>

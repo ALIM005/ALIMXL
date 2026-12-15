@@ -15,7 +15,7 @@ function ratio(a, b) {
 }
 
 test("the master list keeps the six themes first and has twenty unique designs", () => {
-  assert.equal(MASTERS.length, 20);
+  assert.equal(MASTERS.length, 35);
   assert.deepEqual(MASTERS.slice(0, 6).map((m) => m.id), THEMES.map((t) => t.id));
   assert.equal(new Set(MASTERS.map((m) => m.id)).size, MASTERS.length);
   for (const m of MASTERS) {
