@@ -4767,6 +4767,7 @@
         "lib/formula-core.mjs",
         "lib/present-export-plan.d.mts",
         "lib/present-export-plan.mjs",
+        "lib/present-masters.mjs",
         "lib/write-docx.ts",
         "lib/xlsx-format-io.mjs",
         "scripts/generate-result-sheets.mjs"

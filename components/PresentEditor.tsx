@@ -34,6 +34,9 @@ import { exportPptx } from "../lib/present-export";
 import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
+import { Palette } from "lucide-react";
+import { masterBackdrop } from "../lib/present-masters.mjs";
+import { MASTERS } from "../lib/present-model.mjs";
 import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
 import { SHAPES, getShape, SHAPE_CATEGORIES } from "../lib/present-shapes.mjs";
 import { hasLowContrast } from "../lib/present-properties.mjs";
@@ -193,6 +196,12 @@ const CSS = `
 .ap-nav-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-nav-edit{flex:none;display:grid;place-items:center;width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:#40594a;cursor:pointer}
 .ap-nav-edit:hover{background:#cfe3d5}
+.ap-mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:10px}
+.ap-mcard{position:relative;aspect-ratio:16/9;border:2px solid transparent;border-radius:6px;padding:6px 8px;cursor:pointer;text-align:left;overflow:hidden;box-shadow:0 0 0 1px #cfe3d5}
+.ap-mcard[aria-pressed=true]{border-color:#1A73E8}
+.ap-mcard-t{display:block;font-size:10px;font-weight:700;line-height:1.1;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-mcard-b{display:block;height:3px;width:70%;border-radius:2px;opacity:.7;margin-bottom:3px}
+.ap-mcard-b2{width:50%}
 .ap-shcat{margin:0 0 6px}
 .ap-shcat>summary{cursor:pointer;font-size:12px;font-weight:600;color:#40594a;padding:6px 2px}
 .ap-shgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -306,6 +315,27 @@ function ShapeGlyph({ kind, fill, stroke, strokeWidth, preview = false }: { kind
   return <path d={def.path} fillRule={rule} fill={fill} />;
 }
 
+function MasterCard({ m, current, onPick }: { m: Theme; current: boolean; onPick: () => void }) {
+  const backdrop = masterBackdrop(m);
+  return (
+    <button
+      type="button"
+      className="ap-mcard"
+      aria-pressed={current}
+      aria-label={`Apply master: ${m.name}`}
+      title={m.name}
+      onClick={onPick}
+      style={{ background: m.background, ...(backdrop ? { backgroundImage: backdrop, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" } : {}) }}
+    >
+      <span className="ap-mcard-t" style={{ color: m.title }}>
+        {m.name}
+      </span>
+      <span className="ap-mcard-b" style={{ background: m.text }} />
+      <span className="ap-mcard-b ap-mcard-b2" style={{ background: m.text }} />
+    </button>
+  );
+}
+
 const DEFAULT_SIZE: SlideSize = getSlideSize(null);
 
 export function SlideView({
@@ -338,12 +368,14 @@ export function SlideView({
   const isSection = slide.layout === "section";
   const lines = slide.body.filter((line) => line.trim() !== "");
   const rs = resolveTextStyle(slide, theme);
+  const backdrop = masterBackdrop(theme);
   const titleSize = ((isTitle ? 6.4 : isSection ? 6 : 3.8) * rs.titleScale).toFixed(2) + "cqw";
   const bodySize = (2.6 * rs.bodyScale).toFixed(2) + "cqw";
   const align: CSSProperties["textAlign"] = isTitle ? "center" : "left";
 
   const frame: CSSProperties = {
     background: slide.background ?? theme.background,
+    ...(backdrop ? { backgroundImage: backdrop, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat" } : {}),
     color: rs.textColor,
     padding: isTitle || isSection ? "9cqw" : "5cqw 6cqw",
     justifyContent: isTitle ? "center" : isSection ? "flex-end" : "flex-start",
@@ -1010,6 +1042,7 @@ const PANEL_ICONS: Record<string, ReactNode> = {
   shapes: <ShapesIcon size={18} />,
   navigator: <Compass size={18} />,
   transition: <Layers size={18} />,
+  master: <Palette size={18} />,
 };
 
 function DockSection({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
@@ -1241,6 +1274,24 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const size = getSlideSize(deck);
   const curStyle = resolveTextStyle(slide, theme);
   const setStyle = (patch: TextStylePatch) => edit((d) => setSlideTextStyle(d, active, patch), "ts:" + slide.id + ":" + Object.keys(patch).join(","));
+  const [recentMasters, setRecentMasters] = useState<string[]>([]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = JSON.parse(window.localStorage.getItem("alimxl-present-masters") ?? "[]");
+        if (Array.isArray(raw)) setRecentMasters(raw.filter((id): id is string => typeof id === "string" && MASTERS.some((m) => m.id === id)).slice(0, 6));
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const applyMaster = (id: string) => {
+    edit((d) => setTheme(d, id));
+    const next = [id, ...recentMasters.filter((x) => x !== id)].slice(0, 6);
+    setRecentMasters(next);
+    try {
+      window.localStorage.setItem("alimxl-present-masters", JSON.stringify(next));
+    } catch {}
+  };
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--ap-ratio", String(size.ratio));
@@ -1815,6 +1866,33 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                     </details>
                   ))}
                   <p className="ap-hint">Click a shape to add it to the slide.</p>
+                </div>
+              </section>
+            ) : null}
+            {panel === "master" ? (
+              <section className="ap-dsec" aria-label="Master Slides">
+                <div className="ap-dsec-b">
+                  <h3 className="ap-nav-h">Used in This Presentation</h3>
+                  <div className="ap-mgrid">
+                    <MasterCard m={getTheme(deck.themeId)} current onPick={() => applyMaster(deck.themeId)} />
+                  </div>
+                  {recentMasters.length ? (
+                    <>
+                      <h3 className="ap-nav-h">Recently Used</h3>
+                      <div className="ap-mgrid">
+                        {recentMasters.map((id) => (
+                          <MasterCard key={id} m={getTheme(id)} current={id === deck.themeId} onPick={() => applyMaster(id)} />
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
+                  <h3 className="ap-nav-h">Available for Use</h3>
+                  <div className="ap-mgrid">
+                    {MASTERS.map((m) => (
+                      <MasterCard key={m.id} m={m} current={m.id === deck.themeId} onPick={() => applyMaster(m.id)} />
+                    ))}
+                  </div>
+                  <p className="ap-hint">Click a design to apply it to every slide.</p>
                 </div>
               </section>
             ) : null}
