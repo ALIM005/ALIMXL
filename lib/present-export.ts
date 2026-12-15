@@ -1,5 +1,5 @@
 import { getShape } from "./present-shapes.mjs";
-import { getTheme } from "./present-model.mjs";
+import { getSlideSize, getTheme } from "./present-model.mjs";
 import type { Deck } from "./present-model.mjs";
 import { planSlide, safeFileName } from "./present-export-plan.mjs";
 import { injectTransition } from "./present-transition-xml.mjs";
@@ -18,14 +18,16 @@ function download(blob: Blob, fileName: string) {
 export async function exportPptx(deck: Deck): Promise<void> {
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pres = new PptxGenJS();
-  pres.layout = "LAYOUT_16x9";
+  const size = getSlideSize(deck);
+  pres.defineLayout({ name: "ALIMXL", width: size.inchW, height: size.inchH });
+  pres.layout = "ALIMXL";
   pres.title = deck.name;
   pres.author = "ALIMXL Present";
   pres.company = "ALIMXL";
   const theme = getTheme(deck.themeId);
 
   for (const source of deck.slides) {
-    const plan = planSlide(source, theme);
+    const plan = planSlide(source, theme, size);
     const slide = pres.addSlide();
     slide.background = { color: plan.background };
     for (const el of plan.elements) {

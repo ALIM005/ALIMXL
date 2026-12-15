@@ -96,6 +96,8 @@ export interface Deck {
   name: string;
   themeId: string;
   slides: Slide[];
+  format?: SlideFormatId;
+  orientation?: SlideOrientation;
 }
 
 export function makeId(prefix: string): string;
@@ -130,3 +132,23 @@ export function contrastRatio(a: string, b: string): number;
 export function normalizeTransition(raw: unknown): Transition;
 export function setTransition(deck: Deck, index: number, patch: Partial<Transition>): Deck;
 export function setAllTransitions(deck: Deck, transition: Transition): Deck;
+
+export type SlideFormatId = "wide" | "wide-10" | "standard" | "photo" | "square" | "a4" | "letter" | "legal";
+export type SlideOrientation = "landscape" | "portrait";
+export interface SlideFormat {
+  id: SlideFormatId;
+  name: string;
+  ratio: number;
+}
+export interface SlideSize {
+  w: number;
+  h: number;
+  ratio: number;
+  inchW: number;
+  inchH: number;
+  format: SlideFormatId;
+  orientation: SlideOrientation;
+}
+export const SLIDE_FORMATS: SlideFormat[];
+export function getSlideSize(deck?: { format?: string; orientation?: string } | null): SlideSize;
+export function setSlideFormat(deck: Deck, patch: { format?: string; orientation?: string }): Deck;

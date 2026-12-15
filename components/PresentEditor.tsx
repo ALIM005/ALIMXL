@@ -38,6 +38,8 @@ import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
 import { SHAPES, getShape } from "../lib/present-shapes.mjs";
 import { hasLowContrast } from "../lib/present-properties.mjs";
 import { PALETTE, normalizeHex, pushRecent } from "../lib/present-colors.mjs";
+import { SLIDE_FORMATS, getSlideSize, setSlideFormat } from "../lib/present-model.mjs";
+import type { SlideSize } from "../lib/present-model.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type DragState = {
@@ -137,8 +139,8 @@ const CSS = `
 .ap-thumb:hover .ap-thumb-box{box-shadow:0 0 0 2px #9fc4ad}
 .ap-thumb[aria-current="true"] .ap-thumb-box{box-shadow:0 0 0 3px #F2B705}
 .ap-stage{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:16px;gap:12px;overflow-y:auto}
-.ap-canvas{width:100%;max-width:calc((100vh - 370px) * 16 / 9);min-width:280px;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(4,41,15,.22)}
-.ap-notes{width:100%;max-width:calc((100vh - 370px) * 16 / 9);min-width:280px}
+.ap-canvas{width:100%;max-width:calc((100vh - 370px) * var(--ap-ratio,1.7778));min-width:280px;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(4,41,15,.22)}
+.ap-notes{width:100%;max-width:calc((100vh - 370px) * var(--ap-ratio,1.7778));min-width:280px}
 .ap-notes label{display:block;font-size:12px;color:#40594a;margin-bottom:4px}
 .ap-notes textarea{width:100%;height:76px;resize:vertical;border:1px solid #cfe3d5;border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#0F1F17}
 .ap-status{display:flex;justify-content:space-between;gap:12px;padding:5px 14px;background:#107C41;color:#fff;font-size:12px;flex:none}
@@ -216,6 +218,7 @@ const CSS = `
 .ap-sw:focus-visible{outline:2px solid #107C41;outline-offset:2px}
 .ap-cp-actions{display:flex;gap:6px;margin-top:12px}
 .ap-cp-native{position:absolute;width:0;height:0;opacity:0;pointer-events:none;border:0;padding:0}
+.ap-sel{max-width:150px;padding:5px 8px;border:1px solid #9fc4ad;border-radius:8px;background:#fff;color:#16301f;font:inherit;font-size:12px;cursor:pointer}
 .ap-dsec{border-top:1px solid #cfe3d5}
 .ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
 .ap-dsec-h:hover{background:#cfe3d5}
@@ -223,7 +226,7 @@ const CSS = `
 .ap-hint{margin:0;font-size:12px;color:#5a7364}
 .ap-prop{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 .ap-stage{container-type:size;align-items:stretch}
-.ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 96px) * 16 / 9)) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
+.ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 96px) * var(--ap-ratio,1.7778))) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
 .ap-zoom{order:3;display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:#fff}
 .ap-zoom span{min-width:42px;text-align:center}
 .ap-zoom-fit{height:22px;padding:0 10px;border:1px solid rgba(255,255,255,.5);border-radius:6px;background:transparent;color:#fff;font:inherit;font-size:12px;cursor:pointer}
@@ -284,7 +287,10 @@ function ShapeGlyph({ kind, fill, stroke, strokeWidth, preview = false }: { kind
   return <path d={def.path} fill={fill} />;
 }
 
+const DEFAULT_SIZE: SlideSize = getSlideSize(null);
+
 export function SlideView({
+  size = DEFAULT_SIZE,
   slide,
   theme,
   editable = false,
@@ -295,6 +301,7 @@ export function SlideView({
   onSelect,
   onElementChange,
 }: {
+  size?: SlideSize;
   slide: Slide;
   theme: Theme;
   editable?: boolean;
@@ -411,7 +418,7 @@ export function SlideView({
     }
     const ratio = d.oh / d.ow;
     const grow = d.mode === "se" || d.mode === "ne" ? dx : -dx;
-    const w = Math.max(40, Math.min(d.ow + grow, SLIDE_WIDTH, SLIDE_HEIGHT / ratio));
+    const w = Math.max(40, Math.min(d.ow + grow, SLIDE_WIDTH, size.h / ratio));
     const h = w * ratio;
     const x = d.mode === "nw" || d.mode === "sw" ? d.ox + (d.ow - w) : d.ox;
     const y = d.mode === "nw" || d.mode === "ne" ? d.oy + (d.oh - h) : d.oy;
@@ -433,9 +440,9 @@ export function SlideView({
         style={{
           position: "absolute",
           left: `${(el.x / SLIDE_WIDTH) * 100}%`,
-          top: `${(el.y / SLIDE_HEIGHT) * 100}%`,
+          top: `${(el.y / size.h) * 100}%`,
           width: `${(el.w / SLIDE_WIDTH) * 100}%`,
-          height: `${(el.h / SLIDE_HEIGHT) * 100}%`,
+          height: `${(el.h / size.h) * 100}%`,
           cursor: editable ? "move" : "default",
           touchAction: "none",
           boxShadow: picked ? "0 0 0 0.25cqw #1A73E8" : "none",
@@ -560,7 +567,7 @@ export function SlideView({
     <div
       ref={rootRef}
       className="ap-slide"
-      style={{ background: slide.background ?? theme.background }}
+      style={{ background: slide.background ?? theme.background, aspectRatio: size.w + " / " + size.h }}
       onPointerDown={editable ? () => onSelect?.(null) : undefined}
     >
       {regionMode ? (
@@ -708,7 +715,7 @@ function LayoutPanel({ current, onPick }: { current: string; onPick: (layout: Sl
             aria-label={def.name}
             onClick={() => onPick(def.id as SlideLayout)}
           >
-            <span style={{ display: "block", position: "relative", aspectRatio: "16 / 9", background: "#fff", borderRadius: 4, overflow: "hidden" }}>
+            <span style={{ display: "block", position: "relative", aspectRatio: "var(--ap-ratio,1.7778)", background: "#fff", borderRadius: 4, overflow: "hidden" }}>
               {def.regions.map((r, i) => (
                 <span
                   key={i}
@@ -1088,8 +1095,8 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
 
   return (
     <div ref={rootRef} className="ap-show" onClick={next} role="dialog" aria-label="Slide show">
-      <div key={i} ref={stageRef} style={{ width: "min(100vw, calc(100vh * 16 / 9))" }}>
-        <SlideView slide={deck.slides[i]} theme={theme} />
+      <div key={i} ref={stageRef} style={{ width: "min(100vw, calc(100vh * " + getSlideSize(deck).ratio + "))" }}>
+        <SlideView slide={deck.slides[i]} theme={theme} size={getSlideSize(deck)} />
       </div>
       <div
         aria-live="polite"
@@ -1204,6 +1211,23 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     edit((d) => addElement(d, active, element));
     setSelectedId(element.id);
   };
+  const size = getSlideSize(deck);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--ap-ratio", String(size.ratio));
+    let tag = document.getElementById("ap-page-size") as HTMLStyleElement | null;
+    if (!tag) {
+      tag = document.createElement("style");
+      tag.id = "ap-page-size";
+      document.head.appendChild(tag);
+    }
+    const pageH = ((13.333 * size.h) / size.w).toFixed(3);
+    tag.textContent = "@page{size:13.333in " + pageH + "in;margin:0}@media print{.ap-page{height:" + pageH + "in!important}}";
+    return () => {
+      root.style.removeProperty("--ap-ratio");
+      tag?.remove();
+    };
+  }, [size.ratio, size.w, size.h]);
   const themeColors = Array.from(new Set([theme.background, theme.title, theme.text].map((c) => c.toUpperCase())));
   const patchSelected = (patch: Parameters<typeof updateElement>[3], key: string) => {
     if (!selected) return;
@@ -1483,7 +1507,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             >
               <span className="ap-thumb-n">{i + 1}</span>
               <span className="ap-thumb-box">
-                <SlideView slide={s} theme={theme} />
+                <SlideView slide={s} theme={theme} size={size} />
               </span>
             </button>
           ))}
@@ -1502,6 +1526,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         <section className="ap-stage" style={{ "--ap-zoom": zoom } as CSSProperties}>
           <div className="ap-canvas">
             <SlideView
+              size={size}
               slide={slide}
               theme={theme}
               editable
@@ -1578,6 +1603,23 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               <div className="ap-dsec-b">
                 <h3 className="ap-nav-h">Slide</h3>
                 <label className="ap-prop">
+                  <span>Format</span>
+                  <select className="ap-sel" aria-label="Slide format" value={size.format} onChange={(e) => edit((d) => setSlideFormat(d, { format: e.target.value }))}>
+                    {SLIDE_FORMATS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ap-prop">
+                  <span>Orientation</span>
+                  <select className="ap-sel" aria-label="Slide orientation" value={size.orientation} onChange={(e) => edit((d) => setSlideFormat(d, { orientation: e.target.value }))}>
+                    <option value="landscape">Landscape</option>
+                    <option value="portrait">Portrait</option>
+                  </select>
+                </label>
+                <label className="ap-prop">
                   <span>Background</span>
                   <ColorField
                     label="Slide background colour"
@@ -1604,9 +1646,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                 <>
                   <div className="ap-prop-grid">
                     <NumberField label="X" value={selected.x} min={0} max={SLIDE_WIDTH} onCommit={(n) => patchSelected({ x: n }, "x")} />
-                    <NumberField label="Y" value={selected.y} min={0} max={SLIDE_HEIGHT} onCommit={(n) => patchSelected({ y: n }, "y")} />
+                    <NumberField label="Y" value={selected.y} min={0} max={size.h} onCommit={(n) => patchSelected({ y: n }, "y")} />
                     <NumberField label="Width" value={selected.w} min={24} max={SLIDE_WIDTH} onCommit={(n) => patchSelected({ w: n }, "w")} />
-                    <NumberField label="Height" value={selected.h} min={24} max={SLIDE_HEIGHT} onCommit={(n) => patchSelected({ h: n }, "h")} />
+                    <NumberField label="Height" value={selected.h} min={24} max={size.h} onCommit={(n) => patchSelected({ h: n }, "h")} />
                   </div>
                   {selected.type === "shape" ? (
                     <>
@@ -1896,7 +1938,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         <div className="ap-print">
           {deck.slides.map((s) => (
             <div key={s.id} className="ap-page">
-              <SlideView slide={s} theme={theme} />
+              <SlideView slide={s} theme={theme} size={size} />
             </div>
           ))}
         </div>
