@@ -20,7 +20,7 @@ function ratio(a, b) {
 test("fifteen showcase masters are registered with unique ids", () => {
   assert.equal(SHOWCASE_MASTERS.length, 15);
   assert.equal(new Set(SHOWCASE_MASTERS.map((m) => m.id)).size, 15);
-  assert.equal(MASTERS.length, 35);
+  assert.equal(MASTERS.length, 39);
   for (const m of SHOWCASE_MASTERS) {
     assert.equal(getTheme(m.id).id, m.id);
     assert.equal(m.group, "Presentation designs");
