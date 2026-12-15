@@ -21,8 +21,8 @@ import {
   renameDeck,
   setTheme,
   updateElement,
-  updateSlide,
-} from "../lib/present-model.mjs";
+  updateSlide, setTransition, setAllTransitions } from "../lib/present-model.mjs";
+import type { TransitionType, TransitionSpeed } from "../lib/present-model.mjs";
 import type { Deck, ShapeKind, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
 import { saveDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
@@ -712,6 +712,22 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
   const rootRef = useRef<HTMLDivElement>(null);
   const theme = getTheme(deck.themeId);
   const last = deck.slides.length - 1;
+  const stageRef = useRef<HTMLDivElement>(null);
+  const transition = deck.slides[i]?.transition;
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || !transition || transition.type === "none" || typeof el.animate !== "function") return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ms = transition.speed === "slow" ? 1400 : transition.speed === "fast" ? 350 : 700;
+    const frames: Keyframe[] =
+      transition.type === "fade"
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : transition.type === "push"
+          ? [{ transform: "translateX(100%)" }, { transform: "translateX(0)" }]
+          : [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }];
+    const anim = el.animate(frames, { duration: ms, easing: "ease-out" });
+    return () => anim.cancel();
+  }, [i, transition]);
 
   const next = useCallback(() => {
     if (i >= last) onClose();
@@ -757,7 +773,7 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
 
   return (
     <div ref={rootRef} className="ap-show" onClick={next} role="dialog" aria-label="Slide show">
-      <div key={i} className="ap-fade" style={{ width: "min(100vw, calc(100vh * 16 / 9))" }}>
+      <div key={i} ref={stageRef} style={{ width: "min(100vw, calc(100vh * 16 / 9))" }}>
         <SlideView slide={deck.slides[i]} theme={theme} />
       </div>
       <div
@@ -780,6 +796,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [dockOpen, setDockOpen] = useState(true);
   const [dockWidth, setDockWidth] = useState(236);
   const [sections, setSections] = useState({ props: true, layouts: true });
+  const [transOpen, setTransOpen] = useState(true);
   const dockDrag = useRef<{ x: number; w: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [thumbsOpen, setThumbsOpen] = useState(true);
@@ -1238,6 +1255,37 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             </DockSection>
             <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
               <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
+            </DockSection>
+            <DockSection title="Slide Transition" open={transOpen} onToggle={() => setTransOpen((v) => !v)}>
+              <label className="ap-prop">
+                <span>Effect</span>
+                <select
+                  aria-label="Transition effect"
+                  value={slide.transition?.type ?? "none"}
+                  onChange={(e) => edit((d) => setTransition(d, active, { type: e.target.value as TransitionType }))}
+                >
+                  <option value="none">None</option>
+                  <option value="fade">Fade</option>
+                  <option value="push">Push</option>
+                  <option value="wipe">Wipe</option>
+                </select>
+              </label>
+              <label className="ap-prop">
+                <span>Speed</span>
+                <select
+                  aria-label="Transition speed"
+                  value={slide.transition?.speed ?? "medium"}
+                  disabled={!slide.transition || slide.transition.type === "none"}
+                  onChange={(e) => edit((d) => setTransition(d, active, { speed: e.target.value as TransitionSpeed }))}
+                >
+                  <option value="slow">Slow</option>
+                  <option value="medium">Medium</option>
+                  <option value="fast">Fast</option>
+                </select>
+              </label>
+              <button type="button" className="ap-dock-btn" style={{ width: "auto", padding: "4px 10px" }} onClick={() => edit((d) => setAllTransitions(d, slide.transition ?? { type: "none", speed: "medium" }))}>
+                Apply to all slides
+              </button>
             </DockSection>
           </aside>
         ) : (
