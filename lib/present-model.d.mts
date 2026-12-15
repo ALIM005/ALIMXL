@@ -24,6 +24,10 @@ export type SlideLayout =
   | "vtitle-one"
   | "title-vtext"
   | "title-columns"
+  | "three"
+  | "wide-side"
+  | "side-wide"
+  | "one-over-three"
   | "section";
 export const LAYOUTS: SlideLayout[];
 
