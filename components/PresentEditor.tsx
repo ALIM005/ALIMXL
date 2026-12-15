@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, FolderOpen, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_HEIGHT,
@@ -33,6 +33,7 @@ import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
 import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
+import { SHAPES, getShape } from "../lib/present-shapes.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
 type DragState = {
@@ -184,6 +185,10 @@ const CSS = `
 .ap-nav-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-nav-edit{flex:none;display:grid;place-items:center;width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:#40594a;cursor:pointer}
 .ap-nav-edit:hover{background:#cfe3d5}
+.ap-shgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ap-shbtn{display:grid;place-items:center;aspect-ratio:1;border:1px solid #bcd7c4;border-radius:6px;background:#fff;cursor:pointer;padding:4px}
+.ap-shbtn:hover{background:#cfe3d5;border-color:#107C41}
+.ap-shbtn:focus-visible{outline:2px solid #107C41;outline-offset:1px}
 .ap-dsec{border-top:1px solid #cfe3d5}
 .ap-dsec-h{display:flex;align-items:center;gap:6px;width:100%;padding:9px 10px;border:none;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#40594a;cursor:pointer;text-align:left}
 .ap-dsec-h:hover{background:#cfe3d5}
@@ -235,6 +240,18 @@ const CSS = `
   .ap-canvas,.ap-notes{max-width:100%}
 }
 `;
+
+function ShapeGlyph({ kind, fill, preview = false }: { kind?: ShapeKind; fill?: string; preview?: boolean }) {
+  const def = getShape(kind);
+  if (def.line) {
+    return preview ? (
+      <line x1="0" y1="50" x2="100" y2="50" stroke={fill} strokeWidth={6} />
+    ) : (
+      <line x1="0" y1="50" x2="100" y2="50" stroke={fill} vectorEffect="non-scaling-stroke" style={{ strokeWidth: "0.32cqw" }} />
+    );
+  }
+  return <path d={def.path} fill={fill} />;
+}
 
 export function SlideView({
   slide,
@@ -395,13 +412,7 @@ export function SlideView({
       >
         {el.type === "shape" ? (
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none", overflow: "visible" }}>
-            {el.kind === "ellipse" ? (
-              <ellipse cx="50" cy="50" rx="50" ry="50" fill={el.fill} />
-            ) : el.kind === "arrow" ? (
-              <polygon points="0,30 62,30 62,0 100,50 62,100 62,70 0,70" fill={el.fill} />
-            ) : (
-              <rect x="0" y="0" width="100" height="100" fill={el.fill} />
-            )}
+            <ShapeGlyph kind={el.kind} fill={el.fill} />
           </svg>
         ) : (
           <>
@@ -728,6 +739,7 @@ function NavRename({ initial, label, onCommit, onCancel }: { initial: string; la
 
 const PANEL_ICONS: Record<string, ReactNode> = {
   properties: <SlidersHorizontal size={18} />,
+  shapes: <ShapesIcon size={18} />,
   navigator: <Compass size={18} />,
   transition: <Layers size={18} />,
 };
@@ -1341,6 +1353,29 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
             </DockSection>
               </>
+            ) : null}
+            {panel === "shapes" ? (
+              <section className="ap-dsec" aria-label="Shapes">
+                <div className="ap-dsec-b">
+                  <div className="ap-shgrid">
+                    {SHAPES.map((def) => (
+                      <button
+                        key={def.id}
+                        type="button"
+                        className="ap-shbtn"
+                        title={`Insert ${def.label.toLowerCase()}`}
+                        aria-label={`Insert ${def.label.toLowerCase()}`}
+                        onClick={() => insertShape(def.id as ShapeKind)}
+                      >
+                        <svg viewBox="-8 -8 116 133" width="28" height="28" aria-hidden="true">
+                          <ShapeGlyph kind={def.id as ShapeKind} fill="#107C41" preview />
+                        </svg>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="ap-hint">Click a shape to add it to the slide.</p>
+                </div>
+              </section>
             ) : null}
             {panel === "navigator" ? (
               <section className="ap-dsec" aria-label="Navigator">
