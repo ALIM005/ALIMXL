@@ -42,9 +42,9 @@ export async function exportPptx(deck: Deck): Promise<void> {
         });
       } else if (el.kind === "shape") {
         const def = getShape(el.shape);
-        const type = (pres.ShapeType as unknown as Record<string, typeof pres.ShapeType.rect>)[def.pptx];
+        const type = (pres.ShapeType as unknown as Record<string, typeof pres.ShapeType.rect>)[def.pptx] ?? pres.ShapeType.rect;
         if (def.line) {
-          slide.addShape(type, { x: el.x, y: el.y + el.h / 2, w: el.w, h: 0, line: { color: el.fill, width: el.strokeWidth ?? 2.25 } });
+          slide.addShape(type, { x: el.x, y: el.y + el.h / 2, w: el.w, h: 0, line: { color: el.fill, width: el.strokeWidth ?? 2.25, ...(def.dash ? { dashType: (def.dash === "dot" ? "sysDot" : "dash") as "sysDot" | "dash" } : {}), ...(def.heads === "start" || def.heads === "both" ? { beginArrowType: "triangle" as const } : {}), ...(def.heads === "end" || def.heads === "both" ? { endArrowType: "triangle" as const } : {}) } });
         } else {
           slide.addShape(type, { x: el.x, y: el.y, w: el.w, h: el.h, fill: { color: el.fill }, line: el.stroke ? { color: el.stroke, width: el.strokeWidth ?? 2.25 } : { type: "none" } });
         }

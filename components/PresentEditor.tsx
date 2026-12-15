@@ -35,7 +35,7 @@ import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
 import { filterElements, filterSlides } from "../lib/present-navigator.mjs";
-import { SHAPES, getShape } from "../lib/present-shapes.mjs";
+import { SHAPES, getShape, SHAPE_CATEGORIES } from "../lib/present-shapes.mjs";
 import { hasLowContrast } from "../lib/present-properties.mjs";
 import { PALETTE, normalizeHex, pushRecent } from "../lib/present-colors.mjs";
 import { SLIDE_FORMATS, getSlideSize, setSlideFormat } from "../lib/present-model.mjs";
@@ -193,6 +193,8 @@ const CSS = `
 .ap-nav-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-nav-edit{flex:none;display:grid;place-items:center;width:24px;height:24px;border:none;border-radius:6px;background:transparent;color:#40594a;cursor:pointer}
 .ap-nav-edit:hover{background:#cfe3d5}
+.ap-shcat{margin:0 0 6px}
+.ap-shcat>summary{cursor:pointer;font-size:12px;font-weight:600;color:#40594a;padding:6px 2px}
 .ap-shgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .ap-shbtn{display:grid;place-items:center;aspect-ratio:1;border:1px solid #bcd7c4;border-radius:6px;background:#fff;cursor:pointer;padding:4px}
 .ap-shbtn:hover{background:#cfe3d5;border-color:#107C41}
@@ -278,18 +280,30 @@ const CSS = `
 
 function ShapeGlyph({ kind, fill, stroke, strokeWidth, preview = false }: { kind?: ShapeKind; fill?: string; stroke?: string; strokeWidth?: number; preview?: boolean }) {
   const def = getShape(kind);
-  const width = `${(((strokeWidth ?? 4) / SLIDE_WIDTH) * 100).toFixed(3)}cqw`;
+  const unit = ((strokeWidth ?? 4) / SLIDE_WIDTH) * 100;
+  const width = `${unit.toFixed(3)}cqw`;
+  const rule = def.evenodd ? "evenodd" : "nonzero";
   if (def.line) {
-    return preview ? (
-      <line x1="0" y1="50" x2="100" y2="50" stroke={fill} strokeWidth={6} />
-    ) : (
-      <line x1="0" y1="50" x2="100" y2="50" stroke={fill} vectorEffect="non-scaling-stroke" style={{ strokeWidth: width }} />
+    const x1 = def.heads === "start" || def.heads === "both" ? 8 : 0;
+    const x2 = def.heads === "end" || def.heads === "both" ? 92 : 100;
+    const dash = preview
+      ? def.dash === "dash" ? "14 9" : def.dash === "dot" ? "3 9" : undefined
+      : def.dash === "dash" ? `${(unit * 3).toFixed(3)}cqw ${(unit * 2).toFixed(3)}cqw` : def.dash === "dot" ? `${unit.toFixed(3)}cqw ${(unit * 1.6).toFixed(3)}cqw` : undefined;
+    return (
+      <>
+        {preview ? (
+          <line x1={x1} y1="50" x2={x2} y2="50" stroke={fill} strokeWidth={6} strokeDasharray={dash} />
+        ) : (
+          <line x1={x1} y1="50" x2={x2} y2="50" stroke={fill} vectorEffect="non-scaling-stroke" style={{ strokeWidth: width, strokeDasharray: dash }} />
+        )}
+        {def.heads ? <path d={def.path} fill={fill} /> : null}
+      </>
     );
   }
   if (stroke && !preview) {
-    return <path d={def.path} fill={fill} stroke={stroke} vectorEffect="non-scaling-stroke" style={{ strokeWidth: width }} />;
+    return <path d={def.path} fillRule={rule} fill={fill} stroke={stroke} vectorEffect="non-scaling-stroke" style={{ strokeWidth: width }} />;
   }
-  return <path d={def.path} fill={fill} />;
+  return <path d={def.path} fillRule={rule} fill={fill} />;
 }
 
 const DEFAULT_SIZE: SlideSize = getSlideSize(null);
@@ -1779,22 +1793,27 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             {panel === "shapes" ? (
               <section className="ap-dsec" aria-label="Shapes">
                 <div className="ap-dsec-b">
-                  <div className="ap-shgrid">
-                    {SHAPES.map((def) => (
-                      <button
-                        key={def.id}
-                        type="button"
-                        className="ap-shbtn"
-                        title={`Insert ${def.label.toLowerCase()}`}
-                        aria-label={`Insert ${def.label.toLowerCase()}`}
-                        onClick={() => insertShape(def.id as ShapeKind)}
-                      >
-                        <svg viewBox="-8 -8 116 133" width="28" height="28" aria-hidden="true">
-                          <ShapeGlyph kind={def.id as ShapeKind} fill="#107C41" preview />
-                        </svg>
-                      </button>
-                    ))}
-                  </div>
+                  {SHAPE_CATEGORIES.map((cat, ci) => (
+                    <details key={cat.id} className="ap-shcat" open={ci < 2}>
+                      <summary>{cat.label}</summary>
+                      <div className="ap-shgrid">
+                        {SHAPES.filter((def) => def.cat === cat.id).map((def) => (
+                          <button
+                            key={def.id}
+                            type="button"
+                            className="ap-shbtn"
+                            title={`Insert ${def.label.toLowerCase()}`}
+                            aria-label={`Insert ${def.label.toLowerCase()}`}
+                            onClick={() => insertShape(def.id as ShapeKind)}
+                          >
+                            <svg viewBox="-8 -8 116 133" width="28" height="28" aria-hidden="true">
+                              <ShapeGlyph kind={def.id as ShapeKind} fill="#107C41" preview />
+                            </svg>
+                          </button>
+                        ))}
+                      </div>
+                    </details>
+                  ))}
                   <p className="ap-hint">Click a shape to add it to the slide.</p>
                 </div>
               </section>
