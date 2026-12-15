@@ -378,6 +378,7 @@ ALIMXL
 │  ├─ AiAssistant.tsx
 │  ├─ AiVoiceOrb.tsx
 │  ├─ AlimxlHome.tsx
+│  ├─ AppHeader.tsx
 │  ├─ BusinessHub.tsx
 │  ├─ EnglishChat.tsx
 │  ├─ MyFiles.tsx
@@ -492,6 +493,8 @@ ALIMXL
 │  ├─ missing-features.d.mts
 │  ├─ missing-features.mjs
 │  ├─ plans.ts
+│  ├─ present-colors.d.mts
+│  ├─ present-colors.mjs
 │  ├─ present-dock.d.mts
 │  ├─ present-dock.mjs
 │  ├─ present-export-plan.d.mts
@@ -500,13 +503,21 @@ ALIMXL
 │  ├─ present-image.ts
 │  ├─ present-layouts.d.mts
 │  ├─ present-layouts.mjs
+│  ├─ present-masters.d.mts
+│  ├─ present-masters.mjs
 │  ├─ present-model.d.mts
 │  ├─ present-model.mjs
 │  ├─ present-navigator.d.mts
 │  ├─ present-navigator.mjs
+│  ├─ present-properties.d.mts
+│  ├─ present-properties.mjs
 │  ├─ present-shapes.d.mts
 │  ├─ present-shapes.mjs
+│  ├─ present-showcase.d.mts
+│  ├─ present-showcase.mjs
 │  ├─ present-store.ts
+│  ├─ present-style.d.mts
+│  ├─ present-style.mjs
 │  ├─ present-transition-xml.d.mts
 │  ├─ present-transition-xml.mjs
 │  ├─ print-borders.ts
@@ -772,6 +783,22 @@ ALIMXL
 │  │     ├─ qcms_bg.wasm
 │  │     ├─ quickjs-eval.js
 │  │     └─ quickjs-eval.wasm
+│  ├─ present-masters
+│  │  ├─ aerospace.webp
+│  │  ├─ agritech.webp
+│  │  ├─ corporate-strategy.webp
+│  │  ├─ cyber.webp
+│  │  ├─ education.webp
+│  │  ├─ engineering.webp
+│  │  ├─ environment.webp
+│  │  ├─ finance.webp
+│  │  ├─ healthcare.webp
+│  │  ├─ hr.webp
+│  │  ├─ marketing.webp
+│  │  ├─ music.webp
+│  │  ├─ science.webp
+│  │  ├─ tech.webp
+│  │  └─ tourism.webp
 │  └─ sw.js
 ├─ README.md
 ├─ scripts
@@ -853,15 +880,23 @@ ALIMXL
 │  ├─ missing-features.test.mjs
 │  ├─ oracle
 │  │  └─ batch1.oracle.json
+│  ├─ present-colors.test.mjs
 │  ├─ present-dock.test.mjs
 │  ├─ present-elements.test.mjs
 │  ├─ present-export-layouts.test.mjs
 │  ├─ present-export-plan.test.mjs
+│  ├─ present-format.test.mjs
 │  ├─ present-layouts-model.test.mjs
 │  ├─ present-layouts.test.mjs
+│  ├─ present-masters.test.mjs
 │  ├─ present-model.test.mjs
 │  ├─ present-navigator.test.mjs
+│  ├─ present-properties.test.mjs
+│  ├─ present-shape-catalog.test.mjs
+│  ├─ present-shapes-model.test.mjs
 │  ├─ present-shapes.test.mjs
+│  ├─ present-showcase.test.mjs
+│  ├─ present-style.test.mjs
 │  ├─ present-transition.test.mjs
 │  ├─ print-async.test.mjs
 │  ├─ print-phase3.test.mjs
