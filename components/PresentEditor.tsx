@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AppHeader from "./AppHeader";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
@@ -1470,31 +1471,60 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     <div className="ap-root">
       <style>{CSS}</style>
 
-      <header className="ap-title">
-        <Link href="/">
-          <ArrowLeft size={16} aria-hidden />
-          Home
-        </Link>
-        <button type="button" className="ap-nav" onClick={() => void exit()}>
-          <FolderOpen size={16} aria-hidden />
-          My presentations
-        </button>
-        <span className="ap-brand">ALIMXL Present</span>
-        <input
-          key={deck.name}
-          className="ap-name"
-          defaultValue={deck.name}
-          aria-label="Presentation name"
-          maxLength={120}
-          onBlur={(e) => {
-            if (e.target.value.trim() === "") e.target.value = deck.name;
-            else edit((d) => renameDeck(d, e.target.value));
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-        />
-      </header>
+      <AppHeader
+        brand="ALIMXL Present"
+        docName={deck.name}
+        docLabel="Presentation name"
+        onRename={(value) => edit((d) => renameDeck(d, value))}
+        menus={[
+          {
+            title: "File",
+            items: [
+              { label: "My presentations", onClick: () => void exit() },
+              { label: "Export as PowerPoint (.pptx)", onClick: () => void exportPowerPoint() },
+              { label: "Export as PDF", shortcut: "Ctrl+P", onClick: () => void exportPdf() },
+            ],
+          },
+          {
+            title: "Edit",
+            items: [
+              { label: "Undo", shortcut: "Ctrl+Z", disabled: state.past.length === 0, onClick: () => dispatch({ type: "undo" }) },
+              { label: "Redo", shortcut: "Ctrl+Y", disabled: state.future.length === 0, onClick: () => dispatch({ type: "redo" }) },
+            ],
+          },
+          {
+            title: "Insert",
+            items: [
+              { label: "Picture", onClick: () => fileRef.current?.click() },
+              { label: "Rectangle", onClick: () => insertShape("rect") },
+              { label: "Circle", onClick: () => insertShape("ellipse") },
+              { label: "Arrow", onClick: () => insertShape("arrow") },
+              { label: "Remove selected object", shortcut: "Delete", disabled: !selected, onClick: () => removeSelected() },
+            ],
+          },
+          {
+            title: "Slide",
+            items: [
+              { label: "New slide", shortcut: "Ctrl+M", disabled: count >= MAX_SLIDES, onClick: () => newSlide() },
+              { label: "Duplicate slide", shortcut: "Ctrl+D", disabled: count >= MAX_SLIDES, onClick: () => duplicate() },
+              { label: "Delete slide", shortcut: "Delete", disabled: count <= 1, onClick: () => remove() },
+              { label: "Move up", disabled: active === 0, onClick: () => move(-1) },
+              { label: "Move down", disabled: active === count - 1, onClick: () => move(1) },
+            ],
+          },
+          {
+            title: "Slide Show",
+            items: [
+              { label: "From beginning", shortcut: "F5", onClick: () => setShow(0) },
+              { label: "From current slide", shortcut: "Shift+F5", onClick: () => setShow(active) },
+            ],
+          },
+        ]}
+        exportItems={[
+          { label: "PowerPoint (.pptx)", onClick: () => void exportPowerPoint() },
+          { label: "PDF", shortcut: "Ctrl+P", onClick: () => void exportPdf() },
+        ]}
+      />
 
       <div className="ap-ribbon" role="toolbar" aria-label="Presentation tools">
         <div className="ap-group">
