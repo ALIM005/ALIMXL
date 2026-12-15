@@ -36,3 +36,10 @@ for (const def of LAYOUT_DEFS) {
     for (const el of texts) assert.ok(el.lines.length > 0, "empty text box");
   });
 }
+
+test("pptx plan draws the accent bar only when there is a title", () => {
+  const make = (title) => ({ layout: "four", title, body: ["a"], more: [["b"], ["c"], ["d"]], notes: "" });
+  const bars = (title) => planSlide(make(title), theme).elements.filter((el) => el.kind === "rect").length;
+  assert.equal(bars(""), 0);
+  assert.equal(bars("Title"), 1);
+});
