@@ -203,7 +203,8 @@ const CSS = `
 .ap-mini{padding:5px 8px;border:1px solid #9fc4ad;border-radius:6px;background:#fff;color:#16301f;font-size:12px;cursor:pointer}
 .ap-mini:hover:not(:disabled){background:#cfe3d5}
 .ap-mini:disabled{opacity:.5;cursor:default}
-.ap-prop-col{flex-direction:column;align-items:stretch;gap:4px}
+.ap-prop-col{flex-direction:column;align-items:stretch;gap:4px;margin-bottom:8px}
+.ap-prop-col>span{align-self:flex-start;text-align:left}
 .ap-prop{min-width:0}
 .ap-cf{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;max-width:100%;min-width:0;border:1px solid #9fc4ad;border-radius:999px;background:#fff;color:#16301f;font:inherit;font-size:11px;font-family:ui-monospace,Consolas,monospace;cursor:pointer}
 .ap-cf:hover{border-color:#107C41}
@@ -1131,10 +1132,12 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [navQuery, setNavQuery] = useState("");
   const [renaming, setRenaming] = useState<{ kind: "slide" | "element"; slideId: string; elId?: string } | null>(null);
   const dockDrag = useRef<{ x: number; w: number } | null>(null);
+  const dockReady = useRef(false);
   const [zoom, setZoom] = useState(1);
   const [thumbsOpen, setThumbsOpen] = useState(true);
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      dockReady.current = true;
       try {
         const saved = window.localStorage.getItem("alimxl-present-dock");
         if (!saved) {
@@ -1153,6 +1156,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
+    if (!dockReady.current) return;
     try {
       window.localStorage.setItem("alimxl-present-dock", JSON.stringify({ open: dockOpen, width: dockWidth, sections, thumbs: thumbsOpen, panel }));
     } catch {}
