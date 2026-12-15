@@ -274,7 +274,7 @@ const CSS = `
 .ap-status>span:last-of-type{margin:0}
 .ap-zoom{margin-left:auto}
 }
-.ap-lgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ap-lgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .ap-lbtn{padding:2px;border:2px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
 .ap-lbtn:hover{border-color:#9fc4ad}
 .ap-lbtn[aria-pressed="true"]{border-color:#F2B705}
@@ -1723,6 +1723,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                 ) : null}
               </div>
             </section>
+            <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
+              <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
+            </DockSection>
             <section className="ap-dsec" aria-label="Text">
               <div className="ap-dsec-b">
                 <h3 className="ap-nav-h">Text</h3>
@@ -1837,9 +1840,6 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               ) : (
                 <p className="ap-hint">Select a picture or shape to see its options here.</p>
               )}
-            </DockSection>
-            <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
-              <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
             </DockSection>
               </>
             ) : null}
