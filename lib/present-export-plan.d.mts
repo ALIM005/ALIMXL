@@ -41,7 +41,7 @@ export interface PlanImage {
 
 export interface PlanShape {
   kind: "shape";
-  shape: "rect" | "ellipse" | "arrow";
+  shape: string;
   x: number;
   y: number;
   w: number;
