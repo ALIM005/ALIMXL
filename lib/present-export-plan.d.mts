@@ -45,7 +45,7 @@ export interface PlanShape {
   y: number;
   w: number;
   h: number;
-  fill: string;
+  fill: string; stroke?: string; strokeWidth?: number;
 }
 
 export type PlanElement = PlanText | PlanRect | PlanImage | PlanShape;
