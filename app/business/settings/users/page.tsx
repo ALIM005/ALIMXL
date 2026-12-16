@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { logActivity } from "../../support/activity";
 import { Badge, Chip, Empty, Field, Modal, PageHead, Stat, btnGhost, btnPrimary, inputCls, nextId, td, th, tableWrap, today, useStore } from "../../production/ui";
 import type { Kind } from "../../production/ui";
@@ -26,14 +26,14 @@ export default function UsersPage() {
   const [view, setView] = useState<string | null>(null);
   const [filter, setFilter] = useState("All");
   const [q, setQ] = useState("");
-  const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? "Unknown role";
+  const roleName = useCallback((id: string) => roles.find((r) => r.id === id)?.name ?? "Unknown role", [roles]);
   const branchName = (id: string) => branches.find((b) => b.id === id)?.name ?? "-";
   const activeOwners = (list: BUser[]) => list.filter((u) => u.role === OWNER_ROLE && u.status === "Active");
 
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
     return users.filter((u) => (filter === "All" || u.status === filter) && (!s || `${u.name} ${u.email} ${roleName(u.role)}`.toLowerCase().includes(s)));
-  }, [users, filter, q, roles]);
+  }, [users, filter, q, roleName]);
 
   const open = (u?: BUser) => {
     setForm(u ? { name: u.name, email: u.email, phone: u.phone, role: u.role, branch: u.branch, staff: u.staff, status: u.status, note: u.note } : { ...blank, branch: branches.find((b) => b.head)?.id ?? "", role: roles.find((r) => r.id !== OWNER_ROLE)?.id ?? OWNER_ROLE });

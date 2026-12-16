@@ -15,7 +15,7 @@ import type { Channel, CommConfig, CommMsg, Manual, Pref, Template } from "../da
 const AUDIENCES = ["Customers with overdue invoices", "All customers", "All suppliers", "Everyone"] as const;
 
 export default function CampaignsPage() {
-  const [msgs, setMsgs] = useStore<CommMsg[]>(MSG_KEY, seedMessages);
+  const [, setMsgs] = useStore<CommMsg[]>(MSG_KEY, seedMessages);
   const [tpls] = useStore<Template[]>(TPL_KEY, seedTemplates);
   const [prefs] = useStore<Pref[]>(PREF_KEY, seedPrefs);
   const [manual] = useStore<Manual[]>(MAN_KEY, seedManual);

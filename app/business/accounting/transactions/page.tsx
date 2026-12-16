@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { logActivity } from "../../support/activity";
 import { Empty, Field, Modal, PageHead, Stat, btnGhost, btnPrimary, inputCls, td, th, tableWrap, today, useStore } from "../../production/ui";
 import { SET_KEY, money, seedSettings } from "../../sales/data";
@@ -23,7 +23,7 @@ export default function TransactionsPage() {
   const [via, setVia] = useState(CASH);
   const [memo, setMemo] = useState("");
   const m = (n: number) => money(settings.currency, n);
-  const type = (code: string) => accounts.find((a) => a.code === code)?.type;
+  const type = useCallback((code: string) => accounts.find((a) => a.code === code)?.type, [accounts]);
   const nameOf = (code: string) => accounts.find((a) => a.code === code)?.name ?? code;
 
   const data = useMemo(() => {
@@ -41,7 +41,7 @@ export default function TransactionsPage() {
     const income = round2(rows.reduce((s, x) => s + x.income, 0));
     const expense = round2(rows.reduce((s, x) => s + x.expense, 0));
     return { rows, income, expense };
-  }, [entries, accounts, range]);
+  }, [entries, type, range]);
 
   const start = (k: "Income" | "Expense") => {
     setKind(k);

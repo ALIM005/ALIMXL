@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { logActivity } from "../../support/activity";
 import { Empty, Field, Modal, PageHead, Stat, btnGhost, btnPrimary, inputCls, nextId, num, td, th, tableWrap, today, useStore } from "../../production/ui";
 import { SET_KEY, money, seedSettings } from "../../sales/data";
@@ -29,7 +29,7 @@ export default function TimePage() {
   const m = (n: number) => money(settings.currency, n);
   const project = projects.find((p) => p.id === sel) ?? projects[0];
   const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? id;
-  const rate = (id: string) => labourRate(id, profiles, cfg);
+  const rate = useCallback((id: string) => labourRate(id, profiles, cfg), [profiles, cfg]);
 
   const data = useMemo(() => {
     if (!project) return null;
@@ -43,7 +43,7 @@ export default function TimePage() {
       entries: times.filter((k) => ids.has(k.task)).sort((a, b) => (a.date < b.date ? 1 : -1)),
       expenses: exps.filter((k) => k.project === project.id).sort((a, b) => (a.date < b.date ? 1 : -1)),
     };
-  }, [project, tasks, times, exps, profiles, cfg, now]);
+  }, [project, tasks, times, exps, rate, now]);
 
   const startTime = () => {
     if (!data) return;

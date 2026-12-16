@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Badge, Chip, PageHead, inputCls, td, tableWrap, today, useStore } from "../../production/ui";
 import { SET_KEY, money, seedSettings } from "../../sales/data";
 import type { Settings } from "../../sales/data";
@@ -25,7 +25,7 @@ export default function StatementsPage() {
   const [asOf, setAsOf] = useState(today());
   const m = (n: number) => money(settings.currency, n);
 
-  const build = (from: string, to: string) => {
+  const build = useCallback((from: string, to: string) => {
     const bal = balances(entries, from, to);
     const group = (type: AccType) =>
       accounts
@@ -37,7 +37,7 @@ export default function StatementsPage() {
         })
         .filter((r) => r.value !== 0);
     return group;
-  };
+  }, [accounts, entries]);
 
   const pl = useMemo(() => {
     const r = rangeFor(range);
@@ -60,7 +60,7 @@ export default function StatementsPage() {
       { label: net >= 0 ? "Net profit" : "Net loss", value: net, strong: true },
     ];
     return rows;
-  }, [accounts, entries, range]);
+  }, [build, range]);
 
   const bs = useMemo(() => {
     const g = build("0000-01-01", asOf);
@@ -83,7 +83,7 @@ export default function StatementsPage() {
       { label: "Liabilities + equity", value: round2(tL + tE), strong: true },
     ];
     return { rows, balanced: tA === round2(tL + tE) };
-  }, [accounts, entries, asOf]);
+  }, [build, asOf]);
 
   const rows = tab === "pl" ? pl : bs.rows;
 

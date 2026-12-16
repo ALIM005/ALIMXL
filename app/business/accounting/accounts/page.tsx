@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { logActivity } from "../../support/activity";
-import { Badge, Empty, Field, Modal, PageHead, btnGhost, btnPrimary, inputCls, td, th, tableWrap, useStore } from "../../production/ui";
+import { Badge, Empty, Field, Modal, PageHead, btnGhost, btnPrimary, inputCls, td, tableWrap, useStore } from "../../production/ui";
 import { SET_KEY, money, seedSettings } from "../../sales/data";
 import type { Settings } from "../../sales/data";
 import { ACC_KEY, ENTRY_KEY, TYPES, balances, seedAccounts, seedEntries, sideBalance } from "../data";
