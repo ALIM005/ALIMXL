@@ -1133,6 +1133,7 @@
         "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/PresentApp.tsx",
+        "components/PresentEditor.tsx",
         "components/ProLicenseSection.tsx",
         "components/RecoveryDrafts.tsx",
         "components/WelcomeGate.tsx",

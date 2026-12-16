@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Crown, Download } from "lucide-react";
 import AiAssistant from "./AiAssistant";
 
@@ -10,6 +10,7 @@ export interface HeaderMenuItem {
   label: string;
   shortcut?: string;
   disabled?: boolean;
+  dividerBefore?: boolean;
   onClick: () => void;
 }
 
@@ -142,7 +143,10 @@ export default function AppHeader({ brand, docName, docLabel, onRename, menus, e
                 className="absolute left-0 top-full z-[1000] m-0 min-w-64 overflow-hidden rounded-b-xl border border-[#D2D0CE] bg-white py-1 shadow-[0_14px_34px_rgba(0,0,0,0.18)]"
               >
                 {menu.items.map((item) => (
-                  <MenuRow key={item.label} item={item} onDone={close} />
+                  <Fragment key={item.label}>
+                    {item.dividerBefore ? <div role="separator" className="my-1 border-t border-[#E1DFDD]" /> : null}
+                    <MenuRow item={item} onDone={close} />
+                  </Fragment>
                 ))}
               </div>
             ) : null}

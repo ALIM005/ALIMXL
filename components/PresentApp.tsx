@@ -112,6 +112,11 @@ function PresentHome({ onOpen }: { onOpen: (deck: Deck) => void }) {
 
 export default function PresentApp() {
   const [deck, setDeck] = useState<Deck | null>(null);
-  if (deck) return <PresentEditor key={deck.id} initialDeck={deck} onExit={() => setDeck(null)} />;
+  const [round, setRound] = useState(0);
+  const openDeck = (next: Deck) => {
+    setDeck(next);
+    setRound((n) => n + 1);
+  };
+  if (deck) return <PresentEditor key={deck.id + ":" + round} initialDeck={deck} onExit={() => setDeck(null)} onOpenDeck={openDeck} />;
   return <PresentHome onOpen={setDeck} />;
 }

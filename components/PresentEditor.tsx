@@ -20,6 +20,9 @@ import {
   getTheme,
   moveSlide,
   renameDeck,
+  createDeck,
+  makeId,
+  sanitizeDeck,
   updateElement,
   updateSlide,
   setTransition,
@@ -34,7 +37,9 @@ import {
 } from "../lib/present-model.mjs";
 import type { Transition, AnimationEffect, AnimationSpeed } from "../lib/present-model.mjs";
 import type { Deck, ShapeKind, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
-import { saveDeck } from "../lib/present-store";
+import { useRouter } from "next/navigation";
+import { listDecks, saveDeck } from "../lib/present-store";
+import type { StoredDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
 import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
@@ -198,6 +203,17 @@ const CSS = `
 .ap-btn.primary span{color:#1B1450;font-weight:600}
 .ap-btn.primary:hover:not(:disabled){background:linear-gradient(135deg,#FF7A2B 0%,#FFD84D 100%);border-color:#fff}
 .ap-menu-item{color:#1B1450}
+.ap-menu-item:disabled{opacity:.5;cursor:default}
+.ap-fd-back{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;background:rgba(21,15,66,.5)}
+.ap-fd{width:min(460px,92vw);max-height:80vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;border:2px solid #F2A31B;box-shadow:0 20px 50px rgba(21,15,66,.45);color:#1B1450}
+.ap-fd-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 16px;background:linear-gradient(135deg,#33268A,#1B1450);color:#FFD24A;border-radius:11px 11px 0 0}
+.ap-fd-x{border:0;background:transparent;color:#FFD24A;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px}
+.ap-fd-x:hover{background:rgba(255,199,44,.25)}
+.ap-fd-body{padding:14px 16px;overflow:auto}
+.ap-fd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.ap-fd-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px}
+.ap-fd-dl dt{color:#5a4e9a;font-weight:600}
+.ap-fd-dl dd{margin:0;word-break:break-word}
 .ap-menu-item:hover{background:linear-gradient(90deg,rgba(242,106,33,.18),rgba(255,199,44,.32))}
 @media (prefers-reduced-motion:reduce){.ap-btn{transition:none}.ap-btn:hover:not(:disabled){transform:none}}
 .ap-select{height:32px;border:1px solid #cfe3d5;border-radius:8px;background:#fff;padding:0 8px;font-size:13px;color:#0F1F17}
@@ -1466,6 +1482,47 @@ function DockSection({ title, open, onToggle, children }: { title: string; open:
   );
 }
 
+function FileDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <div
+      className="ap-fd-back"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="ap-fd" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="ap-fd-head">
+          <strong>{title}</strong>
+          <button type="button" className="ap-fd-x" aria-label="Close" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+        <div className="ap-fd-body">{children}</div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function deckStats(deck: Deck) {
+  const words = (text: string) => (text.trim() ? text.trim().split(" ").filter(Boolean).length : 0);
+  let objects = 0;
+  let wordCount = 0;
+  for (const s of deck.slides) {
+    objects += s.elements.length;
+    wordCount += words(s.title) + words(s.notes) + s.body.reduce((n, line) => n + words(line), 0);
+  }
+  return { slides: deck.slides.length, objects, words: wordCount };
+}
+
 function MenuItem({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
   return (
     <button type="button" role="menuitem" className="ap-menu-item" onClick={onClick}>
@@ -1622,7 +1679,7 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
   );
 }
 
-export default function PresentEditor({ initialDeck, onExit }: { initialDeck: Deck; onExit: () => void }) {
+export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { initialDeck: Deck; onExit: () => void; onOpenDeck?: (deck: Deck) => void }) {
   const [state, dispatch] = useReducer(reducer, initialDeck, initState);
   const [savedDeck, setSavedDeck] = useState<Deck>(initialDeck);
   const [saveError, setSaveError] = useState(false);
@@ -1730,6 +1787,11 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const designBtnRef = useRef<HTMLButtonElement>(null);
   const designPopRef = useRef<HTMLDivElement>(null);
   const [shapesOpen, setShapesOpen] = useState<{ left: number; top: number } | null>(null);
+  const [fileDialog, setFileDialog] = useState<"recent" | "properties" | null>(null);
+  const [recent, setRecent] = useState<StoredDeck[] | null>(null);
+  const openRef = useRef<HTMLInputElement>(null);
+  const closeFileDialog = useCallback(() => setFileDialog(null), []);
+  const router = useRouter();
   const shapesBtnRef = useRef<HTMLButtonElement>(null);
   const shapesPopRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1840,6 +1902,108 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       .catch(() => flash("Could not create the PowerPoint file"));
   };
   const exportPdf = () => setPrinting(true);
+  const switchTo = async (next: Deck, persist = false) => {
+    if (deck !== savedDeck) {
+      try {
+        await saveDeck(deck);
+      } catch {
+        if (!window.confirm("Could not save this presentation on this device. Leave anyway?")) return;
+      }
+    }
+    if (persist) {
+      try {
+        await saveDeck(next);
+      } catch {
+        flash("Could not save the new presentation on this device");
+        return;
+      }
+    }
+    onOpenDeck?.(next);
+  };
+  const saveNow = async () => {
+    try {
+      await saveDeck(deck);
+      setSavedDeck(deck);
+      setSaveError(false);
+      flash("Saved on this device");
+    } catch {
+      setSaveError(true);
+      flash("Could not save on this device");
+    }
+  };
+  const saveAs = () => {
+    const name = window.prompt("Save a copy as:", deck.name + " copy");
+    if (!name || !name.trim()) return;
+    void switchTo({ ...deck, id: makeId("deck"), name: name.trim().slice(0, 120) }, true);
+  };
+  const saveCopy = () => {
+    const blob = new Blob([JSON.stringify(deck)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const safe = Array.from(deck.name).filter((c) => !'/:*?<>|"'.includes(c)).join("").trim() || "presentation";
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = safe + ".alimxl-present.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    flash("Copy downloaded");
+  };
+  const openFromFile = (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 50 * 1024 * 1024) {
+      flash("This file is too large");
+      return;
+    }
+    file
+      .text()
+      .then((text) => {
+        const parsed = sanitizeDeck(JSON.parse(text));
+        if (!parsed.ok) {
+          flash(parsed.message);
+          return;
+        }
+        void switchTo({ ...parsed.deck, id: makeId("deck") }, true);
+      })
+      .catch(() => flash("This is not a valid ALIMXL Present file"));
+  };
+  const openRecent = () => {
+    setRecent(null);
+    setFileDialog("recent");
+    listDecks()
+      .then(setRecent)
+      .catch(() => setRecent([]));
+  };
+  const reloadSaved = () => {
+    if (deck !== savedDeck && !window.confirm("Discard changes that are not saved yet?")) return;
+    listDecks()
+      .then((rows) => {
+        const stored = rows.find((r) => r.id === deck.id);
+        if (!stored) {
+          flash("Nothing has been saved yet");
+          return;
+        }
+        onOpenDeck?.(stored.deck);
+      })
+      .catch(() => flash("Could not reload this presentation"));
+  };
+  const sendByEmail = () => {
+    exportPowerPoint();
+    window.setTimeout(() => {
+      window.location.href =
+        "mailto:?subject=" + encodeURIComponent(deck.name) + "&body=" + encodeURIComponent("Please find the presentation attached (the downloaded .pptx file).");
+    }, 800);
+  };
+  const exitToSite = async () => {
+    if (deck !== savedDeck) {
+      try {
+        await saveDeck(deck);
+      } catch {
+        if (!window.confirm("Could not save this presentation on this device. Leave anyway?")) return;
+      }
+    }
+    router.push("/");
+  };
 
   const edit = useCallback((update: (d: Deck) => Deck, key = "") => {
     dispatch({ type: "edit", update, key, now: Date.now() });
@@ -2702,6 +2866,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     } else if (mod && k === "d") {
       e.preventDefault();
       duplicate();
+    } else if (mod && k === "s") {
+      e.preventDefault();
+      void saveNow();
     } else if (mod && k === "p") {
       e.preventDefault();
       setPrinting(true);
@@ -2821,9 +2988,23 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
           {
             title: "File",
             items: [
+              { label: "New", onClick: () => void switchTo(createDeck()) },
+              { label: "Open…", onClick: () => openRef.current?.click() },
+              { label: "Recent presentations…", onClick: () => openRecent() },
               { label: "My presentations", onClick: () => void exit() },
-              { label: "Export as PowerPoint (.pptx)", onClick: () => void exportPowerPoint() },
-              { label: "Export as PDF", shortcut: "Ctrl+P", onClick: () => void exportPdf() },
+              { label: "Close", onClick: () => void exit() },
+              { label: "Templates…", dividerBefore: true, onClick: () => { setDockOpen(true); setPanel("master"); } },
+              { label: "Reload", dividerBefore: true, onClick: () => reloadSaved() },
+              { label: "Save", shortcut: "Ctrl+S", onClick: () => void saveNow() },
+              { label: "Save As…", onClick: () => saveAs() },
+              { label: "Save a Copy…", onClick: () => saveCopy() },
+              { label: "Export as PowerPoint (.pptx)", dividerBefore: true, onClick: () => void exportPowerPoint() },
+              { label: "Export as PDF", onClick: () => void exportPdf() },
+              { label: "Send by email…", onClick: () => sendByEmail() },
+              { label: "Preview slide show", onClick: () => setShow(0) },
+              { label: "Print…", shortcut: "Ctrl+P", dividerBefore: true, onClick: () => void exportPdf() },
+              { label: "Properties…", dividerBefore: true, onClick: () => setFileDialog("properties") },
+              { label: "Exit", dividerBefore: true, onClick: () => void exitToSite() },
             ],
           },
           {
@@ -4068,6 +4249,69 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         </div>
       ) : null}
       {show !== null ? <SlideShow deck={deck} start={Math.min(show, count - 1)} onClose={closeShow} /> : null}
+      <input
+        ref={openRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        aria-label="Open presentation file"
+        onChange={(e) => {
+          openFromFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {fileDialog === "recent" ? (
+        <FileDialog title="Recent presentations" onClose={closeFileDialog}>
+          {recent === null ? (
+            <p>Loading…</p>
+          ) : recent.length === 0 ? (
+            <p>No saved presentations yet.</p>
+          ) : (
+            <ul className="ap-fd-list">
+              {recent.slice(0, 12).map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="ap-menu-item"
+                    disabled={item.id === deck.id}
+                    onClick={() => {
+                      setFileDialog(null);
+                      void switchTo(item.deck);
+                    }}
+                  >
+                    <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.name}</span>
+                    <span style={{ fontSize: 12, opacity: 0.7 }}>
+                      {item.deck.slides.length} slides · {new Date(item.updatedAt).toLocaleDateString()}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </FileDialog>
+      ) : null}
+      {fileDialog === "properties" ? (
+        <FileDialog title="Properties" onClose={closeFileDialog}>
+          <dl className="ap-fd-dl">
+            <dt>Name</dt>
+            <dd>{deck.name}</dd>
+            <dt>Slides</dt>
+            <dd>{deckStats(deck).slides}</dd>
+            <dt>Objects</dt>
+            <dd>{deckStats(deck).objects}</dd>
+            <dt>Words</dt>
+            <dd>{deckStats(deck).words}</dd>
+            <dt>Size</dt>
+            <dd>
+              {size.inchW} × {size.inchH} in
+            </dd>
+            <dt>Master slide</dt>
+            <dd>{theme.name}</dd>
+            <dt>Status</dt>
+            <dd>{saveError ? "Not saved" : pending ? "Saving…" : "Saved on this device"}</dd>
+          </dl>
+        </FileDialog>
+      ) : null}
     </div>
   );
 }
