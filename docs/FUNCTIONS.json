@@ -596,6 +596,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentEditor.tsx",
         "lib/formula-core.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
@@ -1783,6 +1784,7 @@
         "lib/date-time-engine.ts",
         "lib/formula-core.mjs",
         "lib/formula-lambda-spill.mjs",
+        "lib/present-arrange.mjs",
         "lib/present-layouts.mjs",
         "lib/present-model.mjs",
         "lib/present-style-presets.mjs",
@@ -2782,6 +2784,8 @@
         "lib/built-in-templates.ts",
         "lib/direct-pdf.ts",
         "lib/formula-core.mjs",
+        "lib/present-arrange.d.mts",
+        "lib/present-arrange.mjs",
         "lib/present-export-plan.d.mts",
         "lib/present-export-plan.mjs",
         "lib/present-masters.mjs",
@@ -4063,6 +4067,8 @@
         "lib/built-in-templates.ts",
         "lib/direct-pdf.ts",
         "lib/formula-core.mjs",
+        "lib/present-arrange.d.mts",
+        "lib/present-arrange.mjs",
         "lib/present-export-plan.d.mts",
         "lib/present-masters.mjs",
         "lib/present-style-presets.d.mts",

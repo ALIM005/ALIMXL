@@ -43,6 +43,8 @@ import { DRAWING_STYLES, STYLE_FILTERS, STYLE_PRESETS, buildRows, captureDrawing
 import type { StyleItem } from "../lib/present-style-presets.mjs";
 import { GALLERY_GROUPS, GALLERY_ITEMS, MAX_CUSTOM_THEMES, MAX_THEME_ITEMS, captureGalleryItem, cleanCustomThemes, filterGallery, galleryGeometry } from "../lib/present-gallery.mjs";
 import type { CustomTheme, GalleryItem } from "../lib/present-gallery.mjs";
+import { alignElement, cloneElement, reorderElement } from "../lib/present-arrange.mjs";
+import type { AlignAction, ArrangeAction } from "../lib/present-arrange.mjs";
 import { Palette } from "lucide-react";
 import { Sparkles } from "lucide-react";
 import { masterBackgroundStyle } from "../lib/present-masters.mjs";
@@ -76,6 +78,14 @@ const HANDLES = [
   { mode: "sw", pos: { left: "-0.9cqw", bottom: "-0.9cqw" }, cursor: "nesw-resize" },
   { mode: "se", pos: { right: "-0.9cqw", bottom: "-0.9cqw" }, cursor: "nwse-resize" },
 ] as const;
+type SlideMenuTarget = { kind: "element"; id: string } | { kind: "frame"; role: FrameRole; frames: Frames } | { kind: "slide" };
+type MenuChild = { id: string; label: string; onClick: () => void };
+type MenuEntry = "sep" | { id: string; label: string; hint?: string; disabled?: boolean; onClick?: () => void; children?: MenuChild[] };
+type CtxDialog =
+  | { type: "pos"; target: "element"; id: string; x: string; y: string; w: string; h: string }
+  | { type: "pos"; target: "frame"; role: FrameRole; frames: Frames; x: string; y: string; w: string; h: string }
+  | { type: "line"; id: string; color: string; width: string; none: boolean }
+  | { type: "area"; id: string; color: string };
 type FrameMode = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 type FrameDrag = { role: FrameRole; mode: FrameMode; px: number; py: number; o: Frame; w: number; h: number };
 const FRAME_STRIPS = [
@@ -394,6 +404,7 @@ export function SlideView({
   onSelect,
   onElementChange,
   onFrames,
+  onContext,
 }: {
   size?: SlideSize;
   slide: Slide;
@@ -408,6 +419,7 @@ export function SlideView({
   onSelect?: (id: string | null) => void;
   onElementChange?: (id: string, patch: { x?: number; y?: number; w?: number; h?: number }, key: string) => void;
   onFrames?: (patch: Frames, key: string) => void;
+  onContext?: (target: SlideMenuTarget, x: number, y: number) => void;
 }) {
   const [editingBody, setEditingBody] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -609,7 +621,7 @@ export function SlideView({
     );
 
   const beginDrag = (e: ReactPointerEvent<HTMLElement>, el: SlideElement, mode: DragState["mode"]) => {
-    if (!editable) return;
+    if (!editable || e.button === 2) return;
     e.stopPropagation();
     e.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -657,6 +669,16 @@ export function SlideView({
       <div
         key={el.id}
         data-anim={el.id}
+        onContextMenu={
+          editable
+            ? (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onSelect?.(el.id);
+                onContext?.({ kind: "element", id: el.id }, e.clientX, e.clientY);
+              }
+            : undefined
+        }
         onPointerDown={editable ? (e) => beginDrag(e, el, "move") : undefined}
         onPointerMove={editable ? moveDrag : undefined}
         onPointerUp={editable ? endDrag : undefined}
@@ -805,6 +827,24 @@ export function SlideView({
       className="ap-slide"
       style={{ ...masterBackgroundStyle(theme, size, slide.background, slide.layout), aspectRatio: size.w + " / " + size.h }}
       onPointerDown={editable ? () => { onSelect?.(null); onFrame?.(null); } : undefined}
+      onContextMenu={
+        editable
+          ? (e) => {
+              e.preventDefault();
+              const hit = (e.target as HTMLElement).closest<HTMLElement>("[data-frame]");
+              const role = hit?.dataset.frame;
+              if (role === "title" || role === "body") {
+                const frames = measureFrames();
+                activate(role);
+                onContext?.({ kind: "frame", role, frames }, e.clientX, e.clientY);
+              } else {
+                onSelect?.(null);
+                onFrame?.(null);
+                onContext?.({ kind: "slide" }, e.clientX, e.clientY);
+              }
+            }
+          : undefined
+      }
     >
       {regionMode ? (
         <>
@@ -1519,6 +1559,35 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       window.localStorage.setItem("alimxl-present-gallery", JSON.stringify(customThemes));
     } catch {}
   }, [customThemes]);
+  const [menu, setMenu] = useState<{ x: number; y: number; target: SlideMenuTarget } | null>(null);
+  const [menuSub, setMenuSub] = useState<string | null>(null);
+  const [clip, setClip] = useState<SlideElement | null>(null);
+  const [dialog, setDialog] = useState<CtxDialog | null>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      if (t && t.closest && t.closest("[data-ctx-menu]")) return;
+      setMenu(null);
+      setMenuSub(null);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenu(null);
+        setMenuSub(null);
+      }
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", esc);
+    window.addEventListener("resize", close);
+    window.addEventListener("blur", close);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", esc);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("blur", close);
+    };
+  }, [menu]);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -1874,6 +1943,174 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     edit((d) => deleteSlide(d, active));
     setIndex(Math.min(active, count - 2));
   };
+  const closeMenu = () => {
+    setMenu(null);
+    setMenuSub(null);
+  };
+  const openMenu = (target: SlideMenuTarget, x: number, y: number) => {
+    setMenuSub(null);
+    setMenu({ x, y, target });
+  };
+  const openPanel = (id: string) => {
+    setDockOpen(true);
+    setPanel(id);
+  };
+  const removeElementById = (id: string) => {
+    edit((d) => deleteElement(d, active, id));
+    setSelectedId(null);
+  };
+  const copyElement = (el: SlideElement, cut: boolean) => {
+    setClip({ ...el });
+    if (cut) removeElementById(el.id);
+  };
+  const copySelected = (cut: boolean) => {
+    if (selected) copyElement(selected, cut);
+  };
+  const pasteClip = () => {
+    const copy = cloneElement(clip);
+    if (!copy) return;
+    edit((d) => addElement(d, active, copy));
+    setSelectedId(copy.id);
+  };
+  const openPositionFor = (el: SlideElement) => setDialog({ type: "pos", target: "element", id: el.id, x: String(el.x), y: String(el.y), w: String(el.w), h: String(el.h) });
+  const openPosition = () => {
+    if (selected) openPositionFor(selected);
+  };
+  const openFramePosition = (role: FrameRole, frames: Frames) => {
+    const f = slide.frames?.[role] ?? frames[role];
+    if (!f) return;
+    setDialog({ type: "pos", target: "frame", role, frames, x: String(Math.round(f.x * SLIDE_WIDTH)), y: String(Math.round(f.y * size.h)), w: String(Math.round(f.w * SLIDE_WIDTH)), h: String(Math.round(f.h * size.h)) });
+  };
+  const frameText = (role: FrameRole) => (role === "title" ? slide.title : slide.body.join("\n"));
+  const setFrameText = (role: FrameRole, text: string) => {
+    if (role === "title") edit((d) => updateSlide(d, active, { title: text.replace(/\r?\n/g, " ") }), "title:" + slide.id);
+    else edit((d) => updateSlide(d, active, { body: text.split(/\r?\n/) }), "body:" + slide.id);
+  };
+  const copyFrame = (role: FrameRole, cut: boolean) => {
+    if (!navigator.clipboard) {
+      flash("The clipboard is not available");
+      return;
+    }
+    navigator.clipboard
+      .writeText(frameText(role))
+      .then(() => {
+        if (cut) setFrameText(role, "");
+        flash(cut ? "Text cut" : "Text copied");
+      })
+      .catch(() => flash("The clipboard is not available"));
+  };
+  const pasteFrame = (role: FrameRole) => {
+    if (!navigator.clipboard) {
+      flash("The clipboard is not available");
+      return;
+    }
+    navigator.clipboard
+      .readText()
+      .then((text) => setFrameText(role, text))
+      .catch(() => flash("The clipboard is not available"));
+  };
+  const applyDialog = () => {
+    const d0 = dialog;
+    if (!d0) return;
+    if (d0.type === "pos") {
+      const [x, y, w, h] = [d0.x, d0.y, d0.w, d0.h].map(Number);
+      if (![x, y, w, h].every(Number.isFinite)) {
+        flash("Enter numbers only");
+        return;
+      }
+      if (d0.target === "element") {
+        edit((d) => updateElement(d, active, d0.id, { x, y, w, h }));
+      } else {
+        const unit = size.h;
+        edit((d) => {
+          let next = d;
+          if (!slide.frames) {
+            for (const r of Object.keys(d0.frames) as FrameRole[]) {
+              const f = d0.frames[r];
+              if (f) next = setSlideFrame(next, active, r, f);
+            }
+          }
+          return setSlideFrame(next, active, d0.role, { x: x / SLIDE_WIDTH, y: y / unit, w: w / SLIDE_WIDTH, h: h / unit });
+        }, "frame:" + slide.id);
+      }
+    } else if (d0.type === "line") {
+      const width = Number(d0.width);
+      if (!d0.none && !Number.isFinite(width)) {
+        flash("Enter a line width");
+        return;
+      }
+      edit((d) => updateElement(d, active, d0.id, d0.none ? { stroke: null, strokeWidth: null } : { stroke: d0.color.toUpperCase(), strokeWidth: width }));
+    } else {
+      edit((d) => updateElement(d, active, d0.id, { fill: d0.color.toUpperCase() }));
+    }
+    setDialog(null);
+  };
+  const patchDialog = (patch: Record<string, string | boolean>) => setDialog((d) => (d ? ({ ...d, ...patch } as CtxDialog) : d));
+  const buildMenu = (target: SlideMenuTarget): MenuEntry[] => {
+    if (target.kind === "element") {
+      const el = slide.elements.find((e) => e.id === target.id);
+      if (!el) return [];
+      const isShape = el.type === "shape";
+      const align = (label: string, how: AlignAction): MenuChild => ({ id: "al-" + how, label, onClick: () => edit((d) => alignElement(d, active, el.id, how)) });
+      const arrange = (label: string, how: ArrangeAction): MenuChild => ({ id: "ar-" + how, label, onClick: () => edit((d) => reorderElement(d, active, el.id, how)) });
+      return [
+        { id: "cut", label: "Cut", hint: "Ctrl+X", onClick: () => copyElement(el, true) },
+        { id: "copy", label: "Copy", hint: "Ctrl+C", onClick: () => copyElement(el, false) },
+        { id: "paste", label: "Paste", hint: "Ctrl+V", disabled: !clip, onClick: pasteClip },
+        { id: "delete", label: "Delete", hint: "Del", onClick: () => removeElementById(el.id) },
+        "sep",
+        { id: "pos", label: "Position and Size…", hint: "F4", onClick: () => openPositionFor(el) },
+        ...(isShape
+          ? ([
+              { id: "line", label: "Line…", onClick: () => setDialog({ type: "line", id: el.id, color: el.stroke ?? "#202124", width: String(el.strokeWidth ?? 3), none: !el.stroke }) },
+              { id: "area", label: "Area…", onClick: () => setDialog({ type: "area", id: el.id, color: (el.fill ?? "#1A73E8").toLowerCase() }) },
+            ] as MenuEntry[])
+          : []),
+        { id: "rename", label: "Rename…", onClick: () => { setRenaming({ kind: "element", slideId: slide.id, elId: el.id }); openPanel("navigator"); } },
+        "sep",
+        { id: "align", label: "Align Objects", children: [align("Left", "left"), align("Centered", "center"), align("Right", "right"), align("Top", "top"), align("Center", "middle"), align("Bottom", "bottom")] },
+        { id: "arrange", label: "Arrange", children: [arrange("Bring to Front", "front"), arrange("Bring Forward", "forward"), arrange("Send Backward", "backward"), arrange("Send to Back", "back")] },
+        "sep",
+        ...(isShape
+          ? ([
+              { id: "clear", label: "Clear Direct Formatting", onClick: () => edit((d) => updateElement(d, active, el.id, drawingPatch(DRAWING_STYLES[0]))) },
+              { id: "style", label: "Edit Style…", onClick: () => { setStylesTab("drawing"); openPanel("styles"); } },
+            ] as MenuEntry[])
+          : []),
+        { id: "anim", label: "Animation…", onClick: () => { setSelectedId(el.id); openPanel("animation"); } },
+      ];
+    }
+    if (target.kind === "frame") {
+      const role = target.role;
+      const defaultStyle = STYLE_PRESETS.find((p) => p.id === "default") ?? null;
+      return [
+        { id: "cut", label: "Cut", onClick: () => copyFrame(role, true) },
+        { id: "copy", label: "Copy", onClick: () => copyFrame(role, false) },
+        { id: "paste", label: "Paste", onClick: () => pasteFrame(role) },
+        "sep",
+        { id: "pos", label: "Position and Size…", onClick: () => openFramePosition(role, target.frames) },
+        { id: "resetframe", label: "Reset Frame Position", disabled: !slide.frames, onClick: () => edit((d) => resetSlideFrames(d, active)) },
+        "sep",
+        { id: "char", label: "Character…", onClick: () => openPanel("properties") },
+        { id: "para", label: "Paragraph…", onClick: () => openPanel("properties") },
+        "sep",
+        { id: "clear", label: "Clear Direct Formatting", onClick: () => setStyle(presetPatch(defaultStyle, role)) },
+        { id: "style", label: "Edit Style…", onClick: () => { setStylesTab("presentation"); openPanel("styles"); } },
+        { id: "anim", label: "Animation…", onClick: () => openPanel("animation") },
+      ];
+    }
+    return [
+      { id: "paste", label: "Paste", hint: "Ctrl+V", disabled: !clip, onClick: pasteClip },
+      "sep",
+      { id: "new", label: "New Slide", hint: "Ctrl+M", onClick: newSlide },
+      { id: "dup", label: "Duplicate Slide", hint: "Ctrl+D", onClick: duplicate },
+      { id: "del", label: "Delete Slide", disabled: count <= 1, onClick: remove },
+      "sep",
+      { id: "props", label: "Slide Properties…", onClick: () => openPanel("properties") },
+      { id: "master", label: "Master Slides…", onClick: () => openPanel("master") },
+      { id: "show", label: "Slide Show from Current Slide", hint: "Shift+F5", onClick: () => setShow(active) },
+    ];
+  };
   const move = (step: number) => {
     const to = active + step;
     if (to < 0 || to >= count) return;
@@ -1906,6 +2143,12 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     } else if (e.key === "F5") {
       e.preventDefault();
       setShow(e.shiftKey ? active : 0);
+    } else if (e.key === "F4" && selected) {
+      e.preventDefault();
+      openPosition();
+    } else if (mod && (k === "c" || k === "x") && !typing && selected) {
+      e.preventDefault();
+      copySelected(k === "x");
     } else if (typing || mod || e.altKey) {
       return;
     } else if (e.key === "Delete") {
@@ -1943,6 +2186,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       if (file) {
         e.preventDefault();
         insertPicture(file);
+      } else if (clip) {
+        e.preventDefault();
+        pasteClip();
       }
     };
   });
@@ -2177,6 +2423,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               onFrame={(f) => setFrameState(f ? { slideId: slide.id, frame: f } : null)}
               onSelect={setSelectedId}
               onElementChange={(id, patch, key) => edit((d) => updateElement(d, active, id, patch), key)}
+              onContext={openMenu}
               onFrames={(patch, key) => edit((d) => (Object.keys(patch) as FrameRole[]).reduce((acc, role) => setSlideFrame(acc, active, role, patch[role] ?? null), d), key)}
               onTitle={(title) => edit((d) => updateSlide(d, active, { title }), `title:${slide.id}`)}
               onBody={(body) => edit((d) => updateSlide(d, active, { body }), `body:${slide.id}`)}
@@ -2201,6 +2448,126 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             />
           </div>
         </section>
+          {menu
+            ? createPortal(
+                <div
+                  data-ctx-menu
+                  role="menu"
+                  aria-label="Context menu"
+                  onContextMenu={(e) => e.preventDefault()}
+                  style={{ position: "fixed", left: Math.max(4, Math.min(menu.x, window.innerWidth - 250)), top: Math.max(4, Math.min(menu.y, window.innerHeight - 30 * buildMenu(menu.target).length)), zIndex: 2000, minWidth: 230, background: "#fff", border: "1px solid #c9d1cc", borderRadius: 6, boxShadow: "0 6px 24px rgba(0,0,0,0.25)", padding: "4px 0", fontSize: 13, color: "#202124" }}
+                >
+                  {buildMenu(menu.target).map((m, i) =>
+                    m === "sep" ? (
+                      <hr key={"sep" + i} style={{ margin: "4px 0", border: 0, borderTop: "1px solid #e3e8e5" }} />
+                    ) : (
+                      <div key={m.id} style={{ position: "relative" }}>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={m.disabled}
+                          onMouseEnter={() => setMenuSub(m.children ? m.id : null)}
+                          onClick={() => {
+                            if (m.children) {
+                              setMenuSub(m.id);
+                              return;
+                            }
+                            closeMenu();
+                            m.onClick?.();
+                          }}
+                          style={{ display: "flex", width: "100%", justifyContent: "space-between", gap: 24, padding: "6px 14px", background: menuSub === m.id ? "#e6f4ea" : "transparent", border: 0, textAlign: "left", cursor: m.disabled ? "default" : "pointer", color: m.disabled ? "#9aa5a0" : "#202124", font: "inherit" }}
+                        >
+                          <span>{m.label}</span>
+                          <span style={{ opacity: 0.6 }}>{m.children ? "▸" : m.hint ?? ""}</span>
+                        </button>
+                        {m.children && menuSub === m.id ? (
+                          <div role="menu" style={{ position: "absolute", top: -4, ...(menu.x > window.innerWidth - 500 ? { right: "100%" } : { left: "100%" }), minWidth: 170, background: "#fff", border: "1px solid #c9d1cc", borderRadius: 6, boxShadow: "0 6px 24px rgba(0,0,0,0.25)", padding: "4px 0" }}>
+                            {m.children.map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  closeMenu();
+                                  c.onClick();
+                                }}
+                                style={{ display: "block", width: "100%", padding: "6px 14px", background: "transparent", border: 0, textAlign: "left", cursor: "pointer", color: "#202124", font: "inherit" }}
+                              >
+                                {c.label}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    ),
+                  )}
+                </div>,
+                document.body,
+              )
+            : null}
+          {dialog
+            ? createPortal(
+                <div role="presentation" onPointerDown={(e) => { if (e.target === e.currentTarget) setDialog(null); }} style={{ position: "fixed", inset: 0, zIndex: 2100, background: "rgba(0,0,0,0.35)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <form
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={dialog.type === "pos" ? "Position and Size" : dialog.type === "line" ? "Line" : "Area"}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      applyDialog();
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setDialog(null);
+                    }}
+                    style={{ background: "#fff", borderRadius: 8, padding: 18, minWidth: 300, boxShadow: "0 12px 40px rgba(0,0,0,0.35)", display: "grid", gap: 10, color: "#202124", fontSize: 14 }}
+                  >
+                    <h3 style={{ margin: 0, fontSize: 16 }}>{dialog.type === "pos" ? "Position and Size" : dialog.type === "line" ? "Line" : "Area"}</h3>
+                    {dialog.type === "pos" ? (
+                      <>
+                        {(["x", "y", "w", "h"] as const).map((key, i) => (
+                          <label key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                            <span>{key === "x" ? "Position X" : key === "y" ? "Position Y" : key === "w" ? "Width" : "Height"}</span>
+                            <input type="number" step="any" autoFocus={i === 0} value={dialog[key]} onChange={(e) => patchDialog({ [key]: e.target.value })} style={{ width: 120 }} />
+                          </label>
+                        ))}
+                        <p className="ap-hint" style={{ margin: 0 }}>Slide units: the slide is 1280 wide.</p>
+                      </>
+                    ) : null}
+                    {dialog.type === "line" ? (
+                      <>
+                        <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                          <input type="checkbox" checked={dialog.none} onChange={(e) => patchDialog({ none: e.target.checked })} />
+                          No line
+                        </label>
+                        <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                          <span>Color</span>
+                          <input type="color" disabled={dialog.none} value={dialog.color.toLowerCase()} onChange={(e) => patchDialog({ color: e.target.value })} />
+                        </label>
+                        <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                          <span>Width</span>
+                          <input type="number" min={1} max={40} step="any" disabled={dialog.none} value={dialog.width} onChange={(e) => patchDialog({ width: e.target.value })} style={{ width: 120 }} />
+                        </label>
+                      </>
+                    ) : null}
+                    {dialog.type === "area" ? (
+                      <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                        <span>Fill color</span>
+                        <input type="color" value={dialog.color} onChange={(e) => patchDialog({ color: e.target.value })} />
+                      </label>
+                    ) : null}
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                      <button type="button" className="ap-mini" onClick={() => setDialog(null)}>
+                        Cancel
+                      </button>
+                      <button type="submit" className="ap-mini" style={{ fontWeight: 700 }}>
+                        OK
+                      </button>
+                    </div>
+                  </form>
+                </div>,
+                document.body,
+              )
+            : null}
         {dockOpen ? (
           <aside className="ap-dock" aria-label="Side panel" style={{ width: dockWidth }}>
             <div
