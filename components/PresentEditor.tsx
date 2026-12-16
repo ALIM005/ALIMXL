@@ -48,6 +48,9 @@ import { alignElement, cloneElement, reorderElement } from "../lib/present-arran
 import type { AlignAction, ArrangeAction } from "../lib/present-arrange.mjs";
 import { TRANSITIONS, defaultVariant, runTransition, speedSeconds, transitionPreviewStyle } from "../lib/present-transitions.mjs";
 import { SOUNDS, playSound, startSound } from "../lib/present-sound.mjs";
+import { GAP_OPTIONS, INDENT_OPTIONS, LINE_OPTIONS, SPACING_OPTIONS, clearRolePatch, extraCss, justifyFor, pxToCqw } from "../lib/present-text-extra.mjs";
+import { BACKGROUND_KINDS, backgroundKind, slideBackgroundStyle } from "../lib/present-slide-bg.mjs";
+import { elementFx, elementTransform } from "../lib/present-fx.mjs";
 import { Palette } from "lucide-react";
 import { Sparkles } from "lucide-react";
 import { masterBackgroundStyle } from "../lib/present-masters.mjs";
@@ -57,8 +60,8 @@ import { SHAPES, getShape, SHAPE_CATEGORIES } from "../lib/present-shapes.mjs";
 import { hasLowContrast } from "../lib/present-properties.mjs";
 import { PALETTE, normalizeHex, pushRecent } from "../lib/present-colors.mjs";
 import { SLIDE_FORMATS, getSlideSize, setSlideFormat } from "../lib/present-model.mjs";
-import { TEXT_FONTS, TEXT_SIZES, resolveTextStyle, setSlideTextStyle, setAllTextStyles } from "../lib/present-style.mjs";
-import type { TextStylePatch } from "../lib/present-style.mjs";
+import { TEXT_FONTS, resolveTextStyle, setSlideTextStyle, setAllTextStyles, sizePercent, pctSizeId } from "../lib/present-style.mjs";
+import type { TextStylePatch, TextStyleKey } from "../lib/present-style.mjs";
 import { MIN_FRAME, resetSlideFrames, setSlideFrame } from "../lib/present-frames.mjs";
 import type { Frame, FrameRole, Frames } from "../lib/present-frames.mjs";
 import type { SlideSize } from "../lib/present-model.mjs";
@@ -418,7 +421,7 @@ export function SlideView({
   onMore?: (index: number, lines: string[]) => void;
   selectedId?: string | null;
   activeFrame?: "title" | "body" | null;
-  onFrame?: (frame: "title" | "body" | null) => void;
+  onFrame?: (frame: "title" | "body" | null, rects?: Frames) => void;
   onSelect?: (id: string | null) => void;
   onElementChange?: (id: string, patch: { x?: number; y?: number; w?: number; h?: number }, key: string) => void;
   onFrames?: (patch: Frames, key: string) => void;
@@ -445,8 +448,9 @@ export function SlideView({
     return out;
   };
   const activate = (role: FrameRole) => {
-    if (editable) setMeasured(measureFrames());
-    onFrame?.(role);
+    const rects = measureFrames();
+    if (editable) setMeasured(rects);
+    onFrame?.(role, rects);
   };
   const frameOf = (role: FrameRole): Frame | null => slide.frames?.[role] ?? measured[role] ?? null;
   const frameKey = `frame:${slide.id}`;
@@ -591,8 +595,13 @@ export function SlideView({
   };
   const emptyHint = "Click to add Text";
   const singleFrames = ["title", "content", "section"].includes(slide.layout) ? slide.frames ?? null : null;
-  const titleStyleF: CSSProperties = { ...titleStyle, ...absStyle(singleFrames?.title) };
-  const bodyStyleF: CSSProperties = { ...bodyStyle, ...absStyle(singleFrames?.body) };
+  const titleStyleF: CSSProperties = { ...titleStyle, ...extraCss(rs.ext.title, rs.titleUnderline === true), ...absStyle(singleFrames?.title) };
+  const bodyStyleF: CSSProperties = {
+    ...bodyStyle,
+    ...extraCss(rs.ext.body, rs.bodyUnderline === true),
+    ...(fillBody && rs.ext.body.valign ? { justifyContent: justifyFor(rs.ext.body.valign) } : {}),
+    ...absStyle(singleFrames?.body),
+  };
 
   const bodyContent =
     lines.length === 0 ? (
@@ -604,19 +613,23 @@ export function SlideView({
         </div>
       ))
     ) : (
-      <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+      <ul style={{ margin: 0, padding: 0, listStyle: "none", ...(rs.ext.body.indent !== null ? { paddingLeft: pxToCqw(rs.ext.body.indent) } : {}) }}>
         {lines.map((line, i) => (
-          <li key={i} style={{ display: "flex", justifyContent: flexJustify(bodyStyle.textAlign), gap: "1.4cqw", marginBottom: "1cqw" }}>
-            <span
-              style={{
-                flex: "none",
-                width: "1cqw",
-                height: "1cqw",
-                marginTop: "0.95cqw",
-                borderRadius: "0.25cqw",
-                background: theme.accent,
-              }}
-            />
+          <li key={i} style={{ display: "flex", justifyContent: flexJustify(bodyStyle.textAlign), gap: "1.4cqw", marginBottom: rs.ext.body.gap !== null ? pxToCqw(rs.ext.body.gap) : "1cqw" }}>
+            {rs.ext.body.list === "none" ? null : rs.ext.body.list === "number" ? (
+              <span style={{ flex: "none", minWidth: "2cqw", textAlign: "right", color: theme.accent, fontWeight: 700 }}>{i + 1}.</span>
+            ) : (
+              <span
+                style={{
+                  flex: "none",
+                  width: "1cqw",
+                  height: "1cqw",
+                  marginTop: "0.95cqw",
+                  borderRadius: "0.25cqw",
+                  background: theme.accent,
+                }}
+              />
+            )}
             <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{line}</span>
           </li>
         ))}
@@ -695,10 +708,11 @@ export function SlideView({
           cursor: editable ? "move" : "default",
           touchAction: "none",
           boxShadow: picked ? "0 0 0 0.25cqw #1A73E8" : "none",
+          transform: elementTransform(el),
         }}
       >
         {el.type === "shape" ? (
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none", overflow: "visible" }}>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none", overflow: "visible", ...elementFx(el) }}>
             <ShapeGlyph kind={el.kind} fill={el.fill} stroke={el.stroke} strokeWidth={el.strokeWidth} />
           </svg>
         ) : (
@@ -708,7 +722,7 @@ export function SlideView({
               src={el.src}
               alt={el.alt}
               draggable={false}
-              style={{ width: "100%", height: "100%", display: "block", objectFit: "fill", pointerEvents: "none", userSelect: "none" }}
+              style={{ width: "100%", height: "100%", display: "block", objectFit: "fill", pointerEvents: "none", userSelect: "none", ...elementFx(el) }}
             />
           </>
         )}
@@ -757,6 +771,13 @@ export function SlideView({
           outlineOffset: "-0.15cqw",
           color: rs.textColor,
         };
+        const roleExt = isTextRole(r.role) ? rs.ext.title : rs.ext.body;
+        if (roleExt.valign) {
+          box.display = "flex";
+          box.flexDirection = "column";
+          box.justifyContent = justifyFor(roleExt.valign);
+        }
+        if (roleExt.fill) box.backgroundColor = roleExt.fill;
         if (isTextRole(r.role)) {
           const vertical = r.role === "vtitle";
           const ts: CSSProperties = {
@@ -772,6 +793,7 @@ export function SlideView({
             writingMode: vertical ? "vertical-rl" : undefined,
             height: vertical ? "100%" : undefined,
             textAlign: rs.titleAlign ?? "left",
+            ...extraCss(rs.ext.title, rs.titleUnderline === true),
           };
           return (
             <div key={i} style={box} data-anim="title" data-frame={i === firstTitle ? "title" : undefined}>
@@ -804,7 +826,8 @@ export function SlideView({
           ...(rs.bodyItalic ? { fontStyle: "italic" as const } : {}),
           ...(rs.bodyUnderline ? { textDecoration: "underline" as const } : {}),
           textAlign: rs.bodyAlign ?? (centered ? "center" : "left"),
-          height: "100%",
+          height: rs.ext.body.valign ? undefined : "100%",
+          ...extraCss(rs.ext.body, rs.bodyUnderline === true),
         };
         return (
           <div key={i} style={box} data-anim={slot === 0 ? "body" : undefined} data-frame={i === firstBody ? "body" : undefined}>
@@ -816,6 +839,9 @@ export function SlideView({
               hint="Click to add Text"
               onActivate={() => activate("body")}
               bullets={!centered}
+              list={rs.ext.body.list}
+              gap={rs.ext.body.gap}
+              indent={rs.ext.body.indent}
               theme={theme}
               label={`Slide text ${slot + 1}, one bullet per line`}
             />
@@ -828,7 +854,7 @@ export function SlideView({
     <div
       ref={rootRef}
       className="ap-slide"
-      style={{ ...masterBackgroundStyle(theme, size, slide.background, slide.layout), aspectRatio: size.w + " / " + size.h }}
+      style={{ ...slideBackgroundStyle(theme, size, slide), aspectRatio: size.w + " / " + size.h }}
       onPointerDown={editable ? () => { onSelect?.(null); onFrame?.(null); } : undefined}
       onContextMenu={
         editable
@@ -936,6 +962,9 @@ function RegionBody({
   theme,
   label,
   onActivate,
+  list,
+  gap,
+  indent,
 }: {
   lines: string[];
   editable: boolean;
@@ -946,6 +975,9 @@ function RegionBody({
   theme: Theme;
   label: string;
   onActivate?: () => void;
+  list?: "none" | "number" | null;
+  gap?: number | null;
+  indent?: number | null;
 }) {
   const [editing, setEditing] = useState(false);
   const shown = lines.filter((line) => line.trim() !== "");
@@ -982,10 +1014,14 @@ function RegionBody({
       {shown.length === 0 ? (
         editable ? <span style={{ opacity: 0.4 }}>{hint}</span> : null
       ) : bullets ? (
-        <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
+        <ul style={{ margin: 0, padding: 0, listStyle: "none", ...(indent != null ? { paddingLeft: pxToCqw(indent) } : {}) }}>
           {shown.map((line, i) => (
-            <li key={i} style={{ display: "flex", justifyContent: flexJustify(style.textAlign), gap: "1.2cqw", marginBottom: "0.8cqw" }}>
-              <span style={{ flex: "none", width: "0.9cqw", height: "0.9cqw", marginTop: "0.7cqw", borderRadius: "0.25cqw", background: theme.accent }} />
+            <li key={i} style={{ display: "flex", justifyContent: flexJustify(style.textAlign), gap: "1.2cqw", marginBottom: gap != null ? pxToCqw(gap) : "0.8cqw" }}>
+              {list === "none" ? null : list === "number" ? (
+                <span style={{ flex: "none", minWidth: "1.8cqw", textAlign: "right", color: theme.accent, fontWeight: 700 }}>{i + 1}.</span>
+              ) : (
+                <span style={{ flex: "none", width: "0.9cqw", height: "0.9cqw", marginTop: "0.7cqw", borderRadius: "0.25cqw", background: theme.accent }} />
+              )}
               <span style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{line}</span>
             </li>
           ))}
@@ -1292,6 +1328,8 @@ function NavRename({ initial, label, onCommit, onCancel }: { initial: string; la
   );
 }
 
+const SEC_DEFAULT: Record<string, boolean> = { char: true, para: true, pos: true, earea: true, epos: true };
+
 function nextSerial(ids: string[], marker: string): number {
   return (
     ids.reduce((max, id) => {
@@ -1570,6 +1608,10 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [clip, setClip] = useState<SlideElement | null>(null);
   const [dialog, setDialog] = useState<CtxDialog | null>(null);
   const [autoPreview, setAutoPreview] = useState(true);
+  const [secOpen, setSecOpen] = useState<Record<string, boolean>>({});
+  const [frameRects, setFrameRects] = useState<Frames>({});
+  const [lockRatio, setLockRatio] = useState(false);
+  const bgFileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!menu) return;
     const close = (e: Event) => {
@@ -1827,20 +1869,43 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       </button>
     );
   };
-  const charPanel = (role: "title" | "body") => {
+  const sv = (role: FrameRole, suffix: string): string | undefined => slide.textStyle?.[(role + suffix) as TextStyleKey];
+  const putKey = (role: FrameRole, suffix: string, value: string | null) => setStyle({ [role + suffix]: value } as TextStylePatch);
+  const flipKey = (role: FrameRole, suffix: string, on: string) => putKey(role, suffix, sv(role, suffix) === on ? null : on);
+  const secIsOpen = (id: string) => secOpen[id] ?? SEC_DEFAULT[id] ?? false;
+  const secToggle = (id: string) => setSecOpen((v) => ({ ...v, [id]: !(v[id] ?? SEC_DEFAULT[id] ?? false) }));
+  const section = (id: string, title: string, children: ReactNode) => (
+    <DockSection key={id} title={title} open={secIsOpen(id)} onToggle={() => secToggle(id)}>
+      {children}
+    </DockSection>
+  );
+  const toggleBtn = (label: ReactNode, name: string, pressed: boolean, onClick: () => void) => (
+    <button type="button" className="ap-segbtn" aria-pressed={pressed} aria-label={name} title={name} onClick={onClick}>
+      {label}
+    </button>
+  );
+  const sizeNow = (role: FrameRole) => sizePercent(sv(role, "Size"));
+  const putPct = (role: FrameRole, n: number) => putKey(role, "Size", pctSizeId(n));
+  const frameBox = (role: FrameRole): Frame | null => slide.frames?.[role] ?? frameRects[role] ?? null;
+  const setFrameBox = (role: FrameRole, box: Frame) => {
+    edit((d) => {
+      let next = d;
+      if (!slide.frames) {
+        for (const r of Object.keys(frameRects) as FrameRole[]) {
+          const f = frameRects[r];
+          if (f) next = setSlideFrame(next, active, r, f);
+        }
+      }
+      return setSlideFrame(next, active, role, box);
+    }, "frame:" + slide.id);
+  };
+  const charPanel = (role: FrameRole) => {
     const name = role === "title" ? "Title" : "Text";
-    const fontId = (role === "title" ? slide.textStyle?.titleFont : slide.textStyle?.bodyFont) ?? "default";
-    const sizeId = (role === "title" ? slide.textStyle?.titleSize : slide.textStyle?.bodySize) ?? "md";
     return (
       <>
         <label className="ap-prop ap-prop-col">
           <span>Font</span>
-          <select
-            className="ap-sel"
-            aria-label={name + " font"}
-            value={fontId}
-            onChange={(e) => setStyle(role === "title" ? { titleFont: e.target.value } : { bodyFont: e.target.value })}
-          >
+          <select className="ap-sel" aria-label={name + " font"} value={sv(role, "Font") ?? "default"} onChange={(e) => putKey(role, "Font", e.target.value)}>
             {TEXT_FONTS.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
@@ -1848,27 +1913,26 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             ))}
           </select>
         </label>
-        <label className="ap-prop ap-prop-col">
+        <div className="ap-prop">
           <span>Size</span>
-          <select
-            className="ap-sel"
-            aria-label={name + " size"}
-            value={sizeId}
-            onChange={(e) => setStyle(role === "title" ? { titleSize: e.target.value } : { bodySize: e.target.value })}
-          >
-            {TEXT_SIZES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <span className="ap-prop-row" style={{ alignItems: "center" }}>
+            <button type="button" className="ap-mini" aria-label={name + " smaller"} title="Smaller" onClick={() => putPct(role, sizeNow(role) - 10)}>
+              A−
+            </button>
+            <button type="button" className="ap-mini" aria-label={name + " larger"} title="Larger" onClick={() => putPct(role, sizeNow(role) + 10)}>
+              A+
+            </button>
+          </span>
+        </div>
+        <NumberField label="Size %" value={sizeNow(role)} min={40} max={300} onCommit={(n) => putPct(role, n)} />
         <div className="ap-prop">
           <span>Style</span>
-          <div className="ap-seg" style={{ alignItems: "center" }}>
+          <div className="ap-seg" style={{ alignItems: "center", flexWrap: "wrap" }}>
             {boldTool(role)}
             {toggleTool(role, "Italic")}
             {toggleTool(role, "Underline")}
+            {toggleBtn(<span style={{ textDecoration: "line-through" }}>S</span>, name + " strikethrough", sv(role, "Strike") === "strike", () => flipKey(role, "Strike", "strike"))}
+            {toggleBtn(<span style={{ textShadow: "1px 1px 2px rgba(0,0,0,0.6)" }}>S</span>, name + " shadow", sv(role, "Shadow") === "shadow", () => flipKey(role, "Shadow", "shadow"))}
             <span className="ap-seg-sep" aria-hidden />
             <ColorField
               compact
@@ -1879,6 +1943,274 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             />
           </div>
         </div>
+        <div className="ap-prop">
+          <span>Script</span>
+          <div className="ap-seg">
+            {toggleBtn("x²", name + " superscript", sv(role, "Script") === "super", () => flipKey(role, "Script", "super"))}
+            {toggleBtn("x₂", name + " subscript", sv(role, "Script") === "sub", () => flipKey(role, "Script", "sub"))}
+          </div>
+        </div>
+        <label className="ap-prop ap-prop-col">
+          <span>Character spacing</span>
+          <select className="ap-sel" aria-label={name + " character spacing"} value={sv(role, "Spacing") ?? "normal"} onChange={(e) => putKey(role, "Spacing", e.target.value)}>
+            <option value="normal">Normal</option>
+            {SPACING_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="ap-prop-row">
+          <button type="button" className="ap-mini" onClick={() => setStyle(clearRolePatch(role) as TextStylePatch)}>
+            Clear formatting
+          </button>
+        </div>
+      </>
+    );
+  };
+  const listsPanel = (role: FrameRole) =>
+    role === "body" ? (
+      <label className="ap-prop ap-prop-col">
+        <span>List style</span>
+        <select className="ap-sel" aria-label="List style" value={sv("body", "List") ?? "bullet"} onChange={(e) => putKey("body", "List", e.target.value)}>
+          <option value="bullet">Bullets</option>
+          <option value="number">Numbered</option>
+          <option value="none">None</option>
+        </select>
+      </label>
+    ) : (
+      <p className="ap-hint">Lists apply to the text frame. Click the text frame to use them.</p>
+    );
+  const paraPanel = (role: FrameRole) => {
+    const name = role === "title" ? "Title" : "Text";
+    return (
+      <>
+        <div className="ap-prop">
+          <span>Align</span>
+          {alignTool(role)}
+        </div>
+        <label className="ap-prop ap-prop-col">
+          <span>Vertical alignment</span>
+          <select className="ap-sel" aria-label={name + " vertical alignment"} value={sv(role, "VAlign") ?? "top"} onChange={(e) => putKey(role, "VAlign", e.target.value)}>
+            <option value="top">Top</option>
+            <option value="middle">Middle</option>
+            <option value="bottom">Bottom</option>
+          </select>
+        </label>
+        <label className="ap-prop ap-prop-col">
+          <span>Line spacing</span>
+          <select className="ap-sel" aria-label={name + " line spacing"} value={sv(role, "Line") ?? "default"} onChange={(e) => putKey(role, "Line", e.target.value)}>
+            <option value="default">Default</option>
+            {LINE_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {role === "body" ? (
+          <>
+            <label className="ap-prop ap-prop-col">
+              <span>Space between paragraphs</span>
+              <select className="ap-sel" aria-label="Space between paragraphs" value={sv("body", "Gap") ?? "default"} onChange={(e) => putKey("body", "Gap", e.target.value)}>
+                <option value="default">Default</option>
+                {GAP_OPTIONS.map((g) => (
+                  <option key={g} value={g}>
+                    {g} px
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="ap-prop ap-prop-col">
+              <span>Indent before text</span>
+              <select className="ap-sel" aria-label="Indent before text" value={sv("body", "Indent") ?? "default"} onChange={(e) => putKey("body", "Indent", e.target.value)}>
+                <option value="default">None</option>
+                {INDENT_OPTIONS.map((g) => (
+                  <option key={g} value={g}>
+                    {g} px
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : null}
+        <label className="ap-prop ap-prop-col">
+          <span>Text direction</span>
+          <select className="ap-sel" aria-label={name + " text direction"} value={sv(role, "Dir") ?? "ltr"} onChange={(e) => putKey(role, "Dir", e.target.value)}>
+            <option value="ltr">Left to right</option>
+            <option value="rtl">Right to left</option>
+          </select>
+        </label>
+        <div className="ap-prop-row">
+          <button type="button" className="ap-mini" disabled={!slide.textStyle} onClick={() => edit((d) => setSlideTextStyle(d, active, null))}>
+            Reset text style
+          </button>
+          <button type="button" className="ap-mini" onClick={() => edit((d) => setAllTextStyles(d, slide.textStyle ?? null))}>
+            Apply to all slides
+          </button>
+          <button type="button" className="ap-mini" disabled={!slide.frames} onClick={() => edit((d) => resetSlideFrames(d, active))}>
+            Reset frames
+          </button>
+        </div>
+      </>
+    );
+  };
+  const areaPanel = (role: FrameRole) => {
+    const fill = sv(role, "Fill");
+    return (
+      <div className="ap-prop">
+        <span>Fill</span>
+        <span className="ap-prop-row">
+          <ColorField label={(role === "title" ? "Title" : "Text") + " frame fill"} value={fill ?? "#FFFFFF"} themeColors={themeColors} onChange={(c) => putKey(role, "Fill", c)} />
+          <button type="button" className="ap-mini" disabled={!fill} onClick={() => putKey(role, "Fill", null)}>
+            None
+          </button>
+        </span>
+      </div>
+    );
+  };
+  const framePosPanel = (role: FrameRole) => {
+    const box = frameBox(role);
+    if (!box) return <p className="ap-hint">Click the frame to measure it.</p>;
+    return (
+      <div className="ap-prop-grid">
+        <NumberField label="X" value={box.x * SLIDE_WIDTH} min={0} max={SLIDE_WIDTH} onCommit={(n) => setFrameBox(role, { ...box, x: n / SLIDE_WIDTH })} />
+        <NumberField label="Y" value={box.y * size.h} min={0} max={size.h} onCommit={(n) => setFrameBox(role, { ...box, y: n / size.h })} />
+        <NumberField label="Width" value={box.w * SLIDE_WIDTH} min={40} max={SLIDE_WIDTH} onCommit={(n) => setFrameBox(role, { ...box, w: n / SLIDE_WIDTH })} />
+        <NumberField label="Height" value={box.h * size.h} min={40} max={size.h} onCommit={(n) => setFrameBox(role, { ...box, h: n / size.h })} />
+      </div>
+    );
+  };
+  const bgKind = backgroundKind(slide);
+  const grad = slide.backgroundGradient;
+  const setBackgroundKind = (kind: string) => {
+    const base = slide.background ?? theme.background;
+    if (kind === "none") edit((d) => updateSlide(d, active, { background: null, backgroundGradient: null, backgroundImage: null }));
+    else if (kind === "color") edit((d) => updateSlide(d, active, { background: base, backgroundGradient: null, backgroundImage: null }));
+    else if (kind === "gradient") edit((d) => updateSlide(d, active, { background: null, backgroundImage: null, backgroundGradient: slide.backgroundGradient ?? { from: base, to: theme.accent, angle: 135 } }));
+    else if (!slide.backgroundImage) bgFileRef.current?.click();
+  };
+  const pickBackgroundImage = (file: File) => {
+    fileToPicture(file)
+      .then(({ src }) => edit((d) => updateSlide(d, active, { backgroundImage: src, background: null, backgroundGradient: null })))
+      .catch((e: unknown) => flash(e instanceof Error ? e.message : "Could not use this picture"));
+  };
+  const elementPanels = (el: SlideElement) => {
+    const isShape = el.type === "shape";
+    const arrange = (label: string, how: ArrangeAction) => (
+      <button key={how} type="button" className="ap-mini" onClick={() => edit((d) => reorderElement(d, active, el.id, how))}>
+        {label}
+      </button>
+    );
+    const align = (label: string, how: AlignAction) => (
+      <button key={how} type="button" className="ap-mini" onClick={() => edit((d) => alignElement(d, active, el.id, how))}>
+        {label}
+      </button>
+    );
+    return (
+      <>
+        {section(
+          "earea",
+          "Area",
+          <>
+            {isShape ? (
+              <label className="ap-prop">
+                <span>{el.kind === "line" ? "Line colour" : "Fill colour"}</span>
+                <ColorField label={el.kind === "line" ? "Line colour" : "Fill colour"} value={el.fill ?? "#1A73E8"} themeColors={themeColors} onChange={(c) => recolor(c)} />
+              </label>
+            ) : (
+              <p className="ap-hint">Picture selected. Drag to move, or drag a corner to resize.</p>
+            )}
+            <NumberField label="Transparency %" value={(1 - (el.opacity ?? 1)) * 100} min={0} max={95} onCommit={(n) => patchSelected({ opacity: 1 - n / 100 }, "opacity")} />
+          </>,
+        )}
+        {isShape
+          ? section(
+              "eline",
+              "Line",
+              <>
+                {el.kind !== "line" ? (
+                  <div className="ap-prop">
+                    <span>Outline</span>
+                    <span className="ap-prop-row">
+                      <ColorField label="Outline colour" value={el.stroke ?? "#000000"} themeColors={themeColors} onChange={(c) => patchSelected({ stroke: c }, "stroke")} />
+                      <button type="button" className="ap-mini" disabled={!el.stroke} onClick={() => patchSelected({ stroke: null, strokeWidth: null }, "stroke")}>
+                        None
+                      </button>
+                    </span>
+                  </div>
+                ) : null}
+                {el.kind === "line" || el.stroke ? (
+                  <NumberField label={el.kind === "line" ? "Thickness" : "Outline width"} value={el.strokeWidth ?? 4} min={1} max={40} onCommit={(n) => patchSelected({ strokeWidth: n }, "strokeWidth")} />
+                ) : null}
+              </>,
+            )
+          : null}
+        {section(
+          "eshadow",
+          "Shadow",
+          <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <input type="checkbox" checked={el.shadow === true} onChange={(e) => patchSelected({ shadow: e.target.checked }, "shadow")} />
+            Drop shadow
+          </label>,
+        )}
+        {section(
+          "epos",
+          "Position and Size",
+          <>
+            <div className="ap-prop-grid">
+              <NumberField label="X" value={el.x} min={0} max={SLIDE_WIDTH} onCommit={(n) => patchSelected({ x: n }, "x")} />
+              <NumberField label="Y" value={el.y} min={0} max={size.h} onCommit={(n) => patchSelected({ y: n }, "y")} />
+              <NumberField
+                label="Width"
+                value={el.w}
+                min={24}
+                max={SLIDE_WIDTH}
+                onCommit={(n) => (lockRatio && el.w > 0 ? patchSelected({ w: n, h: Math.max(24, Math.round((n * el.h) / el.w)) }, "w") : patchSelected({ w: n }, "w"))}
+              />
+              <NumberField
+                label="Height"
+                value={el.h}
+                min={24}
+                max={size.h}
+                onCommit={(n) => (lockRatio && el.h > 0 ? patchSelected({ h: n, w: Math.max(24, Math.round((n * el.w) / el.h)) }, "h") : patchSelected({ h: n }, "h"))}
+              />
+            </div>
+            <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "4px 0" }}>
+              <input type="checkbox" checked={lockRatio} onChange={(e) => setLockRatio(e.target.checked)} />
+              Keep ratio
+            </label>
+            <NumberField label="Rotation °" value={el.rotation ?? 0} min={-180} max={180} onCommit={(n) => patchSelected({ rotation: n }, "rotation")} />
+            <div className="ap-prop">
+              <span>Flip</span>
+              <div className="ap-seg">
+                {toggleBtn("⇋", "Flip horizontally", el.flipH === true, () => patchSelected({ flipH: !el.flipH }, "flip"))}
+                {toggleBtn("⇅", "Flip vertically", el.flipV === true, () => patchSelected({ flipV: !el.flipV }, "flip"))}
+              </div>
+            </div>
+            <div className="ap-prop ap-prop-col">
+              <span>Arrange</span>
+              <div className="ap-prop-row" style={{ flexWrap: "wrap" }}>
+                {arrange("Front", "front")}
+                {arrange("Forward", "forward")}
+                {arrange("Backward", "backward")}
+                {arrange("Back", "back")}
+              </div>
+            </div>
+            <div className="ap-prop ap-prop-col">
+              <span>Align</span>
+              <div className="ap-prop-row" style={{ flexWrap: "wrap" }}>
+                {align("Left", "left")}
+                {align("Center", "center")}
+                {align("Right", "right")}
+                {align("Top", "top")}
+                {align("Middle", "middle")}
+                {align("Bottom", "bottom")}
+              </div>
+            </div>
+          </>,
+        )}
       </>
     );
   };
@@ -2440,7 +2772,10 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               editable
               selectedId={selected ? selected.id : null}
               activeFrame={activeFrame}
-              onFrame={(f) => setFrameState(f ? { slideId: slide.id, frame: f } : null)}
+              onFrame={(f, rects) => {
+                setFrameState(f ? { slideId: slide.id, frame: f } : null);
+                if (rects) setFrameRects(rects);
+              }}
               onSelect={setSelectedId}
               onElementChange={(id, patch, key) => edit((d) => updateElement(d, active, id, patch), key)}
               onContext={openMenu}
@@ -2631,139 +2966,159 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             </div>
             {panel === "properties" ? (
               <>
-            {activeFrame === null ? (
-            <>
-            <section className="ap-dsec" aria-label="Slide">
-              <div className="ap-dsec-b">
-                <h3 className="ap-nav-h">Slide</h3>
-                <label className="ap-prop ap-prop-col">
-                  <span>Format</span>
-                  <select className="ap-sel" aria-label="Slide format" value={size.format} onChange={(e) => edit((d) => setSlideFormat(d, { format: e.target.value }))}>
-                    {SLIDE_FORMATS.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="ap-prop ap-prop-col">
-                  <span>Orientation</span>
-                  <select className="ap-sel" aria-label="Slide orientation" value={size.orientation} onChange={(e) => edit((d) => setSlideFormat(d, { orientation: e.target.value }))}>
-                    <option value="landscape">Landscape</option>
-                    <option value="portrait">Portrait</option>
-                  </select>
-                </label>
-                <label className="ap-prop">
-                  <span>Background</span>
-                  <ColorField
-                    label="Slide background colour"
-                    value={slide.background ?? theme.background}
-                    themeColors={themeColors}
-                    onChange={(c) => edit((d) => updateSlide(d, active, { background: c }), `bg:${slide.id}`)}
-                  />
-                </label>
-                <div className="ap-prop-row">
-                  <button type="button" className="ap-mini" disabled={!slide.background} onClick={() => edit((d) => updateSlide(d, active, { background: null }))}>
-                    Use theme colour
-                  </button>
-                  <button type="button" className="ap-mini" onClick={() => edit((d) => setAllBackgrounds(d, slide.background ?? null))}>
-                    Apply to all slides
-                  </button>
-                </div>
-                {hasLowContrast(slide.background ?? theme.background, theme) ? (
-                  <p className="ap-hint">This background makes the slide text hard to read. Pick a lighter or darker colour.</p>
-                ) : null}
-              </div>
-            </section>
-            <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
-              <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => resetSlideFrames(updateSlide(d, active, { layout }), active))} />
-            </DockSection>
-            </>
-            ) : null}
-            {activeFrame ? (
-              <>
-                <section className="ap-dsec" aria-label="Character">
-                  <div className="ap-dsec-b">
-                    <h3 className="ap-nav-h">Character · {activeFrame === "title" ? "Title" : "Text"}</h3>
-                    {charPanel(activeFrame)}
-                  </div>
-                </section>
-                <section className="ap-dsec" aria-label="Paragraph">
-                  <div className="ap-dsec-b">
-                    <h3 className="ap-nav-h">Paragraph</h3>
-                    <div className="ap-prop">
-                      <span>Align</span>
-                      {alignTool(activeFrame)}
-                    </div>
-                    <div className="ap-prop-row">
-                      <button type="button" className="ap-mini" disabled={!slide.textStyle} onClick={() => edit((d) => setSlideTextStyle(d, active, null))}>
-                        Reset text style
-                      </button>
-                      <button type="button" className="ap-mini" onClick={() => edit((d) => setAllTextStyles(d, slide.textStyle ?? null))}>
-                        Apply to all slides
-                      </button>
-                      <button type="button" className="ap-mini" disabled={!slide.frames} onClick={() => edit((d) => resetSlideFrames(d, active))}>
-                        Reset frames
-                      </button>
-                    </div>
-                  </div>
-                </section>
-              </>
-            ) : null}
-            <DockSection title="Selection" open={sections.props} onToggle={() => setSections((v) => ({ ...v, props: !v.props }))}>
-              {selected ? (
-                <>
-                  <div className="ap-prop-grid">
-                    <NumberField label="X" value={selected.x} min={0} max={SLIDE_WIDTH} onCommit={(n) => patchSelected({ x: n }, "x")} />
-                    <NumberField label="Y" value={selected.y} min={0} max={size.h} onCommit={(n) => patchSelected({ y: n }, "y")} />
-                    <NumberField label="Width" value={selected.w} min={24} max={SLIDE_WIDTH} onCommit={(n) => patchSelected({ w: n }, "w")} />
-                    <NumberField label="Height" value={selected.h} min={24} max={size.h} onCommit={(n) => patchSelected({ h: n }, "h")} />
-                  </div>
-                  {selected.type === "shape" ? (
-                    <>
-                      <label className="ap-prop">
-                        <span>{selected.kind === "line" ? "Line colour" : "Fill colour"}</span>
-                        <ColorField
-                          label={selected.kind === "line" ? "Line colour" : "Fill colour"}
-                          value={selected.fill ?? "#1A73E8"}
-                          themeColors={themeColors}
-                          onChange={(c) => recolor(c)}
-                        />
-                      </label>
-                      {selected.kind !== "line" ? (
-                        <div className="ap-prop">
-                          <span>Outline</span>
-                          <span className="ap-prop-row">
-                            <ColorField
-                              label="Outline colour"
-                              value={selected.stroke ?? "#000000"}
-                              themeColors={themeColors}
-                              onChange={(c) => patchSelected({ stroke: c }, "stroke")}
+                {activeFrame === null && !selected ? (
+                  <>
+                    <section className="ap-dsec" aria-label="Slide">
+                      <div className="ap-dsec-b">
+                        <h3 className="ap-nav-h">Slide</h3>
+                        <label className="ap-prop ap-prop-col">
+                          <span>Format</span>
+                          <select className="ap-sel" aria-label="Slide format" value={size.format} onChange={(e) => edit((d) => setSlideFormat(d, { format: e.target.value }))}>
+                            {SLIDE_FORMATS.map((f) => (
+                              <option key={f.id} value={f.id}>
+                                {f.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="ap-prop ap-prop-col">
+                          <span>Orientation</span>
+                          <select className="ap-sel" aria-label="Slide orientation" value={size.orientation} onChange={(e) => edit((d) => setSlideFormat(d, { orientation: e.target.value }))}>
+                            <option value="landscape">Landscape</option>
+                            <option value="portrait">Portrait</option>
+                          </select>
+                        </label>
+                        <label className="ap-prop ap-prop-col">
+                          <span>Background</span>
+                          <select className="ap-sel" aria-label="Background type" value={bgKind} onChange={(e) => setBackgroundKind(e.target.value)}>
+                            {BACKGROUND_KINDS.map((k) => (
+                              <option key={k.id} value={k.id}>
+                                {k.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        {bgKind === "color" ? (
+                          <>
+                            <label className="ap-prop">
+                              <span>Colour</span>
+                              <ColorField
+                                label="Slide background colour"
+                                value={slide.background ?? theme.background}
+                                themeColors={themeColors}
+                                onChange={(c) => edit((d) => updateSlide(d, active, { background: c }), `bg:${slide.id}`)}
+                              />
+                            </label>
+                            <div className="ap-prop-row">
+                              <button type="button" className="ap-mini" disabled={!slide.background} onClick={() => edit((d) => updateSlide(d, active, { background: null }))}>
+                                Use theme colour
+                              </button>
+                              <button type="button" className="ap-mini" onClick={() => edit((d) => setAllBackgrounds(d, slide.background ?? null))}>
+                                Apply to all slides
+                              </button>
+                            </div>
+                          </>
+                        ) : null}
+                        {bgKind === "gradient" && grad ? (
+                          <>
+                            <label className="ap-prop">
+                              <span>From</span>
+                              <ColorField
+                                label="Gradient start colour"
+                                value={grad.from}
+                                themeColors={themeColors}
+                                onChange={(c) => edit((d) => updateSlide(d, active, { backgroundGradient: { ...grad, from: c } }), `bgg:${slide.id}`)}
+                              />
+                            </label>
+                            <label className="ap-prop">
+                              <span>To</span>
+                              <ColorField
+                                label="Gradient end colour"
+                                value={grad.to}
+                                themeColors={themeColors}
+                                onChange={(c) => edit((d) => updateSlide(d, active, { backgroundGradient: { ...grad, to: c } }), `bgg:${slide.id}`)}
+                              />
+                            </label>
+                            <NumberField
+                              label="Angle °"
+                              value={grad.angle}
+                              min={0}
+                              max={360}
+                              onCommit={(n) => edit((d) => updateSlide(d, active, { backgroundGradient: { ...grad, angle: n } }), `bgg:${slide.id}`)}
                             />
-                            <button type="button" className="ap-mini" disabled={!selected.stroke} onClick={() => patchSelected({ stroke: null, strokeWidth: null }, "stroke")}>
-                              None
+                          </>
+                        ) : null}
+                        {bgKind === "image" ? (
+                          <div className="ap-prop-row">
+                            <button type="button" className="ap-mini" onClick={() => bgFileRef.current?.click()}>
+                              Change image…
                             </button>
-                          </span>
-                        </div>
-                      ) : null}
-                      {selected.kind === "line" || selected.stroke ? (
-                        <NumberField
-                          label={selected.kind === "line" ? "Thickness" : "Outline width"}
-                          value={selected.strokeWidth ?? 4}
-                          min={1}
-                          max={40}
-                          onCommit={(n) => patchSelected({ strokeWidth: n }, "strokeWidth")}
+                            <button type="button" className="ap-mini" onClick={() => edit((d) => updateSlide(d, active, { backgroundImage: null }))}>
+                              Remove
+                            </button>
+                          </div>
+                        ) : null}
+                        {bgKind !== "image" ? (
+                          <div className="ap-prop-row">
+                            <button type="button" className="ap-mini" onClick={() => bgFileRef.current?.click()}>
+                              Insert Image…
+                            </button>
+                          </div>
+                        ) : null}
+                        <input
+                          ref={bgFileRef}
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file) pickBackgroundImage(file);
+                          }}
                         />
-                      ) : null}
-                    </>
-                  ) : (
-                    <p className="ap-hint">Picture selected. Drag to move, or drag a corner to resize.</p>
-                  )}
-                </>
-              ) : (
-                <p className="ap-hint">Select a picture or shape to see its options here.</p>
-              )}
-            </DockSection>
+                        <label className="ap-prop ap-prop-col">
+                          <span>Master Slide</span>
+                          <select className="ap-sel" aria-label="Master slide" value={deck.themeId} onChange={(e) => applyMaster(e.target.value)}>
+                            {MASTERS.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "4px 0" }}>
+                          <input type="checkbox" checked={slide.masterBackground !== false} onChange={(e) => edit((d) => updateSlide(d, active, { masterBackground: e.target.checked }))} />
+                          Master Background
+                        </label>
+                        <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "4px 0" }}>
+                          <input type="checkbox" checked={slide.masterObjects !== false} onChange={(e) => edit((d) => updateSlide(d, active, { masterObjects: e.target.checked }))} />
+                          Master Objects
+                        </label>
+                        <div className="ap-prop-row">
+                          <button type="button" className="ap-mini" onClick={() => openPanel("master")}>
+                            Master View
+                          </button>
+                        </div>
+                        {hasLowContrast(slide.background ?? theme.background, theme) ? (
+                          <p className="ap-hint">This background makes the slide text hard to read. Pick a lighter or darker colour.</p>
+                        ) : null}
+                      </div>
+                    </section>
+                    <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
+                      <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => resetSlideFrames(updateSlide(d, active, { layout }), active))} />
+                    </DockSection>
+                  </>
+                ) : null}
+                {activeFrame ? (
+                  <>
+                    {section("char", "Character · " + (activeFrame === "title" ? "Title" : "Text"), charPanel(activeFrame))}
+                    {section("lists", "Lists", listsPanel(activeFrame))}
+                    {section("para", "Paragraph", paraPanel(activeFrame))}
+                    {section("area", "Area", areaPanel(activeFrame))}
+                    {section("pos", "Position and Size", framePosPanel(activeFrame))}
+                  </>
+                ) : null}
+                {selected ? elementPanels(selected) : null}
               </>
             ) : null}
             {panel === "styles" ? (

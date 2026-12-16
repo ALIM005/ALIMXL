@@ -1,6 +1,8 @@
 import type { Deck, Theme } from "./present-model.mjs";
 
-export type TextStyleKey = "titleFont" | "bodyFont" | "titleSize" | "bodySize" | "titleColor" | "textColor" | "titleAlign" | "bodyAlign" | "titleBold" | "bodyBold" | "titleItalic" | "bodyItalic" | "titleUnderline" | "bodyUnderline";
+import type { ResolvedExtra } from "./present-text-extra.mjs";
+
+export type TextStyleKey = `${"title" | "body"}${"Strike" | "Shadow" | "Spacing" | "Script" | "Line" | "Gap" | "Indent" | "VAlign" | "Dir" | "Fill" | "List"}` | "titleFont" | "bodyFont" | "titleSize" | "bodySize" | "titleColor" | "textColor" | "titleAlign" | "bodyAlign" | "titleBold" | "bodyBold" | "titleItalic" | "bodyItalic" | "titleUnderline" | "bodyUnderline";
 export type TextStyle = Partial<Record<TextStyleKey, string>>;
 export type TextStylePatch = Partial<Record<TextStyleKey, string | null>>;
 export interface TextFont {
@@ -31,10 +33,14 @@ export interface ResolvedTextStyle {
   bodyItalic: boolean | null;
   titleUnderline: boolean | null;
   bodyUnderline: boolean | null;
+  ext: { title: ResolvedExtra; body: ResolvedExtra };
 }
 export const TEXT_FONTS: TextFont[];
 export const TEXT_SIZES: TextSizeDef[];
 export const TEXT_STYLE_KEYS: TextStyleKey[];
+export function sizeScale(id: string | null | undefined): number;
+export function sizePercent(id: string | null | undefined): number;
+export function pctSizeId(percent: number): string | null;
 export function cleanTextStyle(raw: unknown): TextStyle;
 export function mergeTextStyle(current: TextStyle | undefined, patch: TextStylePatch | null): TextStyle;
 export function resolveTextStyle(slide: { textStyle?: TextStyle } | null | undefined, theme: Theme): ResolvedTextStyle;

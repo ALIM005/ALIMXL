@@ -135,6 +135,11 @@ export interface SlideElement {
   strokeWidth?: number;
   kind?: ShapeKind;
   fill?: string;
+  opacity?: number;
+  rotation?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  shadow?: boolean;
 }
 
 export type TransitionType = TransitionId;
@@ -169,6 +174,10 @@ export interface Slide {
   title: string;
   name?: string;
   background?: string;
+  backgroundGradient?: { from: string; to: string; angle: number };
+  backgroundImage?: string;
+  masterBackground?: boolean;
+  masterObjects?: boolean;
   textStyle?: TextStyle;
   frames?: Partial<Record<"title" | "body", { x: number; y: number; w: number; h: number }>>;
   body: string[];
@@ -200,7 +209,7 @@ export function duplicateSlide(deck: Deck, index: number): Deck;
 export function updateSlide(
   deck: Deck,
   index: number,
-  patch: { title?: string; body?: string[]; more?: string[][]; notes?: string; layout?: SlideLayout; name?: string; background?: string | null },
+  patch: { title?: string; body?: string[]; more?: string[][]; notes?: string; layout?: SlideLayout; name?: string; background?: string | null; backgroundGradient?: { from: string; to: string; angle: number } | null; backgroundImage?: string | null; masterBackground?: boolean | null; masterObjects?: boolean | null },
 ): Deck;
 export function setTheme(deck: Deck, themeId: string): Deck;
 export function renameDeck(deck: Deck, name: string): Deck;
@@ -213,7 +222,7 @@ export function updateElement(
   deck: Deck,
   index: number,
   id: string,
-  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string; fill?: string; name?: string; stroke?: string | null; strokeWidth?: number | null },
+  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string; fill?: string; name?: string; stroke?: string | null; strokeWidth?: number | null; opacity?: number | null; rotation?: number | null; flipH?: boolean | null; flipV?: boolean | null; shadow?: boolean | null },
 ): Deck;
 export function deleteElement(deck: Deck, index: number, id: string): Deck;
 export function sanitizeDeck(input: unknown): { ok: true; deck: Deck } | { ok: false; message: string };
