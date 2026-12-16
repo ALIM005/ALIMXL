@@ -371,6 +371,11 @@ const CSS = `
 .ap-segmini:hover:not(:disabled){background:rgba(255,199,44,.3)}
 .ap-segmini[aria-pressed="true"]{background:linear-gradient(135deg,#F26A21,#FFC72C);border-color:#FFE08A;color:#1B1450}
 .ap-segmini:disabled{opacity:.4;cursor:default}
+.ap-qa{display:flex;flex-direction:column;gap:3px;width:84px;margin-left:2px}
+.ap-qa-row{display:grid;gap:3px}
+.ap-qa-row.r3{grid-template-columns:repeat(3,1fr)}
+.ap-qa-row.r2{grid-template-columns:repeat(2,1fr)}
+.ap-qa .ap-segmini{width:auto;height:22px;border-radius:7px}
 .ap-stage{container-type:size;align-items:stretch}
 .ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 96px) * var(--ap-ratio,1.7778) * var(--ap-boost,1))) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
 .ap-zoom{order:3;display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:#fff}
@@ -2898,11 +2903,47 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
     setSelectedId(null);
   };
   const quickShape = selected && selected.type === "shape" ? selected : null;
-  const quickAlign: string | null = quickShape ? quickShape.textAlign ?? "center" : activeFrame === "title" ? titleAlignNow : activeFrame === "body" ? bodyAlignNow : null;
+  const quickPic = selected && selected.type !== "shape" ? selected : null;
+  const quickSlideH = getSlideSize(deck).h;
+  const quickAlign: string | null = quickShape
+    ? quickShape.textAlign ?? "center"
+    : quickPic
+      ? quickPic.x <= 0.5
+        ? "left"
+        : quickPic.x + quickPic.w >= 1279.5
+          ? "right"
+          : Math.abs(quickPic.x - (1280 - quickPic.w) / 2) < 1
+            ? "center"
+            : ""
+      : activeFrame === "title"
+        ? titleAlignNow
+        : activeFrame === "body"
+          ? bodyAlignNow
+          : null;
   const quickAlignSet = (id: "left" | "center" | "right") => {
     if (quickShape) patchSelected({ textAlign: id }, "textAlign");
+    else if (quickPic) edit((d) => alignElement(d, active, quickPic.id, id));
     else if (activeFrame === "title") setStyle({ titleAlign: id });
     else if (activeFrame === "body") setStyle({ bodyAlign: id });
+  };
+  const quickRole = activeFrame === "title" || activeFrame === "body" ? activeFrame : null;
+  const vSteps = ["top", "middle", "bottom"];
+  const vNow = quickRole && !selected ? vSteps.indexOf(curStyle.ext[quickRole].valign ?? "top") : -1;
+  const quickUpOff = selected ? selected.y <= 0 : !(quickRole && vNow > 0);
+  const quickDownOff = selected ? selected.y + selected.h >= quickSlideH : !(quickRole && vNow >= 0 && vNow < 2);
+  const quickNudge = (dy: number) => {
+    if (!selected) return;
+    const id = selected.id;
+    const y = selected.y;
+    edit((d) => updateElement(d, active, id, { y: y + dy }), `nudge:${id}`);
+  };
+  const quickUp = () => {
+    if (selected) quickNudge(-16);
+    else if (quickRole && vNow > 0) setStyle({ [quickRole + "VAlign"]: vSteps[vNow - 1] } as TextStylePatch);
+  };
+  const quickDown = () => {
+    if (selected) quickNudge(16);
+    else if (quickRole && vNow >= 0 && vNow < 2) setStyle({ [quickRole + "VAlign"]: vSteps[vNow + 1] } as TextStylePatch);
   };
 
   const newSlide = () => {
@@ -3391,27 +3432,54 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
                   document.body
                 )
               : null}
-            <div className="ap-seg" role="group" aria-label="Text alignment" style={{ marginLeft: 2 }}>
-              {(
-                [
-                  ["left", AlignLeft, "Align text left"],
-                  ["center", AlignCenter, "Align text centre"],
-                  ["right", AlignRight, "Align text right"],
-                ] as const
-              ).map(([id, Icon, label]) => (
+            <div className="ap-qa" role="group" aria-label="Alignment and position">
+              <div className="ap-qa-row r3">
+                {(
+                  [
+                    ["left", AlignLeft],
+                    ["center", AlignCenter],
+                    ["right", AlignRight],
+                  ] as const
+                ).map(([id, Icon]) => {
+                  const label = "Align " + (quickPic ? "object " : "text ") + (id === "center" ? "centre" : id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="ap-segbtn ap-segmini"
+                      aria-pressed={quickAlign === id}
+                      aria-label={label}
+                      title={quickAlign === null ? label + " (select a text box or object first)" : label}
+                      disabled={quickAlign === null}
+                      onClick={() => quickAlignSet(id)}
+                    >
+                      <Icon size={13} aria-hidden />
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="ap-qa-row r2">
                 <button
-                  key={id}
                   type="button"
                   className="ap-segbtn ap-segmini"
-                  aria-pressed={quickAlign === id}
-                  aria-label={label}
-                  title={quickAlign === null ? label + " (select a text box first)" : label}
-                  disabled={quickAlign === null}
-                  onClick={() => quickAlignSet(id)}
+                  aria-label={selected ? "Move object up" : "Move text up"}
+                  title={selected ? "Move object up" : "Move text up"}
+                  disabled={quickUpOff}
+                  onClick={quickUp}
                 >
-                  <Icon size={13} aria-hidden />
+                  <ArrowUp size={13} aria-hidden />
                 </button>
-              ))}
+                <button
+                  type="button"
+                  className="ap-segbtn ap-segmini"
+                  aria-label={selected ? "Move object down" : "Move text down"}
+                  title={selected ? "Move object down" : "Move text down"}
+                  disabled={quickDownOff}
+                  onClick={quickDown}
+                >
+                  <ArrowDown size={13} aria-hidden />
+                </button>
+              </div>
             </div>
           </div>
           <div className="ap-cap">Design</div>
