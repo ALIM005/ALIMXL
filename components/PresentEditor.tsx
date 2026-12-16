@@ -184,6 +184,20 @@ const CSS = `
 .ap-menu-item:hover{background:#E9F4EC}
 .ap-btn.primary{background:#107C41;color:#fff}
 .ap-btn.primary:hover:not(:disabled){background:#0b6334;border-color:#0b6334}
+.ap-ribbon{background:linear-gradient(180deg,#fff 0%,#F6F3FF 100%);border-bottom:2px solid #F2A31B}
+.ap-btn{background:linear-gradient(160deg,#33268A 0%,#1B1450 100%);border:1px solid rgba(255,199,44,.55);color:#FFD24A;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(27,20,80,.35);transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+.ap-btn span{color:#F4EEFF}
+.ap-btn:hover:not(:disabled),.ap-btn[aria-expanded="true"]{background:linear-gradient(135deg,#FF7A2B 0%,#FFC72C 100%);border-color:#FFE08A;color:#1B1450;transform:translateY(-1px);box-shadow:0 4px 12px rgba(242,106,33,.45)}
+.ap-btn:hover:not(:disabled) span,.ap-btn[aria-expanded="true"] span{color:#1B1450}
+.ap-btn:active:not(:disabled){transform:translateY(0)}
+.ap-btn:focus-visible{outline:2px solid #FFC72C;outline-offset:2px}
+.ap-btn:disabled{opacity:.45;filter:saturate(.5);box-shadow:none}
+.ap-btn.primary{background:linear-gradient(135deg,#F26A21 0%,#FFC72C 100%);border-color:#FFE08A;color:#1B1450;box-shadow:0 3px 10px rgba(242,106,33,.45)}
+.ap-btn.primary span{color:#1B1450;font-weight:600}
+.ap-btn.primary:hover:not(:disabled){background:linear-gradient(135deg,#FF7A2B 0%,#FFD84D 100%);border-color:#fff}
+.ap-menu-item{color:#1B1450}
+.ap-menu-item:hover{background:linear-gradient(90deg,rgba(242,106,33,.18),rgba(255,199,44,.32))}
+@media (prefers-reduced-motion:reduce){.ap-btn{transition:none}.ap-btn:hover:not(:disabled){transform:none}}
 .ap-select{height:32px;border:1px solid #cfe3d5;border-radius:8px;background:#fff;padding:0 8px;font-size:13px;color:#0F1F17}
 .ap-swatch{width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.2);cursor:pointer;padding:0}
 .ap-swatch[aria-pressed="true"],.ap-swatch[aria-checked="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px #F2B705}
@@ -232,6 +246,10 @@ const CSS = `
 .ap-dock-btn:hover{background:#cfe3d5}
 .ap-dock-tab{flex:none;width:22px;display:grid;place-items:start center;padding-top:12px;border:none;border-left:1px solid #cfe3d5;background:#dcebe0;color:#40594a;cursor:pointer}
 .ap-dock-tab:hover{background:#cfe3d5}
+.ap-dock-tab{background:linear-gradient(180deg,#2A1E78 0%,#150F42 100%);border-left:2px solid #F2A31B;color:#FFD24A}
+.ap-dock-tab:hover{background:linear-gradient(135deg,#FF7A2B 0%,#FFC72C 100%);color:#1B1450}
+.ap-dock-btn{color:#2A1E78}
+.ap-dock-btn:hover{background:linear-gradient(135deg,#FF7A2B 0%,#FFC72C 100%);color:#1B1450}
 .ap-dock{flex-direction:row;overflow:hidden;padding-bottom:0}
 .ap-dock-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow-y:auto;padding-bottom:16px}
 .ap-rail{flex:none;width:40px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;background:#cfe3d5;border-left:1px solid #bcd7c4}
@@ -239,6 +257,11 @@ const CSS = `
 .ap-rail-btn:hover{background:#dcebe0}
 .ap-rail-btn[aria-selected="true"]{background:#fff;border-color:#107C41;color:#107C41}
 .ap-rail-btn:focus-visible{outline:2px solid #107C41;outline-offset:1px}
+.ap-rail{background:linear-gradient(180deg,#2A1E78 0%,#150F42 100%);border-left:2px solid #F2A31B}
+.ap-rail-btn{color:#FFD24A;border-radius:8px;transition:background .12s ease,box-shadow .12s ease}
+.ap-rail-btn:hover{background:rgba(255,199,44,.2);border-color:rgba(255,199,44,.55)}
+.ap-rail-btn[aria-selected="true"]{background:linear-gradient(135deg,#FF7A2B 0%,#FFC72C 100%);border-color:#FFE08A;color:#1B1450;box-shadow:0 0 10px rgba(242,106,33,.55)}
+.ap-rail-btn:focus-visible{outline:2px solid #FFC72C;outline-offset:1px}
 .ap-nav-search,.ap-nav-input{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #9fc4ad;border-radius:6px;font:inherit;font-size:13px;background:#fff;color:#16301f}
 .ap-nav-h{margin:10px 0 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#5a7364}
 .ap-nav-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
