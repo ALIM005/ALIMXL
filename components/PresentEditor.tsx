@@ -184,7 +184,9 @@ const CSS = `
 .ap-menu-item:hover{background:#E9F4EC}
 .ap-btn.primary{background:#107C41;color:#fff}
 .ap-btn.primary:hover:not(:disabled){background:#0b6334;border-color:#0b6334}
-.ap-ribbon{background:linear-gradient(180deg,#fff 0%,#F6F3FF 100%);border-bottom:2px solid #F2A31B}
+.ap-ribbon{background:linear-gradient(180deg,#fff 0%,#F6F3FF 100%);border-bottom:2px solid #F2A31B;padding:4px 12px}
+.ap-group{position:relative;justify-content:center}
+.ap-cap{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .ap-btn{background:linear-gradient(160deg,#33268A 0%,#1B1450 100%);border:1px solid rgba(255,199,44,.55);color:#FFD24A;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(27,20,80,.35);transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
 .ap-btn span{color:#F4EEFF}
 .ap-btn:hover:not(:disabled),.ap-btn[aria-expanded="true"]{background:linear-gradient(135deg,#FF7A2B 0%,#FFC72C 100%);border-color:#FFE08A;color:#1B1450;transform:translateY(-1px);box-shadow:0 4px 12px rgba(242,106,33,.45)}
