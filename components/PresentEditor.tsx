@@ -51,6 +51,9 @@ import { SOUNDS, playSound, startSound } from "../lib/present-sound.mjs";
 import { GAP_OPTIONS, INDENT_OPTIONS, LINE_OPTIONS, SPACING_OPTIONS, clearRolePatch, extraCss, justifyFor, pxToCqw } from "../lib/present-text-extra.mjs";
 import { BACKGROUND_KINDS, backgroundKind, slideBackgroundStyle } from "../lib/present-slide-bg.mjs";
 import { elementFx, elementTransform } from "../lib/present-fx.mjs";
+import { footerLabels, setFooter, setMasterStyle } from "../lib/present-master-view.mjs";
+import type { FooterText } from "../lib/present-master-view.mjs";
+import { MasterCanvas } from "./PresentMasterView";
 import { Palette } from "lucide-react";
 import { Sparkles } from "lucide-react";
 import { masterBackgroundStyle } from "../lib/present-masters.mjs";
@@ -411,6 +414,7 @@ export function SlideView({
   onElementChange,
   onFrames,
   onContext,
+  footer,
 }: {
   size?: SlideSize;
   slide: Slide;
@@ -426,6 +430,7 @@ export function SlideView({
   onElementChange?: (id: string, patch: { x?: number; y?: number; w?: number; h?: number }, key: string) => void;
   onFrames?: (patch: Frames, key: string) => void;
   onContext?: (target: SlideMenuTarget, x: number, y: number) => void;
+  footer?: FooterText;
 }) {
   const [editingBody, setEditingBody] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -636,6 +641,17 @@ export function SlideView({
       </ul>
     );
 
+  const footerBar =
+    footer && (footer.date || footer.text || footer.number) ? (
+      <div
+        aria-hidden="true"
+        style={{ position: "absolute", left: "4%", right: "4%", bottom: "1.6cqw", display: "flex", gap: "2cqw", fontSize: "1.5cqw", lineHeight: 1.2, color: rs.textColor, opacity: 0.7, pointerEvents: "none", zIndex: 1 }}
+      >
+        <span style={{ flex: 1, textAlign: "left" }}>{footer.date}</span>
+        <span style={{ flex: 2, textAlign: "center" }}>{footer.text}</span>
+        <span style={{ flex: 1, textAlign: "right" }}>{footer.number}</span>
+      </div>
+    ) : null;
   const beginDrag = (e: ReactPointerEvent<HTMLElement>, el: SlideElement, mode: DragState["mode"]) => {
     if (!editable || e.button === 2) return;
     e.stopPropagation();
@@ -937,6 +953,7 @@ export function SlideView({
       </div>
       )}
       {frameOverlay}
+      {footerBar}
     </div>
   );
 }
@@ -1497,7 +1514,7 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
   return (
     <div ref={rootRef} className="ap-show" onClick={next} role="dialog" aria-label="Slide show">
       <div key={i} ref={stageRef} style={{ width: "min(100vw, calc(100vh * " + getSlideSize(deck).ratio + "))" }}>
-        <SlideView slide={deck.slides[i]} theme={theme} size={getSlideSize(deck)} />
+        <SlideView slide={deck.slides[i]} theme={theme} size={getSlideSize(deck)} footer={footerLabels(deck.footer, i)} />
       </div>
       <div
         aria-live="polite"
@@ -1517,6 +1534,8 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [printing, setPrinting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [frameState, setFrameState] = useState<{ slideId: string; frame: "title" | "body" } | null>(null);
+  const [masterView, setMasterView] = useState(false);
+  const [masterFrame, setMasterFrame] = useState<"title" | "body" | null>(null);
   const [animTarget, setAnimTarget] = useState("title");
   const [animEffect, setAnimEffect] = useState<AnimationEffect>("fade");
   const [animSpeed, setAnimSpeed] = useState<AnimationSpeed>("medium");
@@ -1646,7 +1665,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const slide = deck.slides[active];
   const theme = getTheme(deck.themeId);
   const selected = slide.elements.find((el) => el.id === selectedId);
-  const activeFrame = frameState && frameState.slideId === slide.id && !selected ? frameState.frame : null;
+  const activeFrame = masterView ? masterFrame : frameState && frameState.slideId === slide.id && !selected ? frameState.frame : null;
   const animTargets = [
     { id: "title", label: "Title" },
     { id: "body", label: "Text" },
@@ -1710,8 +1729,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     setSelectedId(element.id);
   };
   const size = getSlideSize(deck);
-  const curStyle = resolveTextStyle(slide, theme);
-  const setStyle = (patch: TextStylePatch) => edit((d) => setSlideTextStyle(d, active, patch), "ts:" + slide.id + ":" + Object.keys(patch).join(","));
+  const curStyle = resolveTextStyle(masterView ? { ...slide, textStyle: deck.masterStyle } : slide, theme);
+  const setStyle = (patch: TextStylePatch) =>
+    edit((d) => (masterView ? setMasterStyle(d, patch) : setSlideTextStyle(d, active, patch)), "ts:" + (masterView ? "master" : slide.id) + ":" + Object.keys(patch).join(","));
   const drawingMode = stylesTab === "drawing";
   const selectedShape = selected && selected.type === "shape" ? selected : null;
   const canApplyStyle = drawingMode ? !!selectedShape : !!activeFrame;
@@ -1869,7 +1889,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       </button>
     );
   };
-  const sv = (role: FrameRole, suffix: string): string | undefined => slide.textStyle?.[(role + suffix) as TextStyleKey];
+  const sv = (role: FrameRole, suffix: string): string | undefined => (masterView ? deck.masterStyle : slide.textStyle)?.[(role + suffix) as TextStyleKey];
   const putKey = (role: FrameRole, suffix: string, value: string | null) => setStyle({ [role + suffix]: value } as TextStylePatch);
   const flipKey = (role: FrameRole, suffix: string, on: string) => putKey(role, suffix, sv(role, suffix) === on ? null : on);
   const secIsOpen = (id: string) => secOpen[id] ?? SEC_DEFAULT[id] ?? false;
@@ -2042,7 +2062,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             <option value="rtl">Right to left</option>
           </select>
         </label>
-        <div className="ap-prop-row">
+        <div className="ap-prop-row" style={masterView ? { display: "none" } : undefined}>
           <button type="button" className="ap-mini" disabled={!slide.textStyle} onClick={() => edit((d) => setSlideTextStyle(d, active, null))}>
             Reset text style
           </button>
@@ -2081,6 +2101,17 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         <NumberField label="Height" value={box.h * size.h} min={40} max={size.h} onCommit={(n) => setFrameBox(role, { ...box, h: n / size.h })} />
       </div>
     );
+  };
+  const enterMasterView = () => {
+    setSelectedId(null);
+    setFrameState(null);
+    setMasterFrame(null);
+    setMasterView(true);
+    setPanel("properties");
+  };
+  const closeMasterView = () => {
+    setMasterView(false);
+    setMasterFrame(null);
   };
   const bgKind = backgroundKind(slide);
   const grad = slide.backgroundGradient;
@@ -2460,6 +2491,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       "sep",
       { id: "props", label: "Slide Properties…", onClick: () => openPanel("properties") },
       { id: "master", label: "Master Slides…", onClick: () => openPanel("master") },
+      { id: "master-view", label: "Master View", onClick: enterMasterView },
       { id: "show", label: "Slide Show from Current Slide", hint: "Shift+F5", onClick: () => setShow(active) },
     ];
   };
@@ -2735,7 +2767,14 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       <div className="ap-main">
         {thumbsOpen ? (
         <nav className="ap-thumbs" aria-label="Slides">
-          {deck.slides.map((s, i) => (
+          {masterView ? (
+            <button type="button" className="ap-thumb" aria-current={true} aria-label="Master slide" onClick={() => setMasterFrame(null)}>
+              <span className="ap-thumb-n">1</span>
+              <span className="ap-thumb-box">
+                <MasterCanvas theme={theme} size={size} masterStyle={deck.masterStyle} footer={deck.footer} active={null} onRole={() => undefined} compact />
+              </span>
+            </button>
+          ) : deck.slides.map((s, i) => (
             <button
               key={s.id}
               id={`ap-thumb-${i}`}
@@ -2747,7 +2786,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             >
               <span className="ap-thumb-n">{i + 1}</span>
               <span className="ap-thumb-box">
-                <SlideView slide={s} theme={theme} size={size} />
+                <SlideView slide={s} theme={theme} size={size} footer={footerLabels(deck.footer, i)} />
               </span>
             </button>
           ))}
@@ -2764,10 +2803,16 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         </button>
 
         <section className="ap-stage" style={{ "--ap-zoom": zoom } as CSSProperties}>
-          <div className="ap-canvas">
+          {masterView ? (
+            <div className="ap-canvas">
+              <MasterCanvas theme={theme} size={size} masterStyle={deck.masterStyle} footer={deck.footer} active={masterFrame} onRole={setMasterFrame} onFooter={(patch) => edit((d) => setFooter(d, patch), "footer")} />
+            </div>
+          ) : null}
+          <div className="ap-canvas" style={masterView ? { display: "none" } : undefined}>
             <SlideView
               size={size}
               slide={slide}
+              footer={footerLabels(deck.footer, active)}
               theme={theme}
               editable
               selectedId={selected ? selected.id : null}
@@ -2790,7 +2835,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               }}
             />
           </div>
-          <div className="ap-notes">
+          <div className="ap-notes" style={masterView ? { display: "none" } : undefined}>
             <label htmlFor="ap-notes">Notes</label>
             <textarea
               id="ap-notes"
@@ -2964,7 +3009,69 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                 <ChevronsRight size={16} />
               </button>
             </div>
-            {panel === "properties" ? (
+            {panel === "properties" && masterView ? (
+              <>
+                <section className="ap-dsec" aria-label="Master Slide">
+                  <div className="ap-dsec-b">
+                    <h3 className="ap-nav-h">Master Slide</h3>
+                    <label className="ap-prop ap-prop-col">
+                      <span>Format</span>
+                      <select className="ap-sel" aria-label="Slide format" value={size.format} onChange={(e) => edit((d) => setSlideFormat(d, { format: e.target.value }))}>
+                        {SLIDE_FORMATS.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="ap-prop ap-prop-col">
+                      <span>Orientation</span>
+                      <select className="ap-sel" aria-label="Slide orientation" value={size.orientation} onChange={(e) => edit((d) => setSlideFormat(d, { orientation: e.target.value }))}>
+                        <option value="landscape">Landscape</option>
+                        <option value="portrait">Portrait</option>
+                      </select>
+                    </label>
+                    <label className="ap-prop ap-prop-col">
+                      <span>Master Slide</span>
+                      <select className="ap-sel" aria-label="Master slide" value={deck.themeId} onChange={(e) => applyMaster(e.target.value)}>
+                        {MASTERS.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "4px 0", opacity: 0.6 }}>
+                      <input type="checkbox" checked disabled readOnly />
+                      Master Background
+                    </label>
+                    <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "4px 0", opacity: 0.6 }}>
+                      <input type="checkbox" checked disabled readOnly />
+                      Master Objects
+                    </label>
+                    <div className="ap-prop-row">
+                      <button type="button" className="ap-mini" onClick={closeMasterView}>
+                        Close Master View
+                      </button>
+                    </div>
+                    <p className="ap-hint">Title and outline styles set here apply to every slide and to new slides. Type a date, footer text or turn on the slide number in the bottom boxes.</p>
+                  </div>
+                </section>
+                {activeFrame ? (
+                  <>
+                    {section("char", "Character · " + (activeFrame === "title" ? "Title" : "Outline"), charPanel(activeFrame))}
+                    {section("lists", "Lists", listsPanel(activeFrame))}
+                    {section("para", "Paragraph", paraPanel(activeFrame))}
+                    {section("area", "Area", areaPanel(activeFrame))}
+                  </>
+                ) : (
+                  <p className="ap-hint" style={{ padding: "0 12px" }}>
+                    Click the title area or the outline area to edit its text style.
+                  </p>
+                )}
+              </>
+            ) : null}
+            {panel === "properties" && !masterView ? (
               <>
                 {activeFrame === null && !selected ? (
                   <>
@@ -3095,7 +3202,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                           Master Objects
                         </label>
                         <div className="ap-prop-row">
-                          <button type="button" className="ap-mini" onClick={() => openPanel("master")}>
+                          <button type="button" className="ap-mini" onClick={enterMasterView}>
                             Master View
                           </button>
                         </div>
@@ -3708,9 +3815,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
 
       {printing ? (
         <div className="ap-print">
-          {deck.slides.map((s) => (
+          {deck.slides.map((s, n) => (
             <div key={s.id} className="ap-page">
-              <SlideView slide={s} theme={theme} size={size} />
+              <SlideView slide={s} theme={theme} size={size} footer={footerLabels(deck.footer, n)} />
             </div>
           ))}
         </div>

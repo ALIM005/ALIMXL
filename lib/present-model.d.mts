@@ -1,6 +1,7 @@
 import type { TransitionId } from "./present-transitions.mjs";
 import type { MasterArt, MasterDecor, ThemeFonts } from "./present-masters.mjs";
 import type { TextStyle } from "./present-style.mjs";
+import type { Footer } from "./present-master-view.mjs";
 export const SLIDE_WIDTH: number;
 export const SLIDE_HEIGHT: number;
 export const MAX_SLIDES: number;
@@ -196,6 +197,8 @@ export interface Deck {
   slides: Slide[];
   format?: SlideFormatId;
   orientation?: SlideOrientation;
+  masterStyle?: TextStyle;
+  footer?: Footer;
 }
 
 export function makeId(prefix: string): string;

@@ -732,6 +732,7 @@
       "files": [
         "app/page.tsx",
         "components/PresentEditor.tsx",
+        "components/PresentMasterView.tsx",
         "lib/big-cells.mjs",
         "lib/built-in-templates.ts",
         "lib/formula-advanced-14.mjs",
@@ -2785,6 +2786,7 @@
       "files": [
         "app/page.tsx",
         "components/PresentEditor.tsx",
+        "components/PresentMasterView.tsx",
         "components/SharedWorkbookView.tsx",
         "components/WriteEditor.tsx",
         "lib/built-in-templates.ts",
@@ -2974,6 +2976,7 @@
         "components/PdfTableImport.tsx",
         "components/PresentApp.tsx",
         "components/PresentEditor.tsx",
+        "components/PresentMasterView.tsx",
         "components/SiteStats.tsx",
         "components/VoiceButton.tsx",
         "components/WriteEditor.tsx",
@@ -4012,6 +4015,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentMasterView.tsx",
         "components/VoiceButton.tsx",
         "components/WriteEditor.tsx",
         "lib/auth-db.ts",
@@ -4073,6 +4077,7 @@
       "files": [
         "app/page.tsx",
         "components/PresentEditor.tsx",
+        "components/PresentMasterView.tsx",
         "components/SharedWorkbookView.tsx",
         "components/WriteEditor.tsx",
         "lib/built-in-templates.ts",
@@ -4802,6 +4807,7 @@
       "files": [
         "app/page.tsx",
         "components/PresentEditor.tsx",
+        "components/PresentMasterView.tsx",
         "components/WriteEditor.tsx",
         "lib/date-time-engine.ts",
         "lib/formula-advanced-7.mjs",
@@ -4977,6 +4983,7 @@
         "lib/missing-features.mjs",
         "lib/present-export-plan.mjs",
         "lib/present-gallery.mjs",
+        "lib/present-master-view.mjs",
         "lib/present-model.mjs",
         "lib/present-navigator.mjs",
         "lib/print-pages.ts",
