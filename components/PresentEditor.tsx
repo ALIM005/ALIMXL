@@ -1,7 +1,7 @@
 "use client";
 
 import AppHeader from "./AppHeader";
-import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold as BoldIcon, Italic as ItalicIcon, Underline as UnderlineIcon } from "lucide-react";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, X as CloseIcon, Bold as BoldIcon, Italic as ItalicIcon, Underline as UnderlineIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
@@ -371,6 +371,14 @@ const CSS = `
 .ap-segmini:hover:not(:disabled){background:rgba(255,199,44,.3)}
 .ap-segmini[aria-pressed="true"]{background:linear-gradient(135deg,#F26A21,#FFC72C);border-color:#FFE08A;color:#1B1450}
 .ap-segmini:disabled{opacity:.4;cursor:default}
+.ap-tabs{display:flex;align-items:flex-end;gap:2px;padding:4px 12px 0;background:#2B1F6B;flex:none;overflow-x:auto}
+.ap-tab{display:flex;align-items:center;max-width:220px;border-radius:8px 8px 0 0;background:rgba(255,255,255,.12);color:#fff}
+.ap-tab[data-on="true"]{background:linear-gradient(180deg,#FFC72C,#F26A21);color:#1B1450;font-weight:700}
+.ap-tab-main{flex:1;min-width:0;padding:5px 4px 5px 12px;border:0;background:transparent;color:inherit;font:inherit;font-size:12.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.ap-tab-x{display:grid;place-items:center;width:20px;height:20px;margin-right:4px;border:0;border-radius:5px;background:transparent;color:inherit;cursor:pointer}
+.ap-tab-x:hover{background:rgba(0,0,0,.18)}
+.ap-tab-new{display:grid;place-items:center;width:26px;height:24px;margin-bottom:2px;border:0;border-radius:6px;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
+.ap-tab-new:hover{background:rgba(255,255,255,.32)}
 .ap-qa{display:flex;flex-direction:column;gap:3px;width:84px;margin-left:2px}
 .ap-qa-row{display:grid;gap:3px}
 .ap-qa-row.r3{grid-template-columns:repeat(3,1fr)}
@@ -1905,7 +1913,21 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
   );
 }
 
-export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { initialDeck: Deck; onExit: () => void; onOpenDeck?: (deck: Deck) => void }) {
+type OpenDocInfo = { id: string; name: string };
+
+export default function PresentEditor({
+  initialDeck,
+  onExit,
+  onOpenDeck,
+  docs = [],
+  onCloseDoc,
+}: {
+  initialDeck: Deck;
+  onExit: () => void;
+  onOpenDeck?: (deck: Deck, prev?: OpenDocInfo, closePrev?: boolean) => void;
+  docs?: OpenDocInfo[];
+  onCloseDoc?: (id: string) => void;
+}) {
   const [state, dispatch] = useReducer(reducer, initialDeck, initState);
   const [savedDeck, setSavedDeck] = useState<Deck>(initialDeck);
   const [saveError, setSaveError] = useState(false);
@@ -2134,13 +2156,11 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
       .catch(() => flash("Could not create the PowerPoint file"));
   };
   const exportPdf = () => setPrinting(true);
-  const switchTo = async (next: Deck, persist = false) => {
-    if (deck !== savedDeck) {
-      try {
-        await saveDeck(deck);
-      } catch {
-        if (!window.confirm("Could not save this presentation on this device. Leave anyway?")) return;
-      }
+  const switchTo = async (next: Deck, persist = false, closePrev = false) => {
+    try {
+      await saveDeck(deck);
+    } catch {
+      if (!window.confirm("Could not save this presentation on this device. Leave anyway?")) return;
     }
     if (persist) {
       try {
@@ -2150,7 +2170,37 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
         return;
       }
     }
-    onOpenDeck?.(next);
+    onOpenDeck?.(next, { id: deck.id, name: deck.name }, closePrev);
+  };
+  const docsNow: OpenDocInfo[] = docs.some((d) => d.id === deck.id) ? docs : [...docs, { id: deck.id, name: deck.name }];
+  const openDocById = async (id: string, closePrev = false) => {
+    if (id === deck.id) return;
+    let all: Awaited<ReturnType<typeof listDecks>>;
+    try {
+      all = await listDecks();
+    } catch {
+      flash("Could not open this presentation on this device");
+      return;
+    }
+    const found = all.find((x) => x.id === id);
+    if (!found) {
+      flash("This presentation was not found on this device");
+      return;
+    }
+    await switchTo(found.deck, false, closePrev);
+  };
+  const closeDoc = async (id: string) => {
+    if (id !== deck.id) {
+      onCloseDoc?.(id);
+      return;
+    }
+    const at = docsNow.findIndex((d) => d.id === id);
+    const others = docsNow.filter((d) => d.id !== id);
+    if (others.length === 0) {
+      await exit();
+      return;
+    }
+    await openDocById(others[Math.min(at, others.length - 1)].id, true);
   };
   const saveNow = async () => {
     try {
@@ -3359,6 +3409,18 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
               { label: "From current slide", shortcut: "Shift+F5", onClick: () => setShow(active) },
             ],
           },
+          {
+            title: "Window",
+            items: [
+              { label: "New Window", onClick: () => void switchTo(createStarterDeck()) },
+              { label: "Close Window", onClick: () => void closeDoc(deck.id) },
+              ...docsNow.map((d, i) => ({
+                label: (d.id === deck.id ? "✓ " : "   ") + (i + 1) + ". " + (d.id === deck.id ? deck.name : d.name),
+                dividerBefore: i === 0,
+                onClick: () => void openDocById(d.id),
+              })),
+            ],
+          },
         ]}
         exportItems={[
           { label: "PowerPoint (.pptx)", onClick: () => void exportPowerPoint() },
@@ -3366,6 +3428,27 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
         ]}
       />
 
+      {docsNow.length > 1 ? (
+        <div className="ap-tabs" role="tablist" aria-label="Open presentations">
+          {docsNow.map((d) => {
+            const on = d.id === deck.id;
+            const label = on ? deck.name : d.name;
+            return (
+              <div key={d.id} className="ap-tab" data-on={on ? "true" : "false"}>
+                <button type="button" role="tab" aria-selected={on} className="ap-tab-main" title={label} onClick={() => void openDocById(d.id)}>
+                  {label}
+                </button>
+                <button type="button" className="ap-tab-x" aria-label={"Close " + label} title="Close" onClick={() => void closeDoc(d.id)}>
+                  <CloseIcon size={12} aria-hidden />
+                </button>
+              </div>
+            );
+          })}
+          <button type="button" className="ap-tab-new" aria-label="New presentation" title="New presentation" onClick={() => void switchTo(createStarterDeck())}>
+            <Plus size={14} aria-hidden />
+          </button>
+        </div>
+      ) : null}
       <div className="ap-ribbon" role="toolbar" aria-label="Presentation tools">
         <div className="ap-group">
           <div className="ap-row">
