@@ -184,7 +184,7 @@ const CSS = `
 .ap-btn.primary:hover:not(:disabled){background:#0b6334;border-color:#0b6334}
 .ap-select{height:32px;border:1px solid #cfe3d5;border-radius:8px;background:#fff;padding:0 8px;font-size:13px;color:#0F1F17}
 .ap-swatch{width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.2);cursor:pointer;padding:0}
-.ap-swatch[aria-pressed="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px #F2B705}
+.ap-swatch[aria-pressed="true"],.ap-swatch[aria-checked="true"]{box-shadow:0 0 0 2px #fff,0 0 0 4px #F2B705}
 .ap-main{display:flex;flex:1;min-height:0}
 .ap-thumbs{width:208px;flex:none;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px;background:#dcebe0}
 .ap-thumb{display:flex;gap:8px;align-items:flex-start;border:none;background:transparent;padding:0;cursor:pointer;text-align:left}
@@ -1690,6 +1690,29 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [secOpen, setSecOpen] = useState<Record<string, boolean>>({});
   const [frameRects, setFrameRects] = useState<Frames>({});
   const [lockRatio, setLockRatio] = useState(false);
+  const [designOpen, setDesignOpen] = useState<{ left: number; top: number } | null>(null);
+  const designBtnRef = useRef<HTMLButtonElement>(null);
+  const designPopRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!designOpen) return;
+    const down = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (designPopRef.current?.contains(target) || designBtnRef.current?.contains(target)) return;
+      setDesignOpen(null);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDesignOpen(null);
+    };
+    const close = () => setDesignOpen(null);
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("resize", close);
+    };
+  }, [designOpen]);
   const bgFileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!menu) return;
@@ -2808,18 +2831,49 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
 
         <div className="ap-group">
           <div className="ap-row" style={{ gap: 8, padding: "0 4px" }}>
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className="ap-swatch"
-                aria-pressed={t.id === deck.themeId}
-                aria-label={`Theme: ${t.name}`}
-                title={t.name}
-                onClick={() => edit((d) => applyMasterDesign(d, t.id))}
-                style={{ background: `linear-gradient(135deg, ${t.background} 55%, ${t.title} 55%)` }}
-              />
-            ))}
+            <button
+              ref={designBtnRef}
+              type="button"
+              className="ap-swatch"
+              aria-pressed={true}
+              aria-haspopup="true"
+              aria-expanded={designOpen !== null}
+              aria-label={`Design: ${theme.name}. Click to choose another design`}
+              title={`Design: ${theme.name} (click to change)`}
+              onClick={() => {
+                const r = designBtnRef.current?.getBoundingClientRect();
+                setDesignOpen((v) => (v ? null : r ? { left: Math.max(8, Math.min(r.left, window.innerWidth - 270)), top: r.bottom + 8 } : { left: 8, top: 120 }));
+              }}
+              style={{ width: 34, height: 34, background: `linear-gradient(135deg, ${theme.background} 55%, ${theme.title} 55%)` }}
+            />
+            {designOpen
+              ? createPortal(
+                  <div
+                    ref={designPopRef}
+                    role="menu"
+                    aria-label="Designs"
+                    style={{ position: "fixed", left: designOpen.left, top: designOpen.top, zIndex: 80, display: "flex", gap: 8, padding: 10, background: "#fff", border: "1px solid #cfe3d5", borderRadius: 10, boxShadow: "0 8px 24px rgba(4,41,15,.25)" }}
+                  >
+                    {THEMES.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="menuitemradio"
+                        className="ap-swatch"
+                        aria-checked={t.id === deck.themeId}
+                        aria-label={`Theme: ${t.name}`}
+                        title={t.name}
+                        onClick={() => {
+                          edit((d) => applyMasterDesign(d, t.id));
+                          setDesignOpen(null);
+                        }}
+                        style={{ background: `linear-gradient(135deg, ${t.background} 55%, ${t.title} 55%)` }}
+                      />
+                    ))}
+                  </div>,
+                  document.body
+                )
+              : null}
           </div>
           <div className="ap-cap">Design</div>
         </div>
