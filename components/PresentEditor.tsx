@@ -5,7 +5,7 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold as BoldIcon, Ita
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images, Minus as LineIcon, Triangle as TriangleIcon, Star as StarIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_WIDTH,
@@ -226,6 +226,18 @@ const CSS = `
 .ap-find-go{border:1px solid rgba(255,199,44,.6);border-radius:8px;padding:6px 12px;background:linear-gradient(160deg,#33268A,#1B1450);color:#FFD24A;font-size:13px;cursor:pointer}
 .ap-find-go:hover:not(:disabled){background:linear-gradient(135deg,#FF7A2B,#FFC72C);color:#1B1450}
 .ap-find-go:disabled{opacity:.45;cursor:default}
+.ap-sp-h{margin:10px 2px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5a4e9a}
+.ap-sp-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.ap-sp-tab{padding:4px 10px;border:1px solid #cdc6f0;border-radius:999px;background:#fff;color:#1B1450;font-size:12px;cursor:pointer}
+.ap-sp-tab:hover{background:rgba(255,199,44,.25)}
+.ap-sp-tab[aria-selected="true"]{background:linear-gradient(135deg,#F26A21,#FFC72C);border-color:#FFE08A;font-weight:700}
+.ap-sp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:6px;border:1px solid #e2defa;border-radius:10px;background:#faf9ff}
+.ap-sp-btn{display:grid;place-items:center;height:40px;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
+.ap-sp-btn:hover{background:linear-gradient(135deg,rgba(242,106,33,.25),rgba(255,199,44,.4));border-color:rgba(242,106,33,.5)}
+.ap-sp-row{display:flex;flex-wrap:wrap;gap:4px}
+.ap-sp-chip{padding:5px 10px;border:1px solid #cdc6f0;border-radius:8px;background:#fff;color:#1B1450;font-size:12px;cursor:pointer}
+.ap-sp-chip:hover:not(:disabled){background:linear-gradient(135deg,#FF7A2B,#FFC72C);border-color:#FFE08A}
+.ap-sp-chip:disabled{opacity:.45;cursor:default}
 .ap-menu-item:hover{background:linear-gradient(90deg,rgba(242,106,33,.18),rgba(255,199,44,.32))}
 @media (prefers-reduced-motion:reduce){.ap-btn{transition:none}.ap-btn:hover:not(:disabled){transform:none}}
 .ap-select{height:32px;border:1px solid #cfe3d5;border-radius:8px;background:#fff;padding:0 8px;font-size:13px;color:#0F1F17}
@@ -1494,6 +1506,30 @@ function DockSection({ title, open, onToggle, children }: { title: string; open:
   );
 }
 
+const SHAPE_TAB_LABELS: Record<string, string> = {
+  lines: "Lines",
+  basic: "Basic",
+  symbols: "Symbols",
+  arrows: "Arrows",
+  flow: "Flowchart",
+  callouts: "Callouts",
+  stars: "Stars",
+};
+const ALIGN_CHOICES: { how: AlignAction; label: string }[] = [
+  { how: "left", label: "Left" },
+  { how: "center", label: "Center" },
+  { how: "right", label: "Right" },
+  { how: "top", label: "Top" },
+  { how: "middle", label: "Middle" },
+  { how: "bottom", label: "Bottom" },
+];
+const ARRANGE_CHOICES: { how: ArrangeAction; label: string }[] = [
+  { how: "front", label: "Bring to front" },
+  { how: "forward", label: "Forward" },
+  { how: "backward", label: "Backward" },
+  { how: "back", label: "Send to back" },
+];
+
 function FileDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1957,6 +1993,7 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
   const designPopRef = useRef<HTMLDivElement>(null);
   const [shapesOpen, setShapesOpen] = useState<{ left: number; top: number } | null>(null);
   const [fileDialog, setFileDialog] = useState<"recent" | "properties" | null>(null);
+  const [shapesTab, setShapesTab] = useState("basic");
   const [recent, setRecent] = useState<StoredDeck[] | null>(null);
   const openRef = useRef<HTMLInputElement>(null);
   const closeFileDialog = useCallback(() => setFileDialog(null), []);
@@ -3354,7 +3391,7 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
               title="Insert picture or shape"
               onClick={() => {
                 const r = shapesBtnRef.current?.getBoundingClientRect();
-                setShapesOpen((v) => (v ? null : r ? { left: Math.max(8, Math.min(r.left, window.innerWidth - 210)), top: r.bottom + 6 } : { left: 8, top: 120 }));
+                setShapesOpen((v) => (v ? null : r ? { left: Math.max(8, Math.min(r.left, window.innerWidth - 360)), top: r.bottom + 6 } : { left: 8, top: 120 }));
               }}
             >
               <ArrowRight size={18} />
@@ -3366,17 +3403,97 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
               ? createPortal(
                   <div
                     ref={shapesPopRef}
-                    role="menu"
+                    role="dialog"
                     aria-label="Insert"
-                    style={{ position: "fixed", left: shapesOpen.left, top: shapesOpen.top, zIndex: 80, width: 190, display: "flex", flexDirection: "column", padding: 6, background: "#fff", border: "1px solid #cfe3d5", borderRadius: 10, boxShadow: "0 8px 24px rgba(4,41,15,.25)" }}
+                    style={{ position: "fixed", left: shapesOpen.left, top: shapesOpen.top, zIndex: 80, width: 340, maxHeight: "calc(100vh - 120px)", overflowY: "auto", display: "flex", flexDirection: "column", padding: 10, background: "#fff", border: "1px solid #cfe3d5", borderRadius: 10, boxShadow: "0 8px 24px rgba(4,41,15,.25)" }}
                   >
                     <MenuItem icon={<ImageIcon size={16} />} label="Picture" onClick={() => { fileRef.current?.click(); setShapesOpen(null); }} />
-                    <MenuItem icon={<Square size={16} />} label="Box" onClick={() => { insertShape("rect"); setShapesOpen(null); }} />
-                    <MenuItem icon={<Circle size={16} />} label="Circle" onClick={() => { insertShape("ellipse"); setShapesOpen(null); }} />
-                    <MenuItem icon={<ArrowRight size={16} />} label="Arrow" onClick={() => { insertShape("arrow"); setShapesOpen(null); }} />
-                    <MenuItem icon={<LineIcon size={16} />} label="Line" onClick={() => { insertShape("line"); setShapesOpen(null); }} />
-                    <MenuItem icon={<TriangleIcon size={16} />} label="Triangle" onClick={() => { insertShape("triangle"); setShapesOpen(null); }} />
-                    <MenuItem icon={<StarIcon size={16} />} label="Star" onClick={() => { insertShape("star"); setShapesOpen(null); }} />
+                    <div className="ap-sp-h">Shapes</div>
+                    <div className="ap-sp-tabs" role="tablist" aria-label="Shape categories">
+                      {SHAPE_CATEGORIES.map((cat) => (
+                        <button key={cat.id} type="button" role="tab" aria-selected={cat.id === shapesTab} className="ap-sp-tab" onClick={() => setShapesTab(cat.id)}>
+                          {SHAPE_TAB_LABELS[cat.id] ?? cat.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="ap-sp-grid">
+                      {SHAPES.filter((def) => def.cat === shapesTab).map((def) => (
+                        <button
+                          key={def.id}
+                          type="button"
+                          className="ap-sp-btn"
+                          title={def.label}
+                          aria-label={"Insert " + def.label.toLowerCase()}
+                          onClick={() => {
+                            insertShape(def.id as ShapeKind);
+                            setShapesOpen(null);
+                          }}
+                        >
+                          <svg viewBox="-8 -8 116 133" width="30" height="30" aria-hidden="true">
+                            <ShapeGlyph kind={def.id as ShapeKind} fill="#33268A" preview />
+                          </svg>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="ap-sp-h">Align selected object</div>
+                    <div className="ap-sp-row">
+                      {ALIGN_CHOICES.map((c) => (
+                        <button
+                          key={c.how}
+                          type="button"
+                          className="ap-sp-chip"
+                          disabled={!selected}
+                          onClick={() => {
+                            if (selected) edit((d) => alignElement(d, active, selected.id, c.how));
+                            setShapesOpen(null);
+                          }}
+                        >
+                          {c.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="ap-sp-h">Arrange</div>
+                    <div className="ap-sp-row">
+                      {ARRANGE_CHOICES.map((c) => (
+                        <button
+                          key={c.how}
+                          type="button"
+                          className="ap-sp-chip"
+                          disabled={!selected}
+                          onClick={() => {
+                            if (selected) edit((d) => reorderElement(d, active, selected.id, c.how));
+                            setShapesOpen(null);
+                          }}
+                        >
+                          {c.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="ap-sp-h">Selected object</div>
+                    <div className="ap-sp-row">
+                      <button
+                        type="button"
+                        className="ap-sp-chip"
+                        disabled={!selected}
+                        onClick={() => {
+                          duplicateSelected();
+                          setShapesOpen(null);
+                        }}
+                      >
+                        Duplicate
+                      </button>
+                      <button
+                        type="button"
+                        className="ap-sp-chip"
+                        disabled={!selected}
+                        onClick={() => {
+                          removeSelected();
+                          setShapesOpen(null);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>,
                   document.body
                 )
