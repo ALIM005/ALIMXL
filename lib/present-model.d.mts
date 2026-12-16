@@ -163,6 +163,7 @@ export interface Slide {
   name?: string;
   background?: string;
   textStyle?: TextStyle;
+  frames?: Partial<Record<"title" | "body", { x: number; y: number; w: number; h: number }>>;
   body: string[];
   notes: string;
   elements: SlideElement[];
