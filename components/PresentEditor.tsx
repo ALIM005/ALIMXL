@@ -50,6 +50,8 @@ import { PALETTE, normalizeHex, pushRecent } from "../lib/present-colors.mjs";
 import { SLIDE_FORMATS, getSlideSize, setSlideFormat } from "../lib/present-model.mjs";
 import { TEXT_FONTS, TEXT_SIZES, resolveTextStyle, setSlideTextStyle, setAllTextStyles } from "../lib/present-style.mjs";
 import type { TextStylePatch } from "../lib/present-style.mjs";
+import { MIN_FRAME, resetSlideFrames, setSlideFrame } from "../lib/present-frames.mjs";
+import type { Frame, FrameRole, Frames } from "../lib/present-frames.mjs";
 import type { SlideSize } from "../lib/present-model.mjs";
 
 type HistoryState = { past: Deck[]; present: Deck; future: Deck[]; key: string; at: number };
@@ -69,6 +71,24 @@ const HANDLES = [
   { mode: "ne", pos: { right: "-0.9cqw", top: "-0.9cqw" }, cursor: "nesw-resize" },
   { mode: "sw", pos: { left: "-0.9cqw", bottom: "-0.9cqw" }, cursor: "nesw-resize" },
   { mode: "se", pos: { right: "-0.9cqw", bottom: "-0.9cqw" }, cursor: "nwse-resize" },
+] as const;
+type FrameMode = "move" | "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+type FrameDrag = { role: FrameRole; mode: FrameMode; px: number; py: number; o: Frame; w: number; h: number };
+const FRAME_STRIPS = [
+  { mode: "move", pos: { left: 0, top: 0, width: "100%", height: "1.2cqw" } },
+  { mode: "move", pos: { left: 0, bottom: 0, width: "100%", height: "1.2cqw" } },
+  { mode: "move", pos: { left: 0, top: 0, width: "1.2cqw", height: "100%" } },
+  { mode: "move", pos: { right: 0, top: 0, width: "1.2cqw", height: "100%" } },
+] as const;
+const FRAME_HANDLES = [
+  { mode: "nw", pos: { left: "0%", top: "0%" }, cursor: "nwse-resize" },
+  { mode: "n", pos: { left: "50%", top: "0%" }, cursor: "ns-resize" },
+  { mode: "ne", pos: { left: "100%", top: "0%" }, cursor: "nesw-resize" },
+  { mode: "e", pos: { left: "100%", top: "50%" }, cursor: "ew-resize" },
+  { mode: "se", pos: { left: "100%", top: "100%" }, cursor: "nwse-resize" },
+  { mode: "s", pos: { left: "50%", top: "100%" }, cursor: "ns-resize" },
+  { mode: "sw", pos: { left: "0%", top: "100%" }, cursor: "nesw-resize" },
+  { mode: "w", pos: { left: "0%", top: "50%" }, cursor: "ew-resize" },
 ] as const;
 type Action =
   | { type: "edit"; update: (deck: Deck) => Deck; key: string; now: number }
@@ -369,6 +389,7 @@ export function SlideView({
   onFrame,
   onSelect,
   onElementChange,
+  onFrames,
 }: {
   size?: SlideSize;
   slide: Slide;
@@ -382,10 +403,119 @@ export function SlideView({
   onFrame?: (frame: "title" | "body" | null) => void;
   onSelect?: (id: string | null) => void;
   onElementChange?: (id: string, patch: { x?: number; y?: number; w?: number; h?: number }, key: string) => void;
+  onFrames?: (patch: Frames, key: string) => void;
 }) {
   const [editingBody, setEditingBody] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
+  const fdrag = useRef<FrameDrag | null>(null);
+  const [measured, setMeasured] = useState<Frames>({});
+  const pct = (v: number) => `${v * 100}%`;
+  const measureFrames = (): Frames => {
+    const root = rootRef.current;
+    const out: Frames = {};
+    if (!root) return out;
+    const rr = root.getBoundingClientRect();
+    if (rr.width === 0 || rr.height === 0) return out;
+    for (const role of ["title", "body"] as const) {
+      const el = root.querySelector<HTMLElement>(`[data-frame="${role}"]`);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      out[role] = { x: (r.left - rr.left) / rr.width, y: (r.top - rr.top) / rr.height, w: r.width / rr.width, h: r.height / rr.height };
+    }
+    return out;
+  };
+  const activate = (role: FrameRole) => {
+    if (editable) setMeasured(measureFrames());
+    onFrame?.(role);
+  };
+  const frameOf = (role: FrameRole): Frame | null => slide.frames?.[role] ?? measured[role] ?? null;
+  const frameKey = `frame:${slide.id}`;
+  const beginFrameDrag = (e: ReactPointerEvent<HTMLElement>, role: FrameRole, mode: FrameMode) => {
+    if (!editable) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const root = rootRef.current;
+    if (!root) return;
+    const rr = root.getBoundingClientRect();
+    if (rr.width === 0 || rr.height === 0) return;
+    const fresh = measureFrames();
+    const base = slide.frames?.[role] ?? fresh[role] ?? measured[role];
+    if (!base) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    fdrag.current = { role, mode, px: e.clientX, py: e.clientY, o: base, w: rr.width, h: rr.height };
+    if (!slide.frames) onFrames?.({ ...fresh, [role]: base }, frameKey);
+  };
+  const moveFrameDrag = (e: ReactPointerEvent<HTMLElement>) => {
+    const d = fdrag.current;
+    if (!d) return;
+    const dx = (e.clientX - d.px) / d.w;
+    const dy = (e.clientY - d.py) / d.h;
+    let { x, y, w, h } = d.o;
+    if (d.mode === "move") {
+      x = Math.min(1 - w, Math.max(0, x + dx));
+      y = Math.min(1 - h, Math.max(0, y + dy));
+    } else {
+      if (d.mode.includes("e")) w += dx;
+      if (d.mode.includes("w")) {
+        x += dx;
+        w -= dx;
+      }
+      if (d.mode.includes("s")) h += dy;
+      if (d.mode.includes("n")) {
+        y += dy;
+        h -= dy;
+      }
+      if (w < MIN_FRAME) {
+        if (d.mode.includes("w")) x -= MIN_FRAME - w;
+        w = MIN_FRAME;
+      }
+      if (h < MIN_FRAME) {
+        if (d.mode.includes("n")) y -= MIN_FRAME - h;
+        h = MIN_FRAME;
+      }
+    }
+    onFrames?.({ [d.role]: { x, y, w, h } }, frameKey);
+  };
+  const endFrameDrag = () => {
+    fdrag.current = null;
+  };
+  const absStyle = (f: Frame | undefined): CSSProperties =>
+    f
+      ? { position: "absolute", left: pct(f.x), top: pct(f.y), width: pct(f.w), height: pct(f.h), margin: 0, maxWidth: "none", minHeight: 0, flex: "none", boxSizing: "border-box", overflow: "hidden" }
+      : {};
+  const overlayRole = editable ? activeFrame : null;
+  const overlayRect = overlayRole ? frameOf(overlayRole) : null;
+  const frameOverlay = overlayRole && overlayRect ? (
+    <div
+      key="frame-overlay"
+      onPointerDown={(e) => e.stopPropagation()}
+      style={{ position: "absolute", left: pct(overlayRect.x), top: pct(overlayRect.y), width: pct(overlayRect.w), height: pct(overlayRect.h), boxSizing: "border-box", border: "0.25cqw solid #1A73E8", pointerEvents: "none", zIndex: 5 }}
+    >
+      {FRAME_STRIPS.map((st, k) => (
+        <span
+          key={k}
+          aria-hidden
+          onPointerDown={(e) => beginFrameDrag(e, overlayRole, st.mode)}
+          onPointerMove={moveFrameDrag}
+          onPointerUp={endFrameDrag}
+          onPointerCancel={endFrameDrag}
+          style={{ position: "absolute", ...st.pos, pointerEvents: "auto", cursor: "move", touchAction: "none" }}
+        />
+      ))}
+      {FRAME_HANDLES.map((h) => (
+        <span
+          key={h.mode}
+          aria-hidden
+          onPointerDown={(e) => beginFrameDrag(e, overlayRole, h.mode)}
+          onPointerMove={moveFrameDrag}
+          onPointerUp={endFrameDrag}
+          onPointerCancel={endFrameDrag}
+          style={{ position: "absolute", ...h.pos, transform: "translate(-50%, -50%)", width: "1.8cqw", height: "1.8cqw", background: "#fff", border: "0.2cqw solid #1A73E8", borderRadius: "0.3cqw", cursor: h.cursor, pointerEvents: "auto", touchAction: "none" }}
+        />
+      ))}
+    </div>
+  ) : null;
   const isTitle = slide.layout === "title";
   const isSection = slide.layout === "section";
   const lines = slide.body.filter((line) => line.trim() !== "");
@@ -441,6 +571,9 @@ export function SlideView({
     ...(!isTitle && !isSection ? { display: "none" } : {}),
   };
   const emptyHint = "Click to add Text";
+  const singleFrames = ["title", "content", "section"].includes(slide.layout) ? slide.frames ?? null : null;
+  const titleStyleF: CSSProperties = { ...titleStyle, ...absStyle(singleFrames?.title) };
+  const bodyStyleF: CSSProperties = { ...bodyStyle, ...absStyle(singleFrames?.body) };
 
   const bodyContent =
     lines.length === 0 ? (
@@ -577,14 +710,17 @@ export function SlideView({
   const layoutDef = getLayoutDef(slide.layout);
   const isTextRole = (role: string) => role === "title" || role === "vtitle";
   const bodyTotal = layoutDef.regions.filter((r) => !isTextRole(r.role)).length;
+  const firstTitle = layoutDef.regions.findIndex((x) => isTextRole(x.role));
+  const firstBody = layoutDef.regions.findIndex((x) => !isTextRole(x.role));
   const regionNodes = regionMode
     ? layoutDef.regions.map((r, i) => {
+        const g = (isTextRole(r.role) ? (i === firstTitle ? slide.frames?.title : undefined) : i === firstBody ? slide.frames?.body : undefined) ?? r;
         const box: CSSProperties = {
           position: "absolute",
-          left: `${r.x * 100}%`,
-          top: `${r.y * 100}%`,
-          width: `${r.w * 100}%`,
-          height: `${r.h * 100}%`,
+          left: `${g.x * 100}%`,
+          top: `${g.y * 100}%`,
+          width: `${g.w * 100}%`,
+          height: `${g.h * 100}%`,
           boxSizing: "border-box",
           overflow: "hidden",
           padding: "0.6cqw",
@@ -609,7 +745,7 @@ export function SlideView({
             textAlign: rs.titleAlign ?? "left",
           };
           return (
-            <div key={i} style={box} data-anim="title">
+            <div key={i} style={box} data-anim="title" data-frame={i === firstTitle ? "title" : undefined}>
               {editable ? (
                 <textarea
                   className="ap-field"
@@ -617,7 +753,7 @@ export function SlideView({
                   value={slide.title}
                   placeholder="Click to add Title"
                   aria-label="Slide title"
-                  onFocus={() => onFrame?.("title")}
+                  onFocus={() => activate("title")}
                   onChange={(e) => onTitle?.(e.target.value)}
                   style={ts}
                 />
@@ -642,14 +778,14 @@ export function SlideView({
           height: "100%",
         };
         return (
-          <div key={i} style={box} data-anim={slot === 0 ? "body" : undefined}>
+          <div key={i} style={box} data-anim={slot === 0 ? "body" : undefined} data-frame={i === firstBody ? "body" : undefined}>
             <RegionBody
               lines={lines}
               editable={editable}
               onChange={(next) => (slot === 0 ? onBody?.(next) : onMore?.(slot - 1, next))}
               style={bs}
               hint="Click to add Text"
-              onActivate={() => onFrame?.("body")}
+              onActivate={() => activate("body")}
               bullets={!centered}
               theme={theme}
               label={`Slide text ${slot + 1}, one bullet per line`}
@@ -677,18 +813,19 @@ export function SlideView({
         <textarea
           className="ap-field ap-frame"
           data-active={activeFrame === "title" ? "true" : "false"}
+          data-frame="title"
           rows={1}
           value={slide.title}
           placeholder="Click to add Title"
           aria-label="Slide title"
-          onFocus={() => onFrame?.("title")}
+          onFocus={() => activate("title")}
           onChange={(e) => onTitle?.(e.target.value)}
-          style={titleStyle}
+          style={titleStyleF}
         />
       ) : (
-        <div style={titleStyle} data-anim="title">{slide.title}</div>
+        <div style={titleStyleF} data-anim="title" data-frame="title">{slide.title}</div>
       )}
-      <div style={bar} />
+      <div style={singleFrames ? { ...bar, display: "none" } : bar} />
       {editable && editingBody ? (
         <textarea
           className={fillBody ? "ap-field ap-fill" : "ap-field"}
@@ -696,6 +833,7 @@ export function SlideView({
           rows={3}
           value={slide.body.join("\n")}
           aria-label="Slide text, one bullet per line"
+          data-frame="body"
           onChange={(e) => onBody?.(e.target.value.split("\n"))}
           onBlur={() => setEditingBody(false)}
           onFocus={(e) => {
@@ -705,18 +843,19 @@ export function SlideView({
           onKeyDown={(e) => {
             if (e.key === "Escape") e.currentTarget.blur();
           }}
-          style={bodyStyle}
+          style={bodyStyleF}
         />
       ) : (
         <div
           data-anim="body"
+          data-frame="body"
           className={editable ? "ap-click ap-frame" : undefined}
           data-active={editable && activeFrame === "body" ? "true" : "false"}
           role={editable ? "button" : undefined}
           tabIndex={editable ? 0 : undefined}
-          onClick={editable ? () => { setEditingBody(true); onFrame?.("body"); } : undefined}
-          onFocus={editable ? () => { setEditingBody(true); onFrame?.("body"); } : undefined}
-          style={bodyStyle}
+          onClick={editable ? () => { setEditingBody(true); activate("body"); } : undefined}
+          onFocus={editable ? () => { setEditingBody(true); activate("body"); } : undefined}
+          style={bodyStyleF}
         >
           {bodyContent}
         </div>
@@ -724,6 +863,7 @@ export function SlideView({
       {elementNodes}
       </div>
       )}
+      {frameOverlay}
     </div>
   );
 }
@@ -1879,6 +2019,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               onFrame={(f) => setFrameState(f ? { slideId: slide.id, frame: f } : null)}
               onSelect={setSelectedId}
               onElementChange={(id, patch, key) => edit((d) => updateElement(d, active, id, patch), key)}
+              onFrames={(patch, key) => edit((d) => (Object.keys(patch) as FrameRole[]).reduce((acc, role) => setSlideFrame(acc, active, role, patch[role] ?? null), d), key)}
               onTitle={(title) => edit((d) => updateSlide(d, active, { title }), `title:${slide.id}`)}
               onBody={(body) => edit((d) => updateSlide(d, active, { body }), `body:${slide.id}`)}
               onMore={(k, lines) => {
@@ -1990,7 +2131,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               </div>
             </section>
             <DockSection title="Layouts" open={sections.layouts} onToggle={() => setSections((v) => ({ ...v, layouts: !v.layouts }))}>
-              <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => updateSlide(d, active, { layout }))} />
+              <LayoutPanel current={slide.layout} onPick={(layout) => edit((d) => resetSlideFrames(updateSlide(d, active, { layout }), active))} />
             </DockSection>
             </>
             ) : null}
@@ -2015,6 +2156,9 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                       </button>
                       <button type="button" className="ap-mini" onClick={() => edit((d) => setAllTextStyles(d, slide.textStyle ?? null))}>
                         Apply to all slides
+                      </button>
+                      <button type="button" className="ap-mini" disabled={!slide.frames} onClick={() => edit((d) => resetSlideFrames(d, active))}>
+                        Reset frames
                       </button>
                     </div>
                   </div>

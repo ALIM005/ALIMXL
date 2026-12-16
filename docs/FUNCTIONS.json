@@ -3941,6 +3941,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentEditor.tsx",
         "components/SettingsProvider.tsx",
         "lib/cloud-limits.mjs",
         "lib/formula-lambda-core.mjs",
