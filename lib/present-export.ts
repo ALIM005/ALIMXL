@@ -101,13 +101,13 @@ export async function exportPptx(deck: Deck): Promise<void> {
   }
 
   let blob = (await pres.write({ outputType: "blob" })) as Blob;
-  if (deck.slides.some((s) => s.transition && s.transition.type !== "none")) {
+  if (deck.slides.some((s) => !!s.transition)) {
     try {
       const { default: JSZip } = await import("jszip");
       const zip = await JSZip.loadAsync(blob);
       for (let n = 0; n < deck.slides.length; n += 1) {
         const transition = deck.slides[n].transition;
-        if (!transition || transition.type === "none") continue;
+        if (!transition) continue;
         const path = "ppt/slides/slide" + (n + 1) + ".xml";
         const file = zip.file(path);
         if (!file) continue;

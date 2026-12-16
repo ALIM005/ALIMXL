@@ -25,6 +25,7 @@ import {
   updateSlide,
   setTransition,
   setAllTransitions,
+  normalizeTransition,
   addAnimation,
   updateAnimation,
   removeAnimation,
@@ -32,7 +33,7 @@ import {
   playableAnimations,
   setAllBackgrounds,
 } from "../lib/present-model.mjs";
-import type { TransitionType, TransitionSpeed, AnimationEffect, AnimationSpeed } from "../lib/present-model.mjs";
+import type { Transition, AnimationEffect, AnimationSpeed } from "../lib/present-model.mjs";
 import type { Deck, ShapeKind, Slide, SlideElement, SlideLayout, Theme } from "../lib/present-model.mjs";
 import { saveDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
@@ -45,6 +46,8 @@ import { GALLERY_GROUPS, GALLERY_ITEMS, MAX_CUSTOM_THEMES, MAX_THEME_ITEMS, capt
 import type { CustomTheme, GalleryItem } from "../lib/present-gallery.mjs";
 import { alignElement, cloneElement, reorderElement } from "../lib/present-arrange.mjs";
 import type { AlignAction, ArrangeAction } from "../lib/present-arrange.mjs";
+import { TRANSITIONS, defaultVariant, runTransition, speedSeconds, transitionPreviewStyle } from "../lib/present-transitions.mjs";
+import { SOUNDS, playSound, startSound } from "../lib/present-sound.mjs";
 import { Palette } from "lucide-react";
 import { Sparkles } from "lucide-react";
 import { masterBackgroundStyle } from "../lib/present-masters.mjs";
@@ -1361,18 +1364,15 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
   const stageRef = useRef<HTMLDivElement>(null);
   const transition = deck.slides[i]?.transition;
   useEffect(() => {
+    if (!transition) return;
+    const stops: Array<() => void> = [];
+    if (transition.sound) stops.push(startSound(transition.sound, transition.loop === true));
     const el = stageRef.current;
-    if (!el || !transition || transition.type === "none" || typeof el.animate !== "function") return;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ms = transition.speed === "slow" ? 1400 : transition.speed === "fast" ? 350 : 700;
-    const frames: Keyframe[] =
-      transition.type === "fade"
-        ? [{ opacity: 0 }, { opacity: 1 }]
-        : transition.type === "push"
-          ? [{ transform: "translateX(100%)" }, { transform: "translateX(0)" }]
-          : [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }];
-    const anim = el.animate(frames, { duration: ms, easing: "ease-out" });
-    return () => anim.cancel();
+    const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (el && transition.type !== "none" && !reduced) stops.push(runTransition(el, transition));
+    return () => {
+      for (const stop of stops) stop();
+    };
   }, [i, transition]);
 
   const anims = useMemo(() => playableAnimations(deck.slides[i]), [deck, i]);
@@ -1411,6 +1411,12 @@ function SlideShow({ deck, start, onClose }: { deck: Deck; start: number; onClos
     else if (i >= last) onClose();
     else setI(i + 1);
   }, [i, step, animCount, last, onClose, setI]);
+
+  useEffect(() => {
+    if (!transition || transition.advance !== "auto" || i >= last) return;
+    const timer = window.setTimeout(next, (transition.duration ?? speedSeconds(transition.speed)) * 1000 + (transition.after ?? 0) * 1000);
+    return () => window.clearTimeout(timer);
+  }, [i, step, transition, last, next]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1563,6 +1569,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [menuSub, setMenuSub] = useState<string | null>(null);
   const [clip, setClip] = useState<SlideElement | null>(null);
   const [dialog, setDialog] = useState<CtxDialog | null>(null);
+  const [autoPreview, setAutoPreview] = useState(true);
   useEffect(() => {
     if (!menu) return;
     const close = (e: Event) => {
@@ -1942,6 +1949,19 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     if (count <= 1) return;
     edit((d) => deleteSlide(d, active));
     setIndex(Math.min(active, count - 2));
+  };
+  const trNow: Transition = slide.transition ?? { type: "none", speed: "medium" };
+  const trDef = TRANSITIONS.find((t) => t.id === trNow.type);
+  const trSeconds = trNow.duration ?? speedSeconds(trNow.speed);
+  const playPreview = (t: Transition) => {
+    const el = document.querySelector<HTMLElement>(".ap-canvas .ap-slide");
+    if (el) runTransition(el, t);
+    if (t.sound) playSound(t.sound);
+  };
+  const changeTransition = (patch: Partial<Transition>, preview = true) => {
+    edit((d) => setTransition(d, active, patch));
+    const merged = normalizeTransition({ ...trNow, ...patch });
+    if (preview && autoPreview && (merged.type !== "none" || merged.sound)) playPreview(merged);
   };
   const closeMenu = () => {
     setMenu(null);
@@ -3143,35 +3163,108 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             {panel === "transition" ? (
               <section className="ap-dsec" aria-label="Slide Transition">
                 <div className="ap-dsec-b">
-              <label className="ap-prop">
-                <span>Effect</span>
-                <select
-                  aria-label="Transition effect"
-                  value={slide.transition?.type ?? "none"}
-                  onChange={(e) => edit((d) => setTransition(d, active, { type: e.target.value as TransitionType }))}
-                >
-                  <option value="none">None</option>
-                  <option value="fade">Fade</option>
-                  <option value="push">Push</option>
-                  <option value="wipe">Wipe</option>
-                </select>
-              </label>
-              <label className="ap-prop">
-                <span>Speed</span>
-                <select
-                  aria-label="Transition speed"
-                  value={slide.transition?.speed ?? "medium"}
-                  disabled={!slide.transition || slide.transition.type === "none"}
-                  onChange={(e) => edit((d) => setTransition(d, active, { speed: e.target.value as TransitionSpeed }))}
-                >
-                  <option value="slow">Slow</option>
-                  <option value="medium">Medium</option>
-                  <option value="fast">Fast</option>
-                </select>
-              </label>
-              <button type="button" className="ap-dock-btn" style={{ width: "auto", padding: "4px 10px" }} onClick={() => edit((d) => setAllTransitions(d, slide.transition ?? { type: "none", speed: "medium" }))}>
-                Apply to all slides
-              </button>
+                  <div aria-label="Transition effects" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, maxHeight: 300, overflowY: "auto", marginBottom: 10 }}>
+                    {TRANSITIONS.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className="ap-mini"
+                        aria-pressed={trNow.type === t.id}
+                        title={t.label}
+                        onClick={() => changeTransition({ type: t.id })}
+                        style={{ display: "grid", justifyItems: "center", gap: 4, padding: "6px 2px", fontSize: 11, outline: trNow.type === t.id ? "2px solid #1A73E8" : undefined, background: trNow.type === t.id ? "#e8f0fe" : undefined }}
+                      >
+                        <span aria-hidden="true" style={{ position: "relative", display: "block", width: 44, height: 28, overflow: "hidden", borderRadius: 3, background: "#d5dbd7", border: "1px solid rgba(0,0,0,0.15)" }}>
+                          <span style={{ position: "absolute", inset: 0, background: t.id === "none" ? "#fff" : "#1A73E8", ...transitionPreviewStyle(t.id) }} />
+                        </span>
+                        <span>{t.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <h3 className="ap-nav-h">Modify Transition</h3>
+                  <label className="ap-prop">
+                    <span>Variant</span>
+                    <select aria-label="Transition variant" disabled={!trDef || trDef.variants.length === 0} value={trNow.variant ?? defaultVariant(trNow.type) ?? ""} onChange={(e) => changeTransition({ variant: e.target.value })}>
+                      {(trDef?.variants ?? []).map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="ap-prop">
+                    <span>Duration</span>
+                    <span>
+                      <input
+                        type="number"
+                        min={0.1}
+                        max={20}
+                        step={0.1}
+                        aria-label="Transition duration in seconds"
+                        disabled={trNow.type === "none"}
+                        value={trSeconds}
+                        onChange={(e) => {
+                          const n = parseFloat(e.target.value);
+                          if (Number.isFinite(n)) changeTransition({ duration: n }, false);
+                        }}
+                        style={{ width: 80 }}
+                      />{" "}
+                      sec
+                    </span>
+                  </label>
+                  <label className="ap-prop">
+                    <span>Sound</span>
+                    <select aria-label="Transition sound" value={trNow.sound ?? "none"} onChange={(e) => changeTransition(e.target.value === "none" ? { sound: undefined, loop: false } : { sound: e.target.value })}>
+                      {SOUNDS.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "4px 0 10px" }}>
+                    <input type="checkbox" disabled={!trNow.sound} checked={trNow.loop === true} onChange={(e) => changeTransition({ loop: e.target.checked }, false)} />
+                    Loop until next sound
+                  </label>
+                  <h3 className="ap-nav-h">Advance Slide</h3>
+                  <label style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 4 }}>
+                    <input type="radio" name="ap-advance" checked={trNow.advance !== "auto"} onChange={() => changeTransition({ advance: "click", after: undefined }, false)} />
+                    On mouse click
+                  </label>
+                  <label style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 10 }}>
+                    <input type="radio" name="ap-advance" checked={trNow.advance === "auto"} onChange={() => changeTransition({ advance: "auto", after: trNow.after ?? 3 }, false)} />
+                    After
+                    <input
+                      type="number"
+                      min={0.5}
+                      max={600}
+                      step={0.5}
+                      aria-label="Seconds before the next slide"
+                      disabled={trNow.advance !== "auto"}
+                      value={trNow.after ?? 3}
+                      onChange={(e) => {
+                        const n = parseFloat(e.target.value);
+                        if (Number.isFinite(n)) changeTransition({ advance: "auto", after: n }, false);
+                      }}
+                      style={{ width: 80 }}
+                    />
+                    sec
+                  </label>
+                  <div className="ap-prop-row">
+                    <button type="button" className="ap-mini" onClick={() => edit((d) => setAllTransitions(d, trNow))}>
+                      Apply Transition to All Slides
+                    </button>
+                  </div>
+                  <div className="ap-prop-row" style={{ alignItems: "center", marginTop: 8 }}>
+                    <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <input type="checkbox" checked={autoPreview} onChange={(e) => setAutoPreview(e.target.checked)} />
+                      Automatic Preview
+                    </label>
+                    <button type="button" className="ap-mini" disabled={trNow.type === "none" && !trNow.sound} onClick={() => playPreview(trNow)}>
+                      Play
+                    </button>
+                  </div>
+                  <p className="ap-hint">Automatic advance does not run on the last slide.</p>
                 </div>
               </section>
             ) : null}

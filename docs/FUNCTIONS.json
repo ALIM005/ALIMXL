@@ -1751,6 +1751,7 @@
         "lib/present-layouts.mjs",
         "lib/present-masters.mjs",
         "lib/present-model.mjs",
+        "lib/present-transitions.mjs",
         "lib/print-pages.ts",
         "lib/remove-duplicates.mjs",
         "lib/share-mail.mjs",
@@ -2793,6 +2794,7 @@
         "lib/present-style-presets.mjs",
         "lib/present-style.d.mts",
         "lib/present-style.mjs",
+        "lib/present-transitions.mjs",
         "lib/print-i18n.ts",
         "lib/print-pages.ts",
         "lib/share-snapshot.d.mts",
@@ -2994,6 +2996,7 @@
         "lib/present-model.mjs",
         "lib/present-style-presets.mjs",
         "lib/present-transition-xml.mjs",
+        "lib/present-transitions.mjs",
         "lib/print-layout.ts",
         "lib/share-mail.mjs",
         "lib/spill-dependency.mjs",
@@ -3548,6 +3551,7 @@
       "files": [
         "app/page.tsx",
         "lib/formula-core.mjs",
+        "lib/present-transitions.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -4075,6 +4079,7 @@
         "lib/present-style-presets.mjs",
         "lib/present-style.d.mts",
         "lib/present-style.mjs",
+        "lib/present-transitions.mjs",
         "lib/print-i18n.ts",
         "lib/print-pages.ts",
         "lib/share-snapshot.d.mts",

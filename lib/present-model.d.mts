@@ -1,3 +1,4 @@
+import type { TransitionId } from "./present-transitions.mjs";
 import type { MasterArt, MasterDecor, ThemeFonts } from "./present-masters.mjs";
 import type { TextStyle } from "./present-style.mjs";
 export const SLIDE_WIDTH: number;
@@ -136,11 +137,17 @@ export interface SlideElement {
   fill?: string;
 }
 
-export type TransitionType = "none" | "fade" | "push" | "wipe";
+export type TransitionType = TransitionId;
 export type TransitionSpeed = "slow" | "medium" | "fast";
 export interface Transition {
   type: TransitionType;
   speed: TransitionSpeed;
+  variant?: string;
+  duration?: number;
+  sound?: string;
+  loop?: boolean;
+  advance?: "click" | "auto";
+  after?: number;
 }
 export const TRANSITION_TYPES: TransitionType[];
 export const TRANSITION_SPEEDS: TransitionSpeed[];
