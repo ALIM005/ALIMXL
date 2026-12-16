@@ -211,6 +211,7 @@ export function makeId(prefix: string): string;
 export function getTheme(themeId: string): Theme;
 export function createSlide(layout?: SlideLayout): Slide;
 export function createDeck(name?: string, themeId?: string): Deck;
+export function createStarterDeck(name?: string, themeId?: string): Deck;
 export function addSlide(deck: Deck, atIndex?: number, layout?: SlideLayout): Deck;
 export function deleteSlide(deck: Deck, index: number): Deck;
 export function moveSlide(deck: Deck, from: number, to: number): Deck;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import PresentEditor, { SlideView } from "./PresentEditor";
-import { createDeck, getSlideSize, getTheme } from "../lib/present-model.mjs";
+import { createStarterDeck, getSlideSize, getTheme } from "../lib/present-model.mjs";
 import type { Deck } from "../lib/present-model.mjs";
 import { deleteDeck, listDecks } from "../lib/present-store";
 import type { StoredDeck } from "../lib/present-store";
@@ -75,7 +75,7 @@ function PresentHome({ onOpen }: { onOpen: (deck: Deck) => void }) {
       <main className="ah-wrap">
         <h1>Presentations</h1>
         <div className="ah-grid">
-          <button type="button" className="ah-new" onClick={() => onOpen(createDeck())}>
+          <button type="button" className="ah-new" onClick={() => onOpen(createStarterDeck())}>
             <Plus size={30} aria-hidden />
             New presentation
           </button>

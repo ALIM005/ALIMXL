@@ -20,7 +20,7 @@ import {
   getTheme,
   moveSlide,
   renameDeck,
-  createDeck,
+  createStarterDeck,
   makeId,
   sanitizeDeck,
   updateElement,
@@ -3233,7 +3233,7 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
           {
             title: "File",
             items: [
-              { label: "New", onClick: () => void switchTo(createDeck()) },
+              { label: "New", onClick: () => void switchTo(createStarterDeck()) },
               { label: "Open…", onClick: () => openRef.current?.click() },
               { label: "Recent presentations…", onClick: () => openRecent() },
               { label: "My presentations", onClick: () => void exit() },
