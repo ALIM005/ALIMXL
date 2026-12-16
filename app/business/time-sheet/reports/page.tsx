@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Empty, PageHead, Stat, inputCls, num, td, th, tableWrap, today, useStore } from "../../production/ui";
 import ReportBar from "../../reports/report-bar";
 import { downloadCsv } from "../../reports/lib";
@@ -18,7 +18,7 @@ export default function TimeReportsPage() {
   const [tasks] = useStore<Task[]>(TASK_KEY, seedTasks);
   const [projects] = useStore<Project[]>(PRJ_KEY, seedProjects);
   const [month, setMonth] = useState(today().slice(0, 7));
-  const nameOf = (id: string) => staff.find((s) => s.id === id)?.name ?? id;
+  const nameOf = useCallback((id: string) => staff.find((s) => s.id === id)?.name ?? id, [staff]);
 
   const data = useMemo(() => {
     const ok = sheets.filter((s) => s.status === "Approved" && s.week.startsWith(month));
@@ -37,7 +37,7 @@ export default function TimeReportsPage() {
     const staffRows = Array.from(byStaff.entries()).map(([id, v]) => ({ name: nameOf(id), ...v })).sort((a, b) => b.worked - a.worked);
     const projRows = Array.from(byProject.entries()).map(([name, hours]) => ({ name, hours })).sort((a, b) => b.hours - a.hours);
     return { ok: ok.length, staffRows, projRows, open: sheets.filter((s) => s.week.startsWith(month) && s.status !== "Approved").length };
-  }, [sheets, cfg, tasks, projects, staff, month]);
+  }, [sheets, cfg, tasks, projects, nameOf, month]);
 
   const totalHours = r2(data.staffRows.reduce((s, r) => s + r.worked + r.leave, 0));
 

@@ -244,13 +244,6 @@ const statusToneMap: Record<
       "bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-sky-500/20",
   },
 };
-const groupIconMap: Record<string, React.ElementType> = {
-  Employee: User,
-  Operations: Activity,
-  Finance: Wallet,
-  AI: Brain,
-  Security: Shield,
-};
 const getSectionMatchScore = (
   section: SectionConfig,
   search: string,

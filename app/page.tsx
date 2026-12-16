@@ -6193,7 +6193,7 @@ export default function ExcelStudioPage() {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     downloadBlobFile(blob, "alimxl-macros.json");
     showToast("ম্যাক্রো এক্সপোর্ট হয়েছে");
-  }, [savedMacros]);
+  }, [savedMacros, showToast]);
 
   const importMacros = useCallback(async (file: File) => {
     try {
@@ -6233,7 +6233,7 @@ export default function ExcelStudioPage() {
     } catch {
       showToast("ইমপোর্ট ব্যর্থ: ফাইলটি পড়া যায়নি");
     }
-  }, []);
+  }, [setSavedMacros, showToast]);
   const [recordedCount, setRecordedCount] = useState(0);
   const [useRelativeRefs, setUseRelativeRefs] = useState(false);
   const useRelativeRefsRef = useRef(false);
@@ -17398,7 +17398,7 @@ export default function ExcelStudioPage() {
               if (store && Array.isArray(store.docs) && store.docs.some((d) => d && d.id === docId)) {
                 store.activeId = docId;
                 window.localStorage.setItem("alimxl-write-docs-v2", JSON.stringify(store));
-                window.location.assign("/write");
+                router.push("/write");
                 return;
               }
             } catch {

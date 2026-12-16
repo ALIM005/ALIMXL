@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import {
     useCallback,
     useEffect,
@@ -91,6 +93,7 @@ export default function MyFiles({
     const [busyId, setBusyId] = useState<string | null>(
         null
     );
+    const router = useRouter();
     const [error, setError] = useState("");
 
     const [notice, setNotice] = useState("");
@@ -292,7 +295,7 @@ export default function MyFiles({
 
             store.activeId = id;
             window.localStorage.setItem(WRITE_KEY, JSON.stringify(store));
-            window.location.assign("/write");
+            router.push("/write");
         } catch (cause) {
             setError(errorMessage(cause, "Could not open the document."));
         }
