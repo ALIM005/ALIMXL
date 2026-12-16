@@ -1,7 +1,7 @@
 "use client";
 
 import AppHeader from "./AppHeader";
-import { AlignCenter, AlignLeft, AlignRight, Bold as BoldIcon } from "lucide-react";
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold as BoldIcon, Italic as ItalicIcon, Underline as UnderlineIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
@@ -229,6 +229,9 @@ const CSS = `
 .ap-cf{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;max-width:100%;min-width:0;border:1px solid #9fc4ad;border-radius:999px;background:#fff;color:#16301f;font:inherit;font-size:11px;font-family:ui-monospace,Consolas,monospace;cursor:pointer}
 .ap-cf:hover{border-color:#107C41}
 .ap-cf-chip{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.ap-cf-compact{padding:2px;gap:0}
+.ap-cf-compact .ap-cf-chip{width:20px;height:20px}
+.ap-seg-sep{width:1px;align-self:stretch;margin:3px 4px;background:#cfe3d5}
 .ap-cp{position:fixed;z-index:1000;width:268px;box-sizing:border-box;padding:12px;border-radius:14px;background:linear-gradient(180deg,#fff,#f1f9f4);border:1px solid #cfe3d5;box-shadow:0 18px 48px rgba(4,41,15,.35),0 2px 6px rgba(4,41,15,.2);overflow:auto;color:#16301f;font-size:12px}
 .ap-cp-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .ap-cp-prev{width:36px;height:36px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2);flex:none}
@@ -402,6 +405,8 @@ export function SlideView({
     fontSize: titleSize,
     ...(rs.titleFont ? { fontFamily: rs.titleFont } : {}),
     fontWeight: rs.titleBold === false ? 400 : 800,
+    ...(rs.titleItalic ? { fontStyle: "italic" } : {}),
+    ...(rs.titleUnderline ? { textDecoration: "underline" } : {}),
     lineHeight: 1.15,
     color: rs.titleColor,
     textAlign: rs.titleAlign ?? (heroTitle || isSection ? "left" : "center"),
@@ -417,6 +422,8 @@ export function SlideView({
     lineHeight: 1.4,
     color: rs.textColor,
     ...(rs.bodyBold ? { fontWeight: 700 } : {}),
+    ...(rs.bodyItalic ? { fontStyle: "italic" } : {}),
+    ...(rs.bodyUnderline ? { textDecoration: "underline" } : {}),
     textAlign: rs.bodyAlign ?? (lines.length === 0 && !isSection && !heroTitle ? "center" : align),
     minHeight: `calc(${bodySize} * 1.4)`,
     ...(fillBody
@@ -591,6 +598,8 @@ export function SlideView({
             fontSize: ((vertical ? 3.4 : 3.8) * rs.titleScale).toFixed(2) + "cqw",
             ...(rs.titleFont ? { fontFamily: rs.titleFont } : {}),
             fontWeight: rs.titleBold === false ? 400 : 800,
+            ...(rs.titleItalic ? { fontStyle: "italic" as const } : {}),
+            ...(rs.titleUnderline ? { textDecoration: "underline" as const } : {}),
             lineHeight: 1.15,
             color: rs.titleColor,
             whiteSpace: "pre-wrap",
@@ -627,6 +636,8 @@ export function SlideView({
           lineHeight: 1.4,
           color: rs.textColor,
           ...(rs.bodyBold ? { fontWeight: 700 } : {}),
+          ...(rs.bodyItalic ? { fontStyle: "italic" as const } : {}),
+          ...(rs.bodyUnderline ? { textDecoration: "underline" as const } : {}),
           textAlign: rs.bodyAlign ?? (centered ? "center" : "left"),
           height: "100%",
         };
@@ -725,6 +736,7 @@ const ALIGN_OPTIONS = [
   { id: "left", label: "align left", Icon: AlignLeft },
   { id: "center", label: "align centre", Icon: AlignCenter },
   { id: "right", label: "align right", Icon: AlignRight },
+  { id: "justify", label: "justify", Icon: AlignJustify },
 ] as const;
 
 function RegionBody({
@@ -871,7 +883,7 @@ function saveRecent(list: string[]) {
 
 type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
 
-function ColorField({ value, onChange, label, themeColors }: { value: string; onChange: (hex: string) => void; label: string; themeColors: string[] }) {
+function ColorField({ value, onChange, label, themeColors, compact = false }: { value: string; onChange: (hex: string) => void; label: string; themeColors: string[]; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [hexDraft, setHexDraft] = useState<string | null>(null);
@@ -952,9 +964,9 @@ function ColorField({ value, onChange, label, themeColors }: { value: string; on
 
   return (
     <>
-      <button ref={btnRef} type="button" className="ap-cf" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openPop())}>
+      <button ref={btnRef} type="button" className={compact ? "ap-cf ap-cf-compact" : "ap-cf"} aria-label={label} title={compact ? label + " " + current : undefined} aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : openPop())}>
         <span className="ap-cf-chip" style={{ background: current }} />
-        <span>{current}</span>
+        {compact ? null : <span>{current}</span>}
       </button>
       {open && pos
         ? createPortal(
@@ -1423,6 +1435,24 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       </button>
     );
   };
+  const toggleTool = (role: "title" | "body", kind: "Italic" | "Underline") => {
+    const name = role === "title" ? "Title" : "Text";
+    const key = (role + kind) as "titleItalic" | "bodyItalic" | "titleUnderline" | "bodyUnderline";
+    const on = !!curStyle[key];
+    const Icon = kind === "Italic" ? ItalicIcon : UnderlineIcon;
+    return (
+      <button
+        type="button"
+        className="ap-segbtn"
+        aria-pressed={on}
+        aria-label={name + " " + kind.toLowerCase()}
+        title={name + ": " + kind.toLowerCase()}
+        onClick={() => setStyle({ [key]: on ? "normal" : kind.toLowerCase() })}
+      >
+        <Icon size={15} aria-hidden />
+      </button>
+    );
+  };
   const charPanel = (role: "title" | "body") => {
     const name = role === "title" ? "Title" : "Text";
     const fontId = (role === "title" ? slide.textStyle?.titleFont : slide.textStyle?.bodyFont) ?? "default";
@@ -1461,16 +1491,19 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
         </label>
         <div className="ap-prop">
           <span>Style</span>
-          <div className="ap-seg">{boldTool(role)}</div>
-        </div>
-        <div className="ap-prop">
-          <span>Colour</span>
-          <ColorField
-            label={name + " text colour"}
-            value={role === "title" ? curStyle.titleColor : curStyle.textColor}
-            themeColors={themeColors}
-            onChange={(c) => setStyle(role === "title" ? { titleColor: c } : { textColor: c })}
-          />
+          <div className="ap-seg" style={{ alignItems: "center" }}>
+            {boldTool(role)}
+            {toggleTool(role, "Italic")}
+            {toggleTool(role, "Underline")}
+            <span className="ap-seg-sep" aria-hidden />
+            <ColorField
+              compact
+              label={name + " text colour"}
+              value={role === "title" ? curStyle.titleColor : curStyle.textColor}
+              themeColors={themeColors}
+              onChange={(c) => setStyle(role === "title" ? { titleColor: c } : { textColor: c })}
+            />
+          </div>
         </div>
       </>
     );

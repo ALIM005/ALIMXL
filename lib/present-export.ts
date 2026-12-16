@@ -85,6 +85,8 @@ export async function exportPptx(deck: Deck): Promise<void> {
           fontFace: el.fontFace ?? "Arial",
           fontSize: el.fontSize,
           bold: el.bold,
+          ...(el.italic ? { italic: true } : {}),
+          ...(el.underline ? { underline: { style: "sng" as const } } : {}),
           color: el.color,
           align: el.align,
           valign: el.valign,

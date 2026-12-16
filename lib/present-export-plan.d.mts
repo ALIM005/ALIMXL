@@ -14,8 +14,10 @@ export interface PlanText {
   fontSize: number;
   fontFace?: string;
   bold: boolean;
+  italic?: boolean;
+  underline?: boolean;
   color: string;
-  align: "left" | "center";
+  align: "left" | "center" | "right" | "justify";
   valign: "top" | "middle" | "bottom";
   bullet: boolean;
 }

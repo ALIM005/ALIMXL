@@ -81,7 +81,7 @@ test("the PowerPoint plan applies the text style and stays unchanged without one
 });
 
 test("align and bold are stored only when they differ from the defaults", () => {
-  assert.deepEqual(cleanTextStyle({ titleAlign: "right", bodyAlign: "justify", titleBold: "bold", bodyBold: "bold" }), { titleAlign: "right", bodyBold: "bold" });
+  assert.deepEqual(cleanTextStyle({ titleAlign: "right", bodyAlign: "diagonal", titleBold: "bold", bodyBold: "bold" }), { titleAlign: "right", bodyBold: "bold" });
   assert.deepEqual(cleanTextStyle({ titleBold: "normal", bodyBold: "normal" }), { titleBold: "normal" });
   const a = mergeTextStyle({}, { titleAlign: "left", bodyBold: "bold" });
   assert.deepEqual(a, { titleAlign: "left", bodyBold: "bold" });
