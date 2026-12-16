@@ -5,7 +5,7 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold as BoldIcon, Ita
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images, Minus as LineIcon, Triangle as TriangleIcon, Star as StarIcon } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_WIDTH,
@@ -180,6 +180,8 @@ const CSS = `
 .ap-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:58px;padding:6px 6px;border:1px solid transparent;border-radius:8px;background:transparent;color:#0F1F17;font-size:12px;cursor:pointer}
 .ap-btn:hover:not(:disabled){background:#E9F4EC;border-color:#cfe3d5}
 .ap-btn:disabled{opacity:.4;cursor:default}
+.ap-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:7px 12px;border:0;border-radius:6px;background:transparent;color:#0F1F17;font-size:13px;text-align:left;cursor:pointer}
+.ap-menu-item:hover{background:#E9F4EC}
 .ap-btn.primary{background:#107C41;color:#fff}
 .ap-btn.primary:hover:not(:disabled){background:#0b6334;border-color:#0b6334}
 .ap-select{height:32px;border:1px solid #cfe3d5;border-radius:8px;background:#fff;padding:0 8px;font-size:13px;color:#0F1F17}
@@ -1439,6 +1441,15 @@ function DockSection({ title, open, onToggle, children }: { title: string; open:
   );
 }
 
+function MenuItem({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button type="button" role="menuitem" className="ap-menu-item" onClick={onClick}>
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
 function RibbonButton({
   icon,
   label,
@@ -1693,6 +1704,29 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const [designOpen, setDesignOpen] = useState<{ left: number; top: number } | null>(null);
   const designBtnRef = useRef<HTMLButtonElement>(null);
   const designPopRef = useRef<HTMLDivElement>(null);
+  const [shapesOpen, setShapesOpen] = useState<{ left: number; top: number } | null>(null);
+  const shapesBtnRef = useRef<HTMLButtonElement>(null);
+  const shapesPopRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!shapesOpen) return;
+    const down = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (shapesPopRef.current?.contains(target) || shapesBtnRef.current?.contains(target)) return;
+      setShapesOpen(null);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShapesOpen(null);
+    };
+    const close = () => setShapesOpen(null);
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("resize", close);
+    };
+  }, [shapesOpen]);
   useEffect(() => {
     if (!designOpen) return;
     const down = (e: PointerEvent) => {
@@ -2888,10 +2922,42 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
 
         <div className="ap-group">
           <div className="ap-row">
-            <RibbonButton icon={<ImageIcon size={18} />} label="Picture" title="Insert picture (or paste with Ctrl+V)" onClick={() => fileRef.current?.click()} />
-            <RibbonButton icon={<Square size={18} />} label="Box" title="Insert rectangle" onClick={() => insertShape("rect")} />
-            <RibbonButton icon={<Circle size={18} />} label="Circle" title="Insert circle or oval" onClick={() => insertShape("ellipse")} />
-            <RibbonButton icon={<ArrowRight size={18} />} label="Arrow" title="Insert arrow" onClick={() => insertShape("arrow")} />
+            <button
+              ref={shapesBtnRef}
+              type="button"
+              className="ap-btn"
+              aria-haspopup="true"
+              aria-expanded={shapesOpen !== null}
+              title="Insert picture or shape"
+              onClick={() => {
+                const r = shapesBtnRef.current?.getBoundingClientRect();
+                setShapesOpen((v) => (v ? null : r ? { left: Math.max(8, Math.min(r.left, window.innerWidth - 210)), top: r.bottom + 6 } : { left: 8, top: 120 }));
+              }}
+            >
+              <ArrowRight size={18} />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                Shapes <ChevronDown size={12} />
+              </span>
+            </button>
+            {shapesOpen
+              ? createPortal(
+                  <div
+                    ref={shapesPopRef}
+                    role="menu"
+                    aria-label="Insert"
+                    style={{ position: "fixed", left: shapesOpen.left, top: shapesOpen.top, zIndex: 80, width: 190, display: "flex", flexDirection: "column", padding: 6, background: "#fff", border: "1px solid #cfe3d5", borderRadius: 10, boxShadow: "0 8px 24px rgba(4,41,15,.25)" }}
+                  >
+                    <MenuItem icon={<ImageIcon size={16} />} label="Picture" onClick={() => { fileRef.current?.click(); setShapesOpen(null); }} />
+                    <MenuItem icon={<Square size={16} />} label="Box" onClick={() => { insertShape("rect"); setShapesOpen(null); }} />
+                    <MenuItem icon={<Circle size={16} />} label="Circle" onClick={() => { insertShape("ellipse"); setShapesOpen(null); }} />
+                    <MenuItem icon={<ArrowRight size={16} />} label="Arrow" onClick={() => { insertShape("arrow"); setShapesOpen(null); }} />
+                    <MenuItem icon={<LineIcon size={16} />} label="Line" onClick={() => { insertShape("line"); setShapesOpen(null); }} />
+                    <MenuItem icon={<TriangleIcon size={16} />} label="Triangle" onClick={() => { insertShape("triangle"); setShapesOpen(null); }} />
+                    <MenuItem icon={<StarIcon size={16} />} label="Star" onClick={() => { insertShape("star"); setShapesOpen(null); }} />
+                  </div>,
+                  document.body
+                )
+              : null}
             <RibbonButton icon={<Trash2 size={18} />} label="Remove" title="Remove selected object (Delete)" onClick={removeSelected} disabled={!selected} />
           </div>
           <div className="ap-cap">Insert</div>
