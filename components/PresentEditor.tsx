@@ -367,6 +367,10 @@ const CSS = `
 .ap-segbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0;border:1px solid #9fc4ad;border-radius:6px;background:#fff;color:#16301f;cursor:pointer}
 .ap-segbtn:hover{background:#cfe3d5}
 .ap-segbtn[aria-pressed="true"]{background:#107C41;border-color:#107C41;color:#fff}
+.ap-segmini{width:24px;height:24px;border-color:#cdc6f0;color:#33268A}
+.ap-segmini:hover:not(:disabled){background:rgba(255,199,44,.3)}
+.ap-segmini[aria-pressed="true"]{background:linear-gradient(135deg,#F26A21,#FFC72C);border-color:#FFE08A;color:#1B1450}
+.ap-segmini:disabled{opacity:.4;cursor:default}
 .ap-stage{container-type:size;align-items:stretch}
 .ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 96px) * var(--ap-ratio,1.7778) * var(--ap-boost,1))) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
 .ap-zoom{order:3;display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:#fff}
@@ -2893,6 +2897,13 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
     edit((d) => deleteElement(d, active, id));
     setSelectedId(null);
   };
+  const quickShape = selected && selected.type === "shape" ? selected : null;
+  const quickAlign: string | null = quickShape ? quickShape.textAlign ?? "center" : activeFrame === "title" ? titleAlignNow : activeFrame === "body" ? bodyAlignNow : null;
+  const quickAlignSet = (id: "left" | "center" | "right") => {
+    if (quickShape) patchSelected({ textAlign: id }, "textAlign");
+    else if (activeFrame === "title") setStyle({ titleAlign: id });
+    else if (activeFrame === "body") setStyle({ bodyAlign: id });
+  };
 
   const newSlide = () => {
     if (count >= MAX_SLIDES) return;
@@ -3380,6 +3391,28 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
                   document.body
                 )
               : null}
+            <div className="ap-seg" role="group" aria-label="Text alignment" style={{ marginLeft: 2 }}>
+              {(
+                [
+                  ["left", AlignLeft, "Align text left"],
+                  ["center", AlignCenter, "Align text centre"],
+                  ["right", AlignRight, "Align text right"],
+                ] as const
+              ).map(([id, Icon, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="ap-segbtn ap-segmini"
+                  aria-pressed={quickAlign === id}
+                  aria-label={label}
+                  title={quickAlign === null ? label + " (select a text box first)" : label}
+                  disabled={quickAlign === null}
+                  onClick={() => quickAlignSet(id)}
+                >
+                  <Icon size={13} aria-hidden />
+                </button>
+              ))}
+            </div>
           </div>
           <div className="ap-cap">Design</div>
         </div>
