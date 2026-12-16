@@ -678,6 +678,29 @@ export function SlideView({
     ...absStyle(singleFrames?.body),
   };
 
+  const midBody = fillBody && !!rs.ext.body.valign;
+  const bodyField =
+    editable && editingBody ? (
+      <textarea
+        className={midBody ? "ap-field" : fillBody ? "ap-field ap-fill" : "ap-field"}
+        autoFocus
+        rows={midBody ? 1 : 3}
+        value={slide.body.join("\n")}
+        aria-label="Slide text, one bullet per line"
+        data-frame={midBody ? undefined : "body"}
+        onChange={(e) => onBody?.(e.target.value.split("\n"))}
+        onBlur={() => setEditingBody(false)}
+        onFocus={(e) => {
+          const end = e.currentTarget.value.length;
+          e.currentTarget.setSelectionRange(end, end);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.blur();
+        }}
+        style={midBody ? { ...bodyStyle, ...extraCss(rs.ext.body, rs.bodyUnderline === true), flex: "none", minHeight: 0, display: "block", width: "100%" } : bodyStyleF}
+      />
+    ) : null;
+
   const bodyContent =
     lines.length === 0 ? (
       editable ? <span style={{ opacity: 0.4 }}>{emptyHint}</span> : null
@@ -1042,25 +1065,14 @@ export function SlideView({
         <div style={titleStyleF} data-anim="title" data-frame="title">{slide.title}</div>
       )}
       <div style={singleFrames ? { ...bar, display: "none" } : bar} />
-      {editable && editingBody ? (
-        <textarea
-          className={fillBody ? "ap-field ap-fill" : "ap-field"}
-          autoFocus
-          rows={3}
-          value={slide.body.join("\n")}
-          aria-label="Slide text, one bullet per line"
-          data-frame="body"
-          onChange={(e) => onBody?.(e.target.value.split("\n"))}
-          onBlur={() => setEditingBody(false)}
-          onFocus={(e) => {
-            const end = e.currentTarget.value.length;
-            e.currentTarget.setSelectionRange(end, end);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") e.currentTarget.blur();
-          }}
-          style={bodyStyleF}
-        />
+      {bodyField ? (
+        midBody ? (
+          <div style={bodyStyleF} data-frame="body">
+            {bodyField}
+          </div>
+        ) : (
+          bodyField
+        )
       ) : (
         <div
           data-anim="body"
