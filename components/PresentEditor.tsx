@@ -214,6 +214,18 @@ const CSS = `
 .ap-fd-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px}
 .ap-fd-dl dt{color:#5a4e9a;font-weight:600}
 .ap-fd-dl dd{margin:0;word-break:break-word}
+.ap-find{display:flex;flex-direction:column;gap:10px}
+.ap-find label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#5a4e9a}
+.ap-find input[type="text"]{padding:7px 10px;border:1px solid #bdb4ea;border-radius:8px;font-size:14px;color:#1B1450}
+.ap-find .ap-find-case{flex-direction:row;align-items:center;gap:8px;font-weight:500}
+.ap-find-count{margin:0;font-size:13px;color:#5a4e9a}
+.ap-find-row{display:flex;align-items:center;gap:6px}
+.ap-find-row .ap-menu-item{flex:1;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.ap-find-where{font-size:12px;font-weight:700;color:#F26A21}
+.ap-find-snip{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ap-find-go{border:1px solid rgba(255,199,44,.6);border-radius:8px;padding:6px 12px;background:linear-gradient(160deg,#33268A,#1B1450);color:#FFD24A;font-size:13px;cursor:pointer}
+.ap-find-go:hover:not(:disabled){background:linear-gradient(135deg,#FF7A2B,#FFC72C);color:#1B1450}
+.ap-find-go:disabled{opacity:.45;cursor:default}
 .ap-menu-item:hover{background:linear-gradient(90deg,rgba(242,106,33,.18),rgba(255,199,44,.32))}
 @media (prefers-reduced-motion:reduce){.ap-btn{transition:none}.ap-btn:hover:not(:disabled){transform:none}}
 .ap-select{height:32px;border:1px solid #cfe3d5;border-radius:8px;background:#fff;padding:0 8px;font-size:13px;color:#0F1F17}
@@ -1523,6 +1535,163 @@ function deckStats(deck: Deck) {
   return { slides: deck.slides.length, objects, words: wordCount };
 }
 
+interface FindHit {
+  slide: number;
+  field: "title" | "body" | "more" | "notes" | "object";
+  label: string;
+  id?: string;
+  snippet: string;
+  count: number;
+}
+
+function indexOfFind(text: string, find: string, matchCase: boolean, from = 0) {
+  if (!find) return -1;
+  const lower = !matchCase && text.toLowerCase().length === text.length && find.toLowerCase().length === find.length;
+  return lower ? text.toLowerCase().indexOf(find.toLowerCase(), from) : text.indexOf(find, from);
+}
+
+function replaceInText(text: string, find: string, repl: string, matchCase: boolean) {
+  let out = "";
+  let i = 0;
+  let count = 0;
+  for (;;) {
+    const at = indexOfFind(text, find, matchCase, i);
+    if (at < 0) break;
+    out += text.slice(i, at) + repl;
+    i = at + find.length;
+    count += 1;
+  }
+  return { text: out + text.slice(i), count };
+}
+
+function findHits(deck: Deck, find: string, matchCase: boolean): FindHit[] {
+  const hits: FindHit[] = [];
+  if (!find) return hits;
+  const add = (slide: number, field: FindHit["field"], label: string, text: string, id?: string) => {
+    const count = replaceInText(text, find, "", matchCase).count;
+    if (!count) return;
+    const at = Math.max(0, indexOfFind(text, find, matchCase));
+    const flat = text.slice(Math.max(0, at - 24), at + find.length + 40).split("\n").join(" ");
+    hits.push({ slide, field, label, id, snippet: flat, count });
+  };
+  deck.slides.forEach((sl, i) => {
+    add(i, "title", "Title", sl.title);
+    add(i, "body", "Text", sl.body.join("\n"));
+    if (sl.more) add(i, "more", "Extra text", sl.more.map((col) => col.join("\n")).join("\n"));
+    add(i, "notes", "Notes", sl.notes);
+    sl.elements.forEach((el) => {
+      if (el.text) add(i, "object", el.name || "Object", el.text, el.id);
+    });
+  });
+  return hits;
+}
+
+function replaceInDeck(deck: Deck, find: string, repl: string, matchCase: boolean, only?: FindHit): Deck {
+  let next = deck;
+  const r = (text: string) => replaceInText(text, find, repl, matchCase).text;
+  deck.slides.forEach((sl, i) => {
+    if (only && only.slide !== i) return;
+    const want = (field: FindHit["field"]) => !only || only.field === field;
+    const patch: { title?: string; body?: string[]; more?: string[][]; notes?: string } = {};
+    if (want("title") && r(sl.title) !== sl.title) patch.title = r(sl.title);
+    if (want("body")) {
+      const nb = sl.body.map(r);
+      if (nb.join("\n") !== sl.body.join("\n")) patch.body = nb;
+    }
+    if (want("more") && sl.more) {
+      const nm = sl.more.map((col) => col.map(r));
+      if (JSON.stringify(nm) !== JSON.stringify(sl.more)) patch.more = nm;
+    }
+    if (want("notes") && r(sl.notes) !== sl.notes) patch.notes = r(sl.notes);
+    if (Object.keys(patch).length > 0) next = updateSlide(next, i, patch);
+    if (want("object")) {
+      for (const el of sl.elements) {
+        if (!el.text || (only && only.id !== el.id)) continue;
+        const nt = r(el.text);
+        if (nt !== el.text) next = updateElement(next, i, el.id, { text: nt });
+      }
+    }
+  });
+  return next;
+}
+
+function FindDialog({
+  deck,
+  replaceMode,
+  find,
+  repl,
+  matchCase,
+  onFind,
+  onRepl,
+  onCase,
+  onGo,
+  onReplaceHit,
+  onReplaceAll,
+  onClose,
+}: {
+  deck: Deck;
+  replaceMode: boolean;
+  find: string;
+  repl: string;
+  matchCase: boolean;
+  onFind: (v: string) => void;
+  onRepl: (v: string) => void;
+  onCase: (v: boolean) => void;
+  onGo: (hit: FindHit) => void;
+  onReplaceHit: (hit: FindHit) => void;
+  onReplaceAll: () => void;
+  onClose: () => void;
+}) {
+  const hits = findHits(deck, find, matchCase);
+  const total = hits.reduce((n, h) => n + h.count, 0);
+  return (
+    <FileDialog title={replaceMode ? "Find and Replace" : "Find"} onClose={onClose}>
+      <div className="ap-find">
+        <label>
+          Find
+          <input type="text" value={find} onChange={(e) => onFind(e.target.value)} />
+        </label>
+        {replaceMode ? (
+          <label>
+            Replace with
+            <input type="text" value={repl} onChange={(e) => onRepl(e.target.value)} />
+          </label>
+        ) : null}
+        <label className="ap-find-case">
+          <input type="checkbox" checked={matchCase} onChange={(e) => onCase(e.target.checked)} />
+          Match case
+        </label>
+        {replaceMode ? (
+          <button type="button" className="ap-find-go" disabled={total === 0} onClick={onReplaceAll}>
+            Replace all
+          </button>
+        ) : null}
+        <p className="ap-find-count">
+          {find ? (total === 0 ? "No matches" : total + " matches in " + hits.length + " places") : "Type to search all slides, notes and shape text."}
+        </p>
+        <ul className="ap-fd-list">
+          {hits.slice(0, 60).map((h) => (
+            <li key={h.slide + h.field + (h.id ?? "")} className="ap-find-row">
+              <button type="button" className="ap-menu-item" onClick={() => onGo(h)}>
+                <span className="ap-find-where">
+                  Slide {h.slide + 1} · {h.label}
+                </span>
+                <span className="ap-find-snip">{h.snippet}</span>
+              </button>
+              {replaceMode ? (
+                <button type="button" className="ap-find-go" onClick={() => onReplaceHit(h)}>
+                  Replace
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {hits.length > 60 ? <p className="ap-find-count">Showing the first 60 places.</p> : null}
+      </div>
+    </FileDialog>
+  );
+}
+
 function MenuItem({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
   return (
     <button type="button" role="menuitem" className="ap-menu-item" onClick={onClick}>
@@ -1792,6 +1961,11 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
   const openRef = useRef<HTMLInputElement>(null);
   const closeFileDialog = useCallback(() => setFileDialog(null), []);
   const router = useRouter();
+  const [findMode, setFindMode] = useState<"find" | "replace" | null>(null);
+  const [findText, setFindText] = useState("");
+  const [replText, setReplText] = useState("");
+  const [matchCase, setMatchCase] = useState(false);
+  const closeFind = useCallback(() => setFindMode(null), []);
   const shapesBtnRef = useRef<HTMLButtonElement>(null);
   const shapesPopRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -2009,6 +2183,34 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
     dispatch({ type: "edit", update, key, now: Date.now() });
   }, []);
   const closeShow = useCallback(() => setShow(null), []);
+  const duplicateSelected = () => {
+    const copy = cloneElement(selected);
+    if (!copy) return;
+    edit((d) => addElement(d, active, copy));
+    setSelectedId(copy.id);
+  };
+  const selectNext = (step: number) => {
+    const els = slide.elements;
+    if (els.length === 0) return;
+    const at = els.findIndex((el) => el.id === selectedId);
+    const to = at < 0 ? (step > 0 ? 0 : els.length - 1) : (at + step + els.length) % els.length;
+    setSelectedId(els[to].id);
+  };
+  const goToHit = (hit: FindHit) => {
+    setIndex(hit.slide);
+    setSelectedId(hit.id ?? null);
+    setFindMode(null);
+  };
+  const replaceHit = (hit: FindHit) => {
+    edit((d) => replaceInDeck(d, findText, replText, matchCase, hit));
+    flash("Replaced " + hit.count + (hit.count === 1 ? " match" : " matches"));
+  };
+  const replaceAll = () => {
+    const total = findHits(deck, findText, matchCase).reduce((n, h) => n + h.count, 0);
+    if (total === 0) return;
+    edit((d) => replaceInDeck(d, findText, replText, matchCase));
+    flash("Replaced " + total + (total === 1 ? " match" : " matches"));
+  };
   const commitRename = (value: string) => {
     const r = renaming;
     setRenaming(null);
@@ -2869,6 +3071,12 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
     } else if (mod && k === "s") {
       e.preventDefault();
       void saveNow();
+    } else if (mod && k === "f") {
+      e.preventDefault();
+      setFindMode("find");
+    } else if (mod && k === "h") {
+      e.preventDefault();
+      setFindMode("replace");
     } else if (mod && k === "p") {
       e.preventDefault();
       setPrinting(true);
@@ -3012,6 +3220,15 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
             items: [
               { label: "Undo", shortcut: "Ctrl+Z", disabled: state.past.length === 0, onClick: () => dispatch({ type: "undo" }) },
               { label: "Redo", shortcut: "Ctrl+Y", disabled: state.future.length === 0, onClick: () => dispatch({ type: "redo" }) },
+              { label: "Cut", shortcut: "Ctrl+X", dividerBefore: true, disabled: !selected, onClick: () => copySelected(true) },
+              { label: "Copy", shortcut: "Ctrl+C", disabled: !selected, onClick: () => copySelected(false) },
+              { label: "Paste", shortcut: "Ctrl+V", disabled: !clip, onClick: () => pasteClip() },
+              { label: "Duplicate object", disabled: !selected, onClick: () => duplicateSelected() },
+              { label: "Delete", shortcut: "Delete", disabled: !selected, onClick: () => removeSelected() },
+              { label: "Select next object", dividerBefore: true, disabled: slide.elements.length === 0, onClick: () => selectNext(1) },
+              { label: "Select previous object", disabled: slide.elements.length === 0, onClick: () => selectNext(-1) },
+              { label: "Find…", shortcut: "Ctrl+F", dividerBefore: true, onClick: () => setFindMode("find") },
+              { label: "Find and Replace…", shortcut: "Ctrl+H", onClick: () => setFindMode("replace") },
             ],
           },
           {
@@ -4311,6 +4528,22 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
             <dd>{saveError ? "Not saved" : pending ? "Saving…" : "Saved on this device"}</dd>
           </dl>
         </FileDialog>
+      ) : null}
+      {findMode ? (
+        <FindDialog
+          deck={deck}
+          replaceMode={findMode === "replace"}
+          find={findText}
+          repl={replText}
+          matchCase={matchCase}
+          onFind={setFindText}
+          onRepl={setReplText}
+          onCase={setMatchCase}
+          onGo={goToHit}
+          onReplaceHit={replaceHit}
+          onReplaceAll={replaceAll}
+          onClose={closeFind}
+        />
       ) : null}
     </div>
   );

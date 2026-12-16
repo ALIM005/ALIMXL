@@ -4019,6 +4019,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/PresentEditor.tsx",
         "components/PresentMasterView.tsx",
         "components/VoiceButton.tsx",
         "components/WriteEditor.tsx",
