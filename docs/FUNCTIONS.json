@@ -4089,6 +4089,7 @@
         "lib/present-arrange.d.mts",
         "lib/present-arrange.mjs",
         "lib/present-export-plan.d.mts",
+        "lib/present-export-plan.mjs",
         "lib/present-masters.mjs",
         "lib/present-model.d.mts",
         "lib/present-model.mjs",
