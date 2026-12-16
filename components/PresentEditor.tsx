@@ -49,7 +49,7 @@ import { TRANSITIONS, defaultVariant, runTransition, speedSeconds, transitionPre
 import { SOUNDS, playSound, startSound } from "../lib/present-sound.mjs";
 import { GAP_OPTIONS, INDENT_OPTIONS, LINE_OPTIONS, SPACING_OPTIONS, clearRolePatch, extraCss, justifyFor, pxToCqw } from "../lib/present-text-extra.mjs";
 import { BACKGROUND_KINDS, backgroundKind, slideBackgroundStyle } from "../lib/present-slide-bg.mjs";
-import { elementFx, elementTransform } from "../lib/present-fx.mjs";
+import { elementFx, elementTransform, shapeTextColor } from "../lib/present-fx.mjs";
 import { footerLabels, setFooter, setMasterStyle } from "../lib/present-master-view.mjs";
 import { applyMasterDesign } from "../lib/present-master-apply.mjs";
 import type { FooterText } from "../lib/present-master-view.mjs";
@@ -415,6 +415,7 @@ export function SlideView({
   onFrames,
   onContext,
   footer,
+  onElementText,
 }: {
   size?: SlideSize;
   slide: Slide;
@@ -431,8 +432,10 @@ export function SlideView({
   onFrames?: (patch: Frames, key: string) => void;
   onContext?: (target: SlideMenuTarget, x: number, y: number) => void;
   footer?: FooterText;
+  onElementText?: (id: string, text: string) => void;
 }) {
   const [editingBody, setEditingBody] = useState(false);
+  const [editingText, setEditingText] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
   const fdrag = useRef<FrameDrag | null>(null);
@@ -695,6 +698,59 @@ export function SlideView({
     drag.current = null;
   };
 
+  const shapeText = (el: SlideElement) => {
+    if (el.type !== "shape" || el.kind === "line") return null;
+    const editing = editable && editingText === el.id;
+    if (!editing && !el.text) return null;
+    const font: CSSProperties = {
+      fontSize: (2.4 * ((el.textSize ?? 100) / 100)).toFixed(2) + "cqw",
+      lineHeight: 1.25,
+      color: shapeTextColor(el),
+      fontWeight: el.textBold ? 700 : 400,
+      fontStyle: el.textItalic ? "italic" : "normal",
+      textAlign: el.textAlign ?? "center",
+      whiteSpace: "pre-wrap",
+      wordBreak: "break-word",
+      ...(rs.bodyFont ? { fontFamily: rs.bodyFont } : {}),
+    };
+    const counter = [el.flipH ? "scaleX(-1)" : "", el.flipV ? "scaleY(-1)" : ""].filter(Boolean).join(" ");
+    const grow = (t: HTMLTextAreaElement) => {
+      t.style.height = "auto";
+      t.style.height = t.scrollHeight + "px";
+    };
+    return (
+      <div
+        style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: "5%", boxSizing: "border-box", overflow: "hidden", pointerEvents: editing ? "auto" : "none", transform: counter || undefined }}
+      >
+        {editing ? (
+          <textarea
+            autoFocus
+            rows={1}
+            aria-label="Shape text"
+            value={el.text ?? ""}
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Escape") e.currentTarget.blur();
+            }}
+            onFocus={(e) => {
+              grow(e.currentTarget);
+              const end = e.currentTarget.value.length;
+              e.currentTarget.setSelectionRange(end, end);
+            }}
+            onChange={(e) => {
+              onElementText?.(el.id, e.target.value);
+              grow(e.currentTarget);
+            }}
+            onBlur={() => setEditingText(null)}
+            style={{ ...font, width: "100%", background: "transparent", border: 0, outline: 0, resize: "none", padding: 0, overflow: "hidden" }}
+          />
+        ) : (
+          <div style={{ ...font, width: "100%" }}>{el.text}</div>
+        )}
+      </div>
+    );
+  };
   const elementNodes = (slide.elements ?? []).map((el) => {
     const picked = editable && el.id === selectedId;
     return (
@@ -715,6 +771,7 @@ export function SlideView({
         onPointerMove={editable ? moveDrag : undefined}
         onPointerUp={editable ? endDrag : undefined}
         onPointerCancel={editable ? endDrag : undefined}
+        onDoubleClick={editable && el.type === "shape" && el.kind !== "line" ? () => setEditingText(el.id) : undefined}
         style={{
           position: "absolute",
           left: `${(el.x / SLIDE_WIDTH) * 100}%`,
@@ -728,9 +785,12 @@ export function SlideView({
         }}
       >
         {el.type === "shape" ? (
+          <>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: "100%", height: "100%", display: "block", pointerEvents: "none", overflow: "visible", ...elementFx(el) }}>
             <ShapeGlyph kind={el.kind} fill={el.fill} stroke={el.stroke} strokeWidth={el.strokeWidth} />
           </svg>
+          {shapeText(el)}
+          </>
         ) : (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2156,6 +2216,45 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             <NumberField label="Transparency %" value={(1 - (el.opacity ?? 1)) * 100} min={0} max={95} onCommit={(n) => patchSelected({ opacity: 1 - n / 100 }, "opacity")} />
           </>,
         )}
+        {isShape && el.kind !== "line"
+          ? section(
+              "etext",
+              "Text",
+              <>
+                <textarea
+                  className="ap-sel"
+                  rows={3}
+                  maxLength={500}
+                  aria-label="Shape text"
+                  placeholder="Type text for this shape"
+                  value={el.text ?? ""}
+                  onChange={(e) => patchSelected({ text: e.target.value }, "text")}
+                  style={{ width: "100%", boxSizing: "border-box", resize: "vertical" }}
+                />
+                <div className="ap-prop">
+                  <span>Style</span>
+                  <div className="ap-seg" style={{ alignItems: "center", flexWrap: "wrap" }}>
+                    {toggleBtn(<span style={{ fontWeight: 700 }}>B</span>, "Shape text bold", el.textBold === true, () => patchSelected({ textBold: !el.textBold }, "textBold"))}
+                    {toggleBtn(<span style={{ fontStyle: "italic" }}>I</span>, "Shape text italic", el.textItalic === true, () => patchSelected({ textItalic: !el.textItalic }, "textItalic"))}
+                    <span className="ap-seg-sep" aria-hidden />
+                    {toggleBtn(<AlignLeft size={15} aria-hidden />, "Shape text align left", el.textAlign === "left", () => patchSelected({ textAlign: "left" }, "textAlign"))}
+                    {toggleBtn(<AlignCenter size={15} aria-hidden />, "Shape text align centre", !el.textAlign, () => patchSelected({ textAlign: "center" }, "textAlign"))}
+                    {toggleBtn(<AlignRight size={15} aria-hidden />, "Shape text align right", el.textAlign === "right", () => patchSelected({ textAlign: "right" }, "textAlign"))}
+                  </div>
+                </div>
+                <div className="ap-prop">
+                  <span>Colour</span>
+                  <span className="ap-prop-row">
+                    <ColorField label="Shape text colour" value={shapeTextColor(el)} themeColors={themeColors} onChange={(c) => patchSelected({ textColor: c }, "textColor")} />
+                    <button type="button" className="ap-mini" disabled={!el.textColor} onClick={() => patchSelected({ textColor: null }, "textColor")}>
+                      Auto
+                    </button>
+                  </span>
+                </div>
+                <NumberField label="Size %" value={el.textSize ?? 100} min={40} max={400} onCommit={(n) => patchSelected({ textSize: n }, "textSize")} />
+              </>,
+            )
+          : null}
         {isShape
           ? section(
               "eline",
@@ -2823,6 +2922,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               }}
               onSelect={setSelectedId}
               onElementChange={(id, patch, key) => edit((d) => updateElement(d, active, id, patch), key)}
+              onElementText={(id, text) => edit((d) => updateElement(d, active, id, { text }), `text:${id}`)}
               onContext={openMenu}
               onFrames={(patch, key) => edit((d) => (Object.keys(patch) as FrameRole[]).reduce((acc, role) => setSlideFrame(acc, active, role, patch[role] ?? null), d), key)}
               onTitle={(title) => edit((d) => updateSlide(d, active, { title }), `title:${slide.id}`)}

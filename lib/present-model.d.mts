@@ -141,6 +141,12 @@ export interface SlideElement {
   flipH?: boolean;
   flipV?: boolean;
   shadow?: boolean;
+  text?: string;
+  textColor?: string;
+  textSize?: number;
+  textBold?: boolean;
+  textItalic?: boolean;
+  textAlign?: "left" | "right";
 }
 
 export type TransitionType = TransitionId;
@@ -225,7 +231,7 @@ export function updateElement(
   deck: Deck,
   index: number,
   id: string,
-  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string; fill?: string; name?: string; stroke?: string | null; strokeWidth?: number | null; opacity?: number | null; rotation?: number | null; flipH?: boolean | null; flipV?: boolean | null; shadow?: boolean | null },
+  patch: { x?: number; y?: number; w?: number; h?: number; alt?: string; fill?: string; name?: string; stroke?: string | null; strokeWidth?: number | null; opacity?: number | null; rotation?: number | null; flipH?: boolean | null; flipV?: boolean | null; shadow?: boolean | null; text?: string | null; textColor?: string | null; textSize?: number | null; textBold?: boolean | null; textItalic?: boolean | null; textAlign?: "left" | "center" | "right" | null },
 ): Deck;
 export function deleteElement(deck: Deck, index: number, id: string): Deck;
 export function sanitizeDeck(input: unknown): { ok: true; deck: Deck } | { ok: false; message: string };
