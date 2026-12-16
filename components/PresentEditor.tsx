@@ -301,7 +301,7 @@ const CSS = `
 .ap-segbtn:hover{background:#cfe3d5}
 .ap-segbtn[aria-pressed="true"]{background:#107C41;border-color:#107C41;color:#fff}
 .ap-stage{container-type:size;align-items:stretch}
-.ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 96px) * var(--ap-ratio,1.7778))) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
+.ap-canvas,.ap-notes{flex:none;width:calc(max(280px,min(100cqw,(100cqh - 96px) * var(--ap-ratio,1.7778) * var(--ap-boost,1))) * var(--ap-zoom,1));max-width:none;min-width:0;margin-inline:auto}
 .ap-zoom{order:3;display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:#fff}
 .ap-zoom span{min-width:42px;text-align:center}
 .ap-zoom-fit{height:22px;padding:0 10px;border:1px solid rgba(255,255,255,.5);border-radius:6px;background:transparent;color:#fff;font:inherit;font-size:12px;cursor:pointer}
@@ -2901,7 +2901,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
           {thumbsOpen ? <ChevronsLeft size={14} /> : <ChevronsRight size={14} />}
         </button>
 
-        <section className="ap-stage" style={{ "--ap-zoom": zoom } as CSSProperties}>
+        <section className="ap-stage" style={{ "--ap-zoom": zoom, "--ap-boost": 1 + 0.15 * ((thumbsOpen ? 0 : 1) + (dockOpen ? 0 : 1)) } as CSSProperties}>
           {masterView ? (
             <div className="ap-canvas">
               <MasterCanvas theme={theme} size={size} masterStyle={deck.masterStyle} footer={deck.footer} active={masterFrame} onRole={setMasterFrame} onFooter={(patch) => edit((d) => setFooter(d, patch), "footer")} />
