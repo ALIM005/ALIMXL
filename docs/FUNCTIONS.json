@@ -720,6 +720,7 @@
         "app/page.tsx",
         "lib/currency.ts",
         "lib/formula-core.mjs",
+        "lib/present-style-presets.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -1783,6 +1784,7 @@
         "lib/formula-lambda-spill.mjs",
         "lib/present-layouts.mjs",
         "lib/present-model.mjs",
+        "lib/present-style-presets.mjs",
         "lib/present-style.mjs",
         "lib/write-docx.ts",
         "scripts/generate-result-sheets.mjs"
@@ -2782,6 +2784,8 @@
         "lib/present-export-plan.d.mts",
         "lib/present-export-plan.mjs",
         "lib/present-masters.mjs",
+        "lib/present-style-presets.d.mts",
+        "lib/present-style-presets.mjs",
         "lib/present-style.d.mts",
         "lib/present-style.mjs",
         "lib/print-i18n.ts",
@@ -2982,6 +2986,7 @@
         "lib/present-colors.mjs",
         "lib/present-export-plan.mjs",
         "lib/present-model.mjs",
+        "lib/present-style-presets.mjs",
         "lib/present-transition-xml.mjs",
         "lib/print-layout.ts",
         "lib/share-mail.mjs",
@@ -4058,6 +4063,8 @@
         "lib/formula-core.mjs",
         "lib/present-export-plan.d.mts",
         "lib/present-masters.mjs",
+        "lib/present-style-presets.d.mts",
+        "lib/present-style-presets.mjs",
         "lib/present-style.d.mts",
         "lib/present-style.mjs",
         "lib/print-i18n.ts",
@@ -4384,6 +4391,7 @@
         "lib/formula-lambda-core.mjs",
         "lib/local-workbooks.ts",
         "lib/missing-features.mjs",
+        "lib/present-style-presets.mjs",
         "lib/print-i18n.ts",
         "lib/print-pages.ts",
         "lib/spill-functions.mjs",
@@ -4784,6 +4792,7 @@
         "lib/present-masters.d.mts",
         "lib/present-masters.mjs",
         "lib/present-showcase.mjs",
+        "lib/present-style-presets.mjs",
         "lib/write-docx.ts",
         "lib/xlsx-format-io.mjs",
         "scripts/generate-result-sheets.mjs"

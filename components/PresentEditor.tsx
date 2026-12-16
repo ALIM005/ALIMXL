@@ -5,7 +5,7 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold as BoldIcon, Ita
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Circle, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Square, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_WIDTH,
@@ -39,6 +39,10 @@ import { exportPptx } from "../lib/present-export";
 import { fileToPicture } from "../lib/present-image";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
+import { DRAWING_STYLES, STYLE_FILTERS, STYLE_PRESETS, buildRows, captureDrawingStyle, captureTextPreset, cleanCustomStyles, drawingMatches, drawingPatch, presetPatch, presetPreview, textMatches, MAX_CUSTOM_STYLES } from "../lib/present-style-presets.mjs";
+import type { StyleItem } from "../lib/present-style-presets.mjs";
+import { GALLERY_GROUPS, GALLERY_ITEMS, galleryGeometry } from "../lib/present-gallery.mjs";
+import type { GalleryItem } from "../lib/present-gallery.mjs";
 import { Palette } from "lucide-react";
 import { Sparkles } from "lucide-react";
 import { masterBackgroundStyle } from "../lib/present-masters.mjs";
@@ -1247,6 +1251,8 @@ function NavRename({ initial, label, onCommit, onCancel }: { initial: string; la
 
 const PANEL_ICONS: Record<string, ReactNode> = {
   properties: <SlidersHorizontal size={18} />,
+  styles: <Paintbrush size={18} />,
+  gallery: <Images size={18} />,
   shapes: <ShapesIcon size={18} />,
   navigator: <Compass size={18} />,
   transition: <Layers size={18} />,
@@ -1457,6 +1463,30 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       window.localStorage.setItem("alimxl-present-dock", JSON.stringify({ open: dockOpen, width: dockWidth, sections, thumbs: thumbsOpen, panel }));
     } catch {}
   }, [dockOpen, dockWidth, sections, thumbsOpen, panel]);
+  const [stylesTab, setStylesTab] = useState<"presentation" | "drawing">("presentation");
+  const [styleFilter, setStyleFilter] = useState("all");
+  const [styleHier, setStyleHier] = useState(false);
+  const [stylePreview, setStylePreview] = useState(true);
+  const [customStyles, setCustomStyles] = useState<StyleItem[]>([]);
+  const [styleName, setStyleName] = useState("");
+  const [styleSel, setStyleSel] = useState<string | null>(null);
+  const stylesReady = useRef(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      stylesReady.current = true;
+      try {
+        const saved = window.localStorage.getItem("alimxl-present-styles");
+        if (saved) setCustomStyles(cleanCustomStyles(JSON.parse(saved)));
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!stylesReady.current) return;
+    try {
+      window.localStorage.setItem("alimxl-present-styles", JSON.stringify(customStyles));
+    } catch {}
+  }, [customStyles]);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -1532,6 +1562,59 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
   const size = getSlideSize(deck);
   const curStyle = resolveTextStyle(slide, theme);
   const setStyle = (patch: TextStylePatch) => edit((d) => setSlideTextStyle(d, active, patch), "ts:" + slide.id + ":" + Object.keys(patch).join(","));
+  const drawingMode = stylesTab === "drawing";
+  const selectedShape = selected && selected.type === "shape" ? selected : null;
+  const canApplyStyle = drawingMode ? !!selectedShape : !!activeFrame;
+  const styleItems: StyleItem[] = drawingMode
+    ? [...DRAWING_STYLES, ...customStyles.filter((c) => c.kind === "drawing")]
+    : [...STYLE_PRESETS, ...customStyles.filter((c) => c.kind !== "drawing")];
+  const styleRows = buildRows(styleItems, {
+    hierarchical: styleHier,
+    filter: styleFilter,
+    isApplied: (item) => (drawingMode ? drawingMatches(item, selectedShape) : !!activeFrame && textMatches(item, activeFrame, slide.textStyle)),
+  });
+  const applyStyle = (item: StyleItem) => {
+    setStyleSel(item.id);
+    if (drawingMode) {
+      if (selectedShape) edit((d) => updateElement(d, active, selectedShape.id, drawingPatch(item)), "style:" + selectedShape.id);
+    } else if (activeFrame) {
+      setStyle(presetPatch(item, activeFrame));
+    }
+  };
+  const captureStyle = (label: string, id: string): StyleItem | null => {
+    if (drawingMode) return selectedShape ? captureDrawingStyle(selectedShape, label, id) : null;
+    return activeFrame ? captureTextPreset(slide.textStyle, activeFrame, label, id) : null;
+  };
+  const createStyle = () => {
+    const label = styleName.trim().slice(0, 40);
+    const lastId = customStyles.reduce((max, c) => {
+      const n = parseInt(c.id.slice(2), 36);
+      return Number.isFinite(n) ? Math.max(max, n) : max;
+    }, 0);
+    const id = "c-" + (lastId + 1).toString(36);
+    const item = label ? captureStyle(label, id) : null;
+    if (!item) return;
+    setCustomStyles((list) => [...list, item].slice(0, MAX_CUSTOM_STYLES));
+    setStyleName("");
+    setStyleSel(id);
+  };
+  const updateStyle = () => {
+    const current = customStyles.find((c) => c.id === styleSel);
+    const item = current ? captureStyle(current.label, current.id) : null;
+    if (!current || !item) return;
+    setCustomStyles((list) => list.map((c) => (c.id === current.id ? item : c)));
+  };
+  const deleteStyle = () => {
+    if (!styleSel) return;
+    setCustomStyles((list) => list.filter((c) => c.id !== styleSel));
+    setStyleSel(null);
+  };
+  const selectedCustom = customStyles.some((c) => c.id === styleSel);
+  const insertGallery = (entry: GalleryItem) => {
+    const element = { ...createShapeElement(entry.kind as ShapeKind, entry.fill), ...galleryGeometry(entry, size) };
+    edit((d) => addElement(d, active, element));
+    setSelectedId(element.id);
+  };
   const heroLayout = slide.layout === "title" && !!theme.hero;
   const titleAlignNow =
     curStyle.titleAlign ?? (!["title", "content", "section"].includes(slide.layout) ? "left" : heroLayout || slide.layout === "section" ? "left" : "center");
@@ -2220,6 +2303,120 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
               )}
             </DockSection>
               </>
+            ) : null}
+            {panel === "styles" ? (
+              <section className="ap-dsec" aria-label="Styles">
+                <div className="ap-dsec-b">
+                  <div role="tablist" aria-label="Style type" style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+                    <button type="button" role="tab" aria-selected={!drawingMode} className="ap-mini" style={{ flex: 1, fontWeight: drawingMode ? 400 : 700, outline: drawingMode ? undefined : "2px solid #1A73E8" }} onClick={() => { setStylesTab("presentation"); setStyleSel(null); }}>
+                      Presentation Styles
+                    </button>
+                    <button type="button" role="tab" aria-selected={drawingMode} className="ap-mini" style={{ flex: 1, fontWeight: drawingMode ? 700 : 400, outline: drawingMode ? "2px solid #1A73E8" : undefined }} onClick={() => { setStylesTab("drawing"); setStyleSel(null); }}>
+                      Drawing Styles
+                    </button>
+                  </div>
+                  <div style={{ display: "grid", gap: 6, marginBottom: 8 }}>
+                    <input type="text" value={styleName} maxLength={40} placeholder="New style name" aria-label="New style name" onChange={(e) => setStyleName(e.target.value)} style={{ width: "100%", boxSizing: "border-box" }} />
+                    <div className="ap-prop-row">
+                      <button type="button" className="ap-mini" disabled={!styleName.trim() || !canApplyStyle} title="Create a style from the selected frame or shape" onClick={createStyle}>
+                        New from selection
+                      </button>
+                      <button type="button" className="ap-mini" disabled={!selectedCustom || !canApplyStyle} title="Overwrite the chosen custom style with the selection" onClick={updateStyle}>
+                        Update
+                      </button>
+                      <button type="button" className="ap-mini" disabled={!selectedCustom} onClick={deleteStyle}>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                  <select value={styleFilter} aria-label="Filter styles" onChange={(e) => setStyleFilter(e.target.value)} style={{ width: "100%", marginBottom: 6 }}>
+                    {STYLE_FILTERS.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div style={{ display: "flex", gap: 14, marginBottom: 8 }}>
+                    <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <input type="checkbox" checked={styleHier} onChange={(e) => setStyleHier(e.target.checked)} />
+                      Hierarchical
+                    </label>
+                    <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <input type="checkbox" checked={stylePreview} onChange={(e) => setStylePreview(e.target.checked)} />
+                      Preview
+                    </label>
+                  </div>
+                  <div style={{ display: "grid", gap: 6 }}>
+                    {styleRows.map(({ item, level }) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="ap-mini"
+                        title={canApplyStyle ? "Apply " + item.label : item.label}
+                        onClick={() => applyStyle(item)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          width: "100%",
+                          boxSizing: "border-box",
+                          textAlign: "left",
+                          marginLeft: level * 12,
+                          maxWidth: "calc(100% - " + level * 12 + "px)",
+                          outline: styleSel === item.id ? "2px solid #1A73E8" : undefined,
+                          ...(stylePreview && !drawingMode ? presetPreview(item) : {}),
+                        }}
+                      >
+                        {drawingMode && stylePreview ? (
+                          <span aria-hidden="true" style={{ flex: "none", width: 20, height: 12, borderRadius: 3, background: item.fill ?? "#1A73E8", border: item.stroke ? Math.min(3, item.strokeWidth ?? 3) + "px solid " + item.stroke : "1px solid rgba(0,0,0,0.15)" }} />
+                        ) : null}
+                        <span>{item.label}</span>
+                      </button>
+                    ))}
+                    {styleRows.length === 0 ? <p className="ap-hint">No styles match this filter.</p> : null}
+                  </div>
+                  <p className="ap-hint">
+                    {canApplyStyle
+                      ? "Click a style to apply it."
+                      : drawingMode
+                        ? "Select a shape on the slide first, then choose a style."
+                        : "Click the title or text on the slide first, then choose a style."}
+                  </p>
+                </div>
+              </section>
+            ) : null}
+            {panel === "gallery" ? (
+              <section className="ap-dsec" aria-label="Gallery">
+                <div className="ap-dsec-b">
+                  {GALLERY_GROUPS.map((group, gi) => (
+                    <details key={group.id} className="ap-shcat" open={gi < 2}>
+                      <summary>{group.label}</summary>
+                      <div className="ap-shgrid">
+                        {GALLERY_ITEMS.filter((entry) => entry.group === group.id).map((entry) => (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            className="ap-shbtn"
+                            title={"Insert " + entry.label.toLowerCase()}
+                            aria-label={"Insert " + entry.label.toLowerCase()}
+                            onClick={() => insertGallery(entry)}
+                          >
+                            <svg viewBox="-8 -8 116 133" width="28" height="28" aria-hidden="true">
+                              <ShapeGlyph kind={entry.kind as ShapeKind} fill={entry.fill} preview />
+                            </svg>
+                          </button>
+                        ))}
+                      </div>
+                    </details>
+                  ))}
+                  <div className="ap-prop-row">
+                    <button type="button" className="ap-mini" onClick={() => fileRef.current?.click()}>
+                      Add picture…
+                    </button>
+                  </div>
+                  <p className="ap-hint">Click an item to add it to the slide.</p>
+                </div>
+              </section>
             ) : null}
             {panel === "shapes" ? (
               <section className="ap-dsec" aria-label="Shapes">
