@@ -41,8 +41,8 @@ import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
 import { DRAWING_STYLES, STYLE_FILTERS, STYLE_PRESETS, buildRows, captureDrawingStyle, captureTextPreset, cleanCustomStyles, drawingMatches, drawingPatch, presetPatch, presetPreview, textMatches, MAX_CUSTOM_STYLES } from "../lib/present-style-presets.mjs";
 import type { StyleItem } from "../lib/present-style-presets.mjs";
-import { GALLERY_GROUPS, GALLERY_ITEMS, galleryGeometry } from "../lib/present-gallery.mjs";
-import type { GalleryItem } from "../lib/present-gallery.mjs";
+import { GALLERY_GROUPS, GALLERY_ITEMS, MAX_CUSTOM_THEMES, MAX_THEME_ITEMS, captureGalleryItem, cleanCustomThemes, filterGallery, galleryGeometry } from "../lib/present-gallery.mjs";
+import type { CustomTheme, GalleryItem } from "../lib/present-gallery.mjs";
 import { Palette } from "lucide-react";
 import { Sparkles } from "lucide-react";
 import { masterBackgroundStyle } from "../lib/present-masters.mjs";
@@ -1249,6 +1249,15 @@ function NavRename({ initial, label, onCommit, onCancel }: { initial: string; la
   );
 }
 
+function nextSerial(ids: string[], marker: string): number {
+  return (
+    ids.reduce((max, id) => {
+      const n = parseInt(id.slice(id.lastIndexOf(marker) + marker.length), 36);
+      return Number.isFinite(n) ? Math.max(max, n) : max;
+    }, 0) + 1
+  );
+}
+
 const PANEL_ICONS: Record<string, ReactNode> = {
   properties: <SlidersHorizontal size={18} />,
   styles: <Paintbrush size={18} />,
@@ -1487,6 +1496,29 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
       window.localStorage.setItem("alimxl-present-styles", JSON.stringify(customStyles));
     } catch {}
   }, [customStyles]);
+  const [galleryTheme, setGalleryTheme] = useState("arrows");
+  const [galleryView, setGalleryView] = useState<"icons" | "list">("icons");
+  const [galleryQuery, setGalleryQuery] = useState("");
+  const [galleryAllSlides, setGalleryAllSlides] = useState(false);
+  const [customThemes, setCustomThemes] = useState<CustomTheme[]>([]);
+  const [themeName, setThemeName] = useState("");
+  const themesReady = useRef(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      themesReady.current = true;
+      try {
+        const saved = window.localStorage.getItem("alimxl-present-gallery");
+        if (saved) setCustomThemes(cleanCustomThemes(JSON.parse(saved)));
+      } catch {}
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!themesReady.current) return;
+    try {
+      window.localStorage.setItem("alimxl-present-gallery", JSON.stringify(customThemes));
+    } catch {}
+  }, [customThemes]);
   const [index, setIndex] = useState(0);
   const [show, setShow] = useState<number | null>(null);
 
@@ -1610,11 +1642,54 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     setStyleSel(null);
   };
   const selectedCustom = customStyles.some((c) => c.id === styleSel);
+  const galleryThemes = [...GALLERY_GROUPS, ...customThemes.map((t) => ({ id: t.id, label: t.label }))];
+  const galleryPool: GalleryItem[] = [...GALLERY_ITEMS, ...customThemes.flatMap((t) => t.items)];
+  const themeId = galleryThemes.some((t) => t.id === galleryTheme) ? galleryTheme : galleryThemes[0].id;
+  const shownItems = filterGallery(galleryPool, { theme: themeId, query: galleryQuery });
+  const customTheme = customThemes.find((t) => t.id === themeId) ?? null;
   const insertGallery = (entry: GalleryItem) => {
-    const element = { ...createShapeElement(entry.kind as ShapeKind, entry.fill), ...galleryGeometry(entry, size) };
+    if (entry.background) {
+      edit((d) => (galleryAllSlides ? setAllBackgrounds(d, entry.fill) : updateSlide(d, active, { background: entry.fill })), "bg:" + slide.id);
+      return;
+    }
+    const element = {
+      ...createShapeElement(entry.kind as ShapeKind, entry.fill),
+      ...galleryGeometry(entry, size),
+      ...(entry.stroke ? { stroke: entry.stroke, strokeWidth: entry.strokeWidth } : {}),
+    };
     edit((d) => addElement(d, active, element));
     setSelectedId(element.id);
   };
+  const createTheme = () => {
+    const label = themeName.trim().slice(0, 40);
+    if (!label || customThemes.length >= MAX_CUSTOM_THEMES) return;
+    const id = "t-" + nextSerial(customThemes.map((t) => t.id), "t-").toString(36);
+    setCustomThemes((list) => [...list, { id, label, items: [] }]);
+    setGalleryTheme(id);
+    setGalleryQuery("");
+    setThemeName("");
+  };
+  const addToTheme = () => {
+    if (!customTheme || !selectedShape || !selectedShape.kind || customTheme.items.length >= MAX_THEME_ITEMS) return;
+    const id = customTheme.id + "-i" + nextSerial(customTheme.items.map((i) => i.id), "-i").toString(36);
+    const entry = captureGalleryItem(selectedShape, getShape(selectedShape.kind).label, id, customTheme.id);
+    if (!entry) return;
+    setCustomThemes((list) => list.map((t) => (t.id === customTheme.id ? { ...t, items: [...t.items, entry] } : t)));
+  };
+  const removeThemeItem = (itemId: string) => setCustomThemes((list) => list.map((t) => ({ ...t, items: t.items.filter((i) => i.id !== itemId) })));
+  const deleteTheme = () => {
+    if (!customTheme) return;
+    setCustomThemes((list) => list.filter((t) => t.id !== customTheme.id));
+    setGalleryTheme(GALLERY_GROUPS[0].id);
+  };
+  const galleryPreview = (entry: GalleryItem) =>
+    entry.background ? (
+      <span aria-hidden="true" style={{ display: "inline-block", flex: "none", width: 28, height: 20, borderRadius: 3, background: entry.fill, border: "1px solid rgba(0,0,0,0.2)" }} />
+    ) : (
+      <svg viewBox="-8 -8 116 133" width="28" height="28" aria-hidden="true">
+        <ShapeGlyph kind={entry.kind as ShapeKind} fill={entry.fill} stroke={entry.stroke} strokeWidth={entry.strokeWidth} preview />
+      </svg>
+    );
   const heroLayout = slide.layout === "title" && !!theme.hero;
   const titleAlignNow =
     curStyle.titleAlign ?? (!["title", "content", "section"].includes(slide.layout) ? "left" : heroLayout || slide.layout === "section" ? "left" : "center");
@@ -2388,28 +2463,77 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
             {panel === "gallery" ? (
               <section className="ap-dsec" aria-label="Gallery">
                 <div className="ap-dsec-b">
-                  {GALLERY_GROUPS.map((group, gi) => (
-                    <details key={group.id} className="ap-shcat" open={gi < 2}>
-                      <summary>{group.label}</summary>
-                      <div className="ap-shgrid">
-                        {GALLERY_ITEMS.filter((entry) => entry.group === group.id).map((entry) => (
-                          <button
-                            key={entry.id}
-                            type="button"
-                            className="ap-shbtn"
-                            title={"Insert " + entry.label.toLowerCase()}
-                            aria-label={"Insert " + entry.label.toLowerCase()}
-                            onClick={() => insertGallery(entry)}
-                          >
-                            <svg viewBox="-8 -8 116 133" width="28" height="28" aria-hidden="true">
-                              <ShapeGlyph kind={entry.kind as ShapeKind} fill={entry.fill} preview />
-                            </svg>
+                  <select
+                    size={6}
+                    value={themeId}
+                    aria-label="Gallery themes"
+                    onChange={(e) => {
+                      setGalleryTheme(e.target.value);
+                      setGalleryQuery("");
+                    }}
+                    style={{ width: "100%", marginBottom: 8 }}
+                  >
+                    {galleryThemes.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label} ({galleryPool.filter((i) => i.group === t.id).length})
+                      </option>
+                    ))}
+                  </select>
+                  {shownItems.some((i) => i.background) ? (
+                    <label style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 8 }}>
+                      <input type="checkbox" checked={galleryAllSlides} onChange={(e) => setGalleryAllSlides(e.target.checked)} />
+                      Apply backgrounds to all slides
+                    </label>
+                  ) : null}
+                  {shownItems.length === 0 ? (
+                    <p className="ap-hint">{galleryQuery.trim() ? "Nothing matches this search." : customTheme ? "This theme is empty. Select a shape on the slide, then press Add shape." : "Nothing here yet."}</p>
+                  ) : galleryView === "icons" ? (
+                    <div className="ap-shgrid">
+                      {shownItems.map((entry) => (
+                        <button key={entry.id} type="button" className="ap-shbtn" title={(entry.background ? "Use " : "Insert ") + entry.label.toLowerCase()} aria-label={(entry.background ? "Use " : "Insert ") + entry.label.toLowerCase()} onClick={() => insertGallery(entry)}>
+                          {galleryPreview(entry)}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ display: "grid", gap: 4 }}>
+                      {shownItems.map((entry) => (
+                        <div key={entry.id} style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                          <button type="button" className="ap-mini" onClick={() => insertGallery(entry)} style={{ flex: 1, display: "flex", alignItems: "center", gap: 8, textAlign: "left" }}>
+                            {galleryPreview(entry)}
+                            <span>{entry.label}</span>
                           </button>
-                        ))}
-                      </div>
-                    </details>
-                  ))}
+                          {customTheme ? (
+                            <button type="button" className="ap-mini" aria-label={"Remove " + entry.label} title="Remove from theme" onClick={() => removeThemeItem(entry.id)}>
+                              ×
+                            </button>
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div style={{ display: "flex", gap: 6, margin: "10px 0 6px" }}>
+                    <button type="button" className="ap-mini" aria-pressed={galleryView === "icons"} title="Icon view" onClick={() => setGalleryView("icons")} style={{ outline: galleryView === "icons" ? "2px solid #1A73E8" : undefined }}>
+                      Icons
+                    </button>
+                    <button type="button" className="ap-mini" aria-pressed={galleryView === "list"} title="Detailed view" onClick={() => setGalleryView("list")} style={{ outline: galleryView === "list" ? "2px solid #1A73E8" : undefined }}>
+                      Details
+                    </button>
+                    <input type="search" value={galleryQuery} placeholder="Search all themes" aria-label="Search the gallery" onChange={(e) => setGalleryQuery(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+                  </div>
+                  <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+                    <input type="text" value={themeName} maxLength={40} placeholder="New theme name" aria-label="New theme name" onChange={(e) => setThemeName(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+                    <button type="button" className="ap-mini" disabled={!themeName.trim() || customThemes.length >= MAX_CUSTOM_THEMES} onClick={createTheme}>
+                      New
+                    </button>
+                  </div>
                   <div className="ap-prop-row">
+                    <button type="button" className="ap-mini" disabled={!customTheme || !selectedShape} title="Add the selected shape to this theme" onClick={addToTheme}>
+                      Add shape
+                    </button>
+                    <button type="button" className="ap-mini" disabled={!customTheme} onClick={deleteTheme}>
+                      Delete theme
+                    </button>
                     <button type="button" className="ap-mini" onClick={() => fileRef.current?.click()}>
                       Add picture…
                     </button>

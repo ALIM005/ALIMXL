@@ -788,6 +788,7 @@
         "lib/direct-pdf.ts",
         "lib/formula-core.mjs",
         "lib/missing-features.mjs",
+        "lib/present-gallery.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -2985,6 +2986,7 @@
         "lib/missing-features.mjs",
         "lib/present-colors.mjs",
         "lib/present-export-plan.mjs",
+        "lib/present-gallery.mjs",
         "lib/present-model.mjs",
         "lib/present-style-presets.mjs",
         "lib/present-transition-xml.mjs",
@@ -4956,6 +4958,7 @@
         "lib/local-workbooks.ts",
         "lib/missing-features.mjs",
         "lib/present-export-plan.mjs",
+        "lib/present-gallery.mjs",
         "lib/present-model.mjs",
         "lib/present-navigator.mjs",
         "lib/print-pages.ts",
