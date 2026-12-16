@@ -2573,6 +2573,7 @@
         "lib/formula-core.mjs",
         "lib/formula-lambda-core.mjs",
         "lib/missing-features.mjs",
+        "lib/present-master-apply.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -4983,6 +4984,7 @@
         "lib/missing-features.mjs",
         "lib/present-export-plan.mjs",
         "lib/present-gallery.mjs",
+        "lib/present-master-apply.mjs",
         "lib/present-master-view.mjs",
         "lib/present-model.mjs",
         "lib/present-navigator.mjs",

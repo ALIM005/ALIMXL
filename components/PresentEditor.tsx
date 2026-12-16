@@ -20,7 +20,6 @@ import {
   getTheme,
   moveSlide,
   renameDeck,
-  setTheme,
   updateElement,
   updateSlide,
   setTransition,
@@ -52,6 +51,7 @@ import { GAP_OPTIONS, INDENT_OPTIONS, LINE_OPTIONS, SPACING_OPTIONS, clearRolePa
 import { BACKGROUND_KINDS, backgroundKind, slideBackgroundStyle } from "../lib/present-slide-bg.mjs";
 import { elementFx, elementTransform } from "../lib/present-fx.mjs";
 import { footerLabels, setFooter, setMasterStyle } from "../lib/present-master-view.mjs";
+import { applyMasterDesign } from "../lib/present-master-apply.mjs";
 import type { FooterText } from "../lib/present-master-view.mjs";
 import { MasterCanvas } from "./PresentMasterView";
 import { Palette } from "lucide-react";
@@ -2257,7 +2257,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
     return () => window.clearTimeout(timer);
   }, []);
   const applyMaster = (id: string) => {
-    edit((d) => setTheme(d, id));
+    edit((d) => applyMasterDesign(d, id));
     const next = [id, ...recentMasters.filter((x) => x !== id)].slice(0, 6);
     setRecentMasters(next);
     try {
@@ -2717,7 +2717,7 @@ export default function PresentEditor({ initialDeck, onExit }: { initialDeck: De
                 aria-pressed={t.id === deck.themeId}
                 aria-label={`Theme: ${t.name}`}
                 title={t.name}
-                onClick={() => edit((d) => setTheme(d, t.id))}
+                onClick={() => edit((d) => applyMasterDesign(d, t.id))}
                 style={{ background: `linear-gradient(135deg, ${t.background} 55%, ${t.title} 55%)` }}
               />
             ))}
