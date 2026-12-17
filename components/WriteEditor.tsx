@@ -30,6 +30,8 @@ import { SpellCheck as SpellIcon, Upload as UploadIcon } from "lucide-react";
 import { FileText as DocIcon, Save as SaveIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import UpgradeDialog from "./UpgradeDialog";
+import DrawingPicker from "./DrawingPicker";
+import type { EmbedImage } from "../lib/draw-raster";
 import NewDocumentMenu from "./NewDocumentMenu";
 import { usePlan } from "../lib/use-plan";
 
@@ -1264,6 +1266,19 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
 
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [drawingOpen, setDrawingOpen] = useState(false);
+  const insertDrawing = (image: EmbedImage) => {
+    setDrawingOpen(false);
+    if (!editor) return;
+    const w = Math.min(image.width, 560);
+    const h = Math.round((image.height * w) / image.width);
+    editor
+      .chain()
+      .focus()
+      .insertContent([{ type: "image", attrs: { src: image.dataUrl, width: w, height: h } }, { type: "paragraph" }])
+      .run();
+  };
+
   const onPickImage = (file: File | undefined) => {
     if (!requireFeature("write-image-insert", (f) => setUpgradeFeatureId(f.id))) return;
     if (!file || !editor) return;
@@ -1769,6 +1784,7 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
               <Btn text label="Page break" onClick={() => c?.insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run()}>Page break</Btn>
               <Btn text label="Insert today's date" onClick={() => c?.insertContent(new Date().toLocaleDateString()).run()}>Date</Btn>
               <Btn text label="Insert image" onClick={() => imageInputRef.current?.click()}>Image</Btn>
+              <Btn text label="Insert drawing" onClick={() => { if (requireFeature("write-image-insert", (f) => setUpgradeFeatureId(f.id))) setDrawingOpen(true); }}>Drawing</Btn>
               <input
                 ref={imageInputRef}
                 type="file"
@@ -1779,6 +1795,7 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
                   e.target.value = "";
                 }}
               />
+              {drawingOpen ? <DrawingPicker onPick={insertDrawing} onClose={() => setDrawingOpen(false)} /> : null}
               {editor?.isActive("image") && (
                 <>
                   <Sep />

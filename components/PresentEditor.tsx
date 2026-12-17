@@ -41,6 +41,8 @@ import { listDecks, saveDeck } from "../lib/present-store";
 import type { StoredDeck } from "../lib/present-store";
 import { exportPptx } from "../lib/present-export";
 import { fileToPicture } from "../lib/present-image";
+import DrawingPicker from "./DrawingPicker";
+import type { EmbedImage } from "../lib/draw-raster";
 import { GALLERY_LAYOUTS, getLayoutDef } from "../lib/present-layouts.mjs";
 import { DEFAULT_PANEL, DOCK_PANELS, nextPanel, normalizePanel, readyPanels } from "../lib/present-dock.mjs";
 import { DRAWING_STYLES, STYLE_FILTERS, STYLE_PRESETS, buildRows, captureDrawingStyle, captureTextPreset, cleanCustomStyles, drawingMatches, drawingPatch, presetPatch, presetPreview, textMatches, MAX_CUSTOM_STYLES } from "../lib/present-style-presets.mjs";
@@ -2336,6 +2338,14 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
       })
       .catch((e: unknown) => flash(e instanceof Error ? e.message : "Could not add this picture"));
   };
+  const [drawingOpen, setDrawingOpen] = useState(false);
+  const insertDrawing = (image: EmbedImage) => {
+    setDrawingOpen(false);
+    fetch(image.dataUrl)
+      .then((r) => r.blob())
+      .then((blob) => insertPicture(new File([blob], image.name + ".png", { type: "image/png" })))
+      .catch(() => flash("Could not add this drawing"));
+  };
   const insertShape = (kind: ShapeKind) => {
     const element = createShapeElement(kind);
     edit((d) => addElement(d, active, element));
@@ -3383,6 +3393,7 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
             title: "Insert",
             items: [
               { label: "Picture", onClick: () => fileRef.current?.click() },
+              { label: "Drawing…", onClick: () => setDrawingOpen(true) },
               { label: "Rectangle", onClick: () => insertShape("rect") },
               { label: "Circle", onClick: () => insertShape("ellipse") },
               { label: "Arrow", onClick: () => insertShape("arrow") },
@@ -3633,6 +3644,7 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
                     style={{ position: "fixed", left: shapesOpen.left, top: shapesOpen.top, zIndex: 80, width: 340, maxHeight: "calc(100vh - 120px)", overflowY: "auto", display: "flex", flexDirection: "column", padding: 10, background: "#fff", border: "1px solid #cfe3d5", borderRadius: 10, boxShadow: "0 8px 24px rgba(4,41,15,.25)" }}
                   >
                     <MenuItem icon={<ImageIcon size={16} />} label="Picture" onClick={() => { fileRef.current?.click(); setShapesOpen(null); }} />
+                    <MenuItem icon={<ImageIcon size={16} />} label="Drawing…" onClick={() => { setDrawingOpen(true); setShapesOpen(null); }} />
                     <div className="ap-sp-h">Shapes</div>
                     <div className="ap-sp-tabs" role="tablist" aria-label="Shape categories">
                       {SHAPE_CATEGORIES.map((cat) => (
@@ -3726,6 +3738,7 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
             <RibbonButton icon={<Trash2 size={18} />} label="Remove" title="Remove selected object (Delete)" onClick={removeSelected} disabled={!selected} />
           </div>
           <div className="ap-cap">Insert</div>
+          {drawingOpen ? <DrawingPicker onPick={insertDrawing} onClose={() => setDrawingOpen(false)} /> : null}
           <input
             ref={fileRef}
             type="file"

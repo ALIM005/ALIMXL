@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { documentToSvg } from "../lib/draw-svg.mjs";
 import { listDrawings } from "../lib/draw-store";
@@ -64,13 +65,11 @@ export default function DrawingPicker({ onPick, onClose }: { onPick: (image: Emb
   };
 
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      onClose();
-    }
+    e.stopPropagation();
+    if (e.key === "Escape") onClose();
   };
 
-  return (
+  return createPortal(
     <div className="dp-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <style>{CSS}</style>
       <div className="dp-box" role="dialog" aria-modal="true" aria-label="Insert a drawing" tabIndex={-1} ref={boxRef} onKeyDown={onKeyDown}>
@@ -95,6 +94,7 @@ export default function DrawingPicker({ onPick, onClose }: { onPick: (image: Emb
           ))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
