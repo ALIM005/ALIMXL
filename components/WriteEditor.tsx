@@ -30,6 +30,7 @@ import { SpellCheck as SpellIcon, Upload as UploadIcon } from "lucide-react";
 import { FileText as DocIcon, Save as SaveIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import UpgradeDialog from "./UpgradeDialog";
+import NewDocumentMenu from "./NewDocumentMenu";
 import { usePlan } from "../lib/use-plan";
 
 const KEY = "alimxl-write-docs-v2";
@@ -850,6 +851,7 @@ export default function WriteEditor() {
   const [matchCur, setMatchCur] = useState(0);
   const findInputRef = useRef<HTMLInputElement | null>(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [notice, setNotice] = useState("");
   const docTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeIdRef = useRef(store.activeId);
   const storeRef = useRef(store);
@@ -1496,9 +1498,17 @@ const cssStr = (t: string) => '"' + t.replace(/[\\"\n\r]/g, " ") + '"';
           }}
         >
           <span className="aw-status">
-            {save === "saving" ? "Saving…" : save === "saved" ? "Saved on this device" : save === "full" ? "Storage full — download .docx" : ""}
+            {notice ? notice : save === "saving" ? "Saving…" : save === "saved" ? "Saved on this device" : save === "full" ? "Storage full — download .docx" : ""}
           </span>
           <UpgradeDialog open={upgradeFeatureId !== null} featureId={upgradeFeatureId ?? ""} onClose={() => setUpgradeFeatureId(null)} />
+          <NewDocumentMenu
+            mainPath="/write?new=1"
+            className="aw-cta ghost"
+            onNotice={(message) => {
+              setNotice(message);
+              window.setTimeout(() => setNotice(""), 5000);
+            }}
+          />
           <button type="button" className="aw-cta ghost" onClick={toggleSpell} aria-pressed={spellOn}>
             <SpellIcon size={16} /> Spell {spellOn ? "on" : "off"}
           </button>
