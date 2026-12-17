@@ -985,6 +985,18 @@ export default function WriteEditor() {
     });
   };
 
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("new") !== "1") return;
+      window.history.replaceState(null, "", window.location.pathname);
+      addPage();
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
   const closePage = (id: string) => {
     const d = store.docs.find((x) => x.id === id);
     if (!d) return;

@@ -2188,7 +2188,7 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
   const openNewWindow = () => openInNewWindow("/present?new=1");
   const unavailableNew = (what: string) => flash(what + " is not available in ALIMXL yet");
   const newDocItems: { label: string; color: string; icon: ReactNode; run: () => void }[] = [
-    { label: "Text Document", color: "#1687E8", icon: <DocTextIcon size={16} />, run: () => openInNewWindow("/write") },
+    { label: "Text Document", color: "#1687E8", icon: <DocTextIcon size={16} />, run: () => openInNewWindow("/write?new=1") },
     { label: "Spreadsheet", color: "#159447", icon: <DocSheetIcon size={16} />, run: () => openInNewWindow("/") },
     { label: "Presentation", color: "#F07826", icon: <DocSlidesIcon size={16} />, run: openNewWindow },
     { label: "Drawing", color: "#DFA600", icon: <DocDrawIcon size={16} />, run: () => unavailableNew("Drawing") },

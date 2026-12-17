@@ -12390,7 +12390,12 @@ export default function ExcelStudioPage() {
 
 
   const handleUnsupportedNewDocument = useCallback((docType: string) => {
-    showToast(`${docType} is not available in this Spreadsheet module. Only spreadsheet workbooks can be created here.`);
+    showToast(`${docType} is not available in ALIMXL yet.`);
+  }, [showToast]);
+
+  const openNewAppWindow = useCallback((path: string) => {
+    const features = "popup=yes,left=0,top=0,width=" + window.screen.availWidth + ",height=" + window.screen.availHeight;
+    if (!window.open(path, "_blank", features)) showToast("Allow pop-ups for this site to open a new window.");
   }, [showToast]);
 
 
@@ -16628,9 +16633,9 @@ export default function ExcelStudioPage() {
       icon: Icons.FilePlus2,
       onClick: () => handleToolbarAction("New Document", handleNewFile),
       dropdownItems: [
-        { label: "Text Document", onClick: () => handleUnsupportedNewDocument("Text Document") },
+        { label: "Text Document", onClick: () => openNewAppWindow("/write?new=1") },
         { label: "Spreadsheet", shortcut: "Ctrl+N", onClick: () => handleToolbarAction("New Document", handleNewFile) },
-        { label: "Presentation", onClick: () => handleUnsupportedNewDocument("Presentation") },
+        { label: "Presentation", onClick: () => openNewAppWindow("/present?new=1") },
         { label: "Drawing", onClick: () => handleUnsupportedNewDocument("Drawing") },
         { label: "Formula", onClick: () => handleUnsupportedNewDocument("Formula") },
         { label: "Database", onClick: () => handleUnsupportedNewDocument("Database") },
