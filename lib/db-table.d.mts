@@ -1,0 +1,20 @@
+export type Column = { name: string; type: string; primaryKey: boolean; required: boolean };
+export type Cell = string | number | boolean | null;
+export type Row = { id: number; values: Record<string, Cell> };
+export type Table = { name: string; columns: Column[]; rows: Row[]; nextId: number };
+
+export const COLUMN_TYPES: readonly { id: string; label: string }[];
+export function makeColumn(name: string, type?: string, primaryKey?: boolean): Column;
+export function createTable(name: string, columns?: (string | Partial<Column> & { name: string })[]): Table;
+export function validateColumns(columns: readonly Column[]): string[];
+export function coerceValue(type: string, raw: unknown): { ok: true; value: Cell } | { ok: false; error: string };
+export function validateRow(table: Table, input: Record<string, unknown>, ignoreId?: number | null): { ok: boolean; errors: string[]; values: Record<string, Cell> };
+export function addRow(table: Table, input: Record<string, unknown>): { table: Table; errors: string[] };
+export function updateRow(table: Table, id: number, input: Record<string, unknown>): { table: Table; errors: string[] };
+export function deleteRow(table: Table, id: number): Table;
+export function sortRows(table: Table, columnName: string, direction?: "asc" | "desc"): Row[];
+export function searchRows(rows: readonly Row[], query: string): Row[];
+export function summarise(table: Table, columnName: string): { count: number; sum?: number; average?: number; min?: number; max?: number };
+export function toCsv(table: Table): string;
+export function parseCsv(text: string): string[][];
+export function tableFromCsv(name: string, text: string): { table: Table; errors: string[] };
