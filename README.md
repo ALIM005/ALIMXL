@@ -351,6 +351,8 @@ ALIMXL
 │  │     └─ page.tsx
 │  ├─ business-cards
 │  │  └─ page.tsx
+│  ├─ database
+│  │  └─ page.tsx
 │  ├─ draw
 │  │  └─ page.tsx
 │  ├─ dynamic-arrays
@@ -369,6 +371,8 @@ ALIMXL
 │  ├─ login
 │  │  └─ page.tsx
 │  ├─ manifest.ts
+│  ├─ master
+│  │  └─ page.tsx
 │  ├─ page.tsx
 │  ├─ photo-studio
 │  │  └─ page.tsx
@@ -476,12 +480,16 @@ ALIMXL
 │  ├─ csv-chunked.mjs
 │  ├─ currency.ts
 │  ├─ date-time-engine.ts
+│  ├─ db-table.d.mts
+│  ├─ db-table.mjs
 │  ├─ device-files.ts
 │  ├─ direct-pdf.ts
 │  ├─ document-types.d.mts
 │  ├─ document-types.mjs
 │  ├─ draw-embed.d.mts
 │  ├─ draw-embed.mjs
+│  ├─ draw-group.d.mts
+│  ├─ draw-group.mjs
 │  ├─ draw-model.d.mts
 │  ├─ draw-model.mjs
 │  ├─ draw-ops.d.mts
@@ -532,6 +540,8 @@ ALIMXL
 │  ├─ license-sync.ts
 │  ├─ license.ts
 │  ├─ local-workbooks.ts
+│  ├─ master-doc.d.mts
+│  ├─ master-doc.mjs
 │  ├─ missing-features.d.mts
 │  ├─ missing-features.mjs
 │  ├─ plans.ts
@@ -888,9 +898,11 @@ ALIMXL
 │  ├─ big-cells.test.mjs
 │  ├─ chart-geometry.test.mjs
 │  ├─ cloud.test.mjs
+│  ├─ db-table.test.mjs
 │  ├─ document-menu-parts.test.mjs
 │  ├─ document-types.test.mjs
 │  ├─ draw-embed.test.mjs
+│  ├─ draw-group.test.mjs
 │  ├─ draw-insert-sheet.test.mjs
 │  ├─ draw-insert.test.mjs
 │  ├─ draw-link.test.mjs
@@ -952,6 +964,7 @@ ALIMXL
 │  ├─ labels-engine.test.mjs
 │  ├─ license-grants.test.mjs
 │  ├─ license.test.mjs
+│  ├─ master-doc.test.mjs
 │  ├─ missing-features.integration.test.mjs
 │  ├─ missing-features.regression.test.mjs
 │  ├─ missing-features.spill.test.mjs
