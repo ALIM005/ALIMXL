@@ -27,6 +27,7 @@ import {
   updateObject,
 } from "../lib/draw-ops.mjs";
 import type { AlignAction, ArrangeAction, Bounds, DrawHistory } from "../lib/draw-ops.mjs";
+import { canGroup, canUngroup, expandSelection, groupObjects, rotateObjects, selectionCentre, snapAngle, ungroupObjects } from "../lib/draw-group.mjs";
 import { documentToSvg } from "../lib/draw-svg.mjs";
 import { TOOL_KEYS, fitText, isTooSmall, newTextObject, resizeFromCorner, shapeFromDrag } from "../lib/draw-tools.mjs";
 import type { DrawCorner, DrawPoint, DrawTool } from "../lib/draw-tools.mjs";
@@ -36,6 +37,7 @@ import type { StoredDrawing } from "../lib/draw-store";
 type Gesture =
   | { kind: "move"; start: DrawPoint; base: DrawDocument; ids: string[]; latest: DrawDocument | null }
   | { kind: "resize"; base: DrawDocument; id: string; box: Bounds; corner: DrawCorner; latest: DrawDocument | null }
+  | { kind: "rotate"; base: DrawDocument; ids: string[]; centre: DrawPoint; startAngle: number; latest: DrawDocument | null }
   | { kind: "create"; tool: DrawTool; start: DrawPoint; base: DrawDocument; id: string; points: DrawPoint[]; latest: DrawDocument | null };
 
 const TOOL_BUTTONS: { id: DrawTool; label: string; key: string; icon: typeof Square }[] = [
@@ -204,6 +206,18 @@ export default function DrawEditor({ initial, onClose }: { initial: StoredDrawin
     rootRef.current?.focus({ preventScroll: true });
     const p = toPage(e);
     if (tool === "select") {
+      if (selectedObjs.length > 0 && box && selectedObjs.every((o) => !o.locked)) {
+        const hx = box.x + box.w / 2;
+        const hy = box.y - 24 / ppu;
+        if (Math.hypot(p[0] - hx, p[1] - hy) <= 12 / ppu) {
+          const c = selectionCentre(doc, selectedIds);
+          if (c) {
+            capture(e);
+            gesture.current = { kind: "rotate", base: doc, ids: selectedIds, centre: [c.x, c.y], startAngle: (Math.atan2(p[1] - c.y, p[0] - c.x) * 180) / Math.PI, latest: null };
+            return;
+          }
+        }
+      }
       if (single && !single.locked && box) {
         const reach = 12 / ppu;
         const grabbed = cornersOf(box).find((c) => Math.abs(p[0] - c.x) <= reach && Math.abs(p[1] - c.y) <= reach);
@@ -218,13 +232,14 @@ export default function DrawEditor({ initial, onClose }: { initial: StoredDrawin
         if (!e.shiftKey) setSelected([]);
         return;
       }
+      const hitIds = expandSelection(doc, [hit.id]);
       let ids = selectedIds;
       if (e.shiftKey) {
-        ids = ids.includes(hit.id) ? ids.filter((x) => x !== hit.id) : [...ids, hit.id];
+        ids = ids.includes(hit.id) ? ids.filter((x) => !hitIds.includes(x)) : [...new Set([...ids, ...hitIds])];
         setSelected(ids);
         if (!ids.includes(hit.id)) return;
       } else if (!ids.includes(hit.id)) {
-        ids = [hit.id];
+        ids = hitIds;
         setSelected(ids);
       }
       capture(e);
@@ -254,6 +269,12 @@ export default function DrawEditor({ initial, onClose }: { initial: StoredDrawin
       const dy = p[1] - g.start[1];
       if (!g.latest && Math.hypot(dx, dy) < 3 / ppu) return;
       const next = moveObjects(g.base, g.ids, dx, dy);
+      g.latest = next;
+      setDraft(next);
+    } else if (g.kind === "rotate") {
+      let delta = (Math.atan2(p[1] - g.centre[1], p[0] - g.centre[0]) * 180) / Math.PI - g.startAngle;
+      if (e.shiftKey) delta = snapAngle(delta);
+      const next = rotateObjects(g.base, g.ids, delta);
       g.latest = next;
       setDraft(next);
     } else if (g.kind === "resize") {
@@ -325,6 +346,21 @@ export default function DrawEditor({ initial, onClose }: { initial: StoredDrawin
     apply(next);
   }
 
+  function doGroup() {
+    const out = groupObjects(doc, selectedIds);
+    if (!out.groupId) return;
+    apply(out.doc);
+  }
+
+  function doUngroup() {
+    apply(ungroupObjects(doc, selectedIds));
+  }
+
+  function doRotate(deg: number) {
+    if (selectedIds.length === 0) return;
+    apply(rotateObjects(doc, selectedIds, deg));
+  }
+
   function doLock() {
     if (selectedObjs.length === 0) return;
     const lock = !selectedObjs.every((o) => o.locked);
@@ -351,6 +387,10 @@ export default function DrawEditor({ initial, onClose }: { initial: StoredDrawin
     } else if (mod && key === "a") {
       e.preventDefault();
       setSelected(doc.objects.filter((o) => !o.hidden).map((o) => o.id));
+    } else if (mod && key === "g") {
+      e.preventDefault();
+      if (e.shiftKey) doUngroup();
+      else doGroup();
     } else if (!mod && (key === "delete" || key === "backspace")) {
       e.preventDefault();
       doRemove();
@@ -484,6 +524,15 @@ export default function DrawEditor({ initial, onClose }: { initial: StoredDrawin
           <button type="button" className="dr-btn" aria-pressed={allLocked} disabled={selectedIds.length === 0} onClick={doLock}>
             {allLocked ? "Unlock" : "Lock"}
           </button>
+          <button type="button" className="dr-btn" title="Group (Ctrl+G)" disabled={!canGroup(doc, selectedIds)} onClick={doGroup}>
+            Group
+          </button>
+          <button type="button" className="dr-btn" title="Ungroup (Ctrl+Shift+G)" disabled={!canUngroup(doc, selectedIds)} onClick={doUngroup}>
+            Ungroup
+          </button>
+          <button type="button" className="dr-btn" title="Rotate 90 degrees" disabled={selectedIds.length === 0} onClick={() => doRotate(90)}>
+            Rotate 90°
+          </button>
         </div>
         <div className="dr-group">
           <select
@@ -587,6 +636,12 @@ export default function DrawEditor({ initial, onClose }: { initial: StoredDrawin
                     />
                   ))
                 : null}
+              {box && selectedObjs.length > 0 && selectedObjs.every((o) => !o.locked) ? (
+                <g pointerEvents="none">
+                  <line x1={box.x + box.w / 2} y1={box.y} x2={box.x + box.w / 2} y2={box.y - 24 / ppu} stroke="#107C41" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                  <circle cx={box.x + box.w / 2} cy={box.y - 24 / ppu} r={6 / ppu} fill="#fff" stroke="#107C41" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                </g>
+              ) : null}
             </svg>
           </div>
         </div>
