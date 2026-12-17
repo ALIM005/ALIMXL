@@ -5,7 +5,7 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold as BoldIcon, Ita
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images, FilePlus2 as NewDocIcon, FileText as DocTextIcon, FileSpreadsheet as DocSheetIcon, Presentation as DocSlidesIcon, PenTool as DocDrawIcon, Database as DocDbIcon, Globe as DocHtmlIcon } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_WIDTH,
@@ -20,7 +20,6 @@ import {
   getTheme,
   moveSlide,
   renameDeck,
-  createStarterDeck,
   makeId,
   sanitizeDeck,
   updateElement,
@@ -371,6 +370,12 @@ const CSS = `
 .ap-segmini:hover:not(:disabled){background:rgba(255,199,44,.3)}
 .ap-segmini[aria-pressed="true"]{background:linear-gradient(135deg,#F26A21,#FFC72C);border-color:#FFE08A;color:#1B1450}
 .ap-segmini:disabled{opacity:.4;cursor:default}
+.ap-split{display:flex;align-items:stretch}
+.ap-split .ap-split-main{border-top-right-radius:0;border-bottom-right-radius:0}
+.ap-split .ap-split-arrow{min-width:0;width:22px;padding:0;border-top-left-radius:0;border-bottom-left-radius:0;border-left:1px solid rgba(255,255,255,.3)}
+.ap-newmenu{position:fixed;z-index:80;min-width:240px;padding:6px 0;background:#fff;border:1px solid #D2D0CE;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.2)}
+.ap-newmenu .ap-menu-item{border-radius:0;padding:6px 14px}
+.ap-newmenu hr{margin:5px 0;border:0;border-top:1px solid #E1DFDD}
 .ap-qa{display:flex;flex-direction:column;gap:3px;width:84px;margin-left:2px}
 .ap-qa-row{display:grid;gap:3px}
 .ap-qa-row.r3{grid-template-columns:repeat(3,1fr)}
@@ -2026,6 +2031,29 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
   const closeFind = useCallback(() => setFindMode(null), []);
   const shapesBtnRef = useRef<HTMLButtonElement>(null);
   const shapesPopRef = useRef<HTMLDivElement>(null);
+  const [newMenu, setNewMenu] = useState<{ left: number; top: number } | null>(null);
+  const newBtnRef = useRef<HTMLDivElement>(null);
+  const newPopRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!newMenu) return;
+    const down = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (newPopRef.current?.contains(target) || newBtnRef.current?.contains(target)) return;
+      setNewMenu(null);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNewMenu(null);
+    };
+    const close = () => setNewMenu(null);
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("resize", close);
+    };
+  }, [newMenu]);
   useEffect(() => {
     if (!shapesOpen) return;
     const down = (e: PointerEvent) => {
@@ -2152,6 +2180,26 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
     }
     onOpenDeck?.(next);
   };
+  const openInNewWindow = (path: string) => {
+    const features = "popup=yes,left=0,top=0,width=" + window.screen.availWidth + ",height=" + window.screen.availHeight;
+    const opened = window.open(path, "_blank", features);
+    if (!opened) flash("Allow pop-ups for this site to open a new window");
+  };
+  const openNewWindow = () => openInNewWindow("/present?new=1");
+  const unavailableNew = (what: string) => flash(what + " is not available in ALIMXL yet");
+  const newDocItems: { label: string; color: string; icon: ReactNode; run: () => void }[] = [
+    { label: "Text Document", color: "#1687E8", icon: <DocTextIcon size={16} />, run: () => openInNewWindow("/write") },
+    { label: "Spreadsheet", color: "#159447", icon: <DocSheetIcon size={16} />, run: () => openInNewWindow("/") },
+    { label: "Presentation", color: "#F07826", icon: <DocSlidesIcon size={16} />, run: openNewWindow },
+    { label: "Drawing", color: "#DFA600", icon: <DocDrawIcon size={16} />, run: () => unavailableNew("Drawing") },
+    { label: "Formula", color: "#E74747", icon: <DocTextIcon size={16} />, run: () => unavailableNew("Formula") },
+    { label: "Database", color: "#B53FD1", icon: <DocDbIcon size={16} />, run: () => unavailableNew("Database") },
+    { label: "HTML Document", color: "#079BC6", icon: <DocHtmlIcon size={16} />, run: () => unavailableNew("HTML Document") },
+    { label: "XML Form Document", color: "#1595CF", icon: <DocTextIcon size={16} />, run: () => unavailableNew("XML Form Document") },
+    { label: "Labels", color: "#1687E8", icon: <DocTextIcon size={16} />, run: () => unavailableNew("Labels") },
+    { label: "Business Cards", color: "#1687E8", icon: <DocTextIcon size={16} />, run: () => unavailableNew("Business Cards") },
+    { label: "Master Document", color: "#505050", icon: <DocTextIcon size={16} />, run: () => unavailableNew("Master Document") },
+  ];
   const saveNow = async () => {
     try {
       await saveDeck(deck);
@@ -3297,7 +3345,7 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
           {
             title: "File",
             items: [
-              { label: "New", onClick: () => void switchTo(createStarterDeck()) },
+              { label: "New", onClick: () => openNewWindow() },
               { label: "Open…", onClick: () => openRef.current?.click() },
               { label: "Recent presentations…", onClick: () => openRecent() },
               { label: "My presentations", onClick: () => void exit() },
@@ -3367,6 +3415,70 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
       />
 
       <div className="ap-ribbon" role="toolbar" aria-label="Presentation tools">
+        <div className="ap-group">
+          <div className="ap-row">
+            <div className="ap-split" ref={newBtnRef}>
+              <button type="button" className="ap-btn ap-split-main" title="New presentation (opens a new window)" onClick={openNewWindow}>
+                <NewDocIcon size={18} />
+                <span>New</span>
+              </button>
+              <button
+                type="button"
+                className="ap-btn ap-split-arrow"
+                aria-haspopup="menu"
+                aria-expanded={newMenu !== null}
+                aria-label="New document types"
+                title="New document types"
+                onClick={() => {
+                  const r = newBtnRef.current?.getBoundingClientRect();
+                  setNewMenu((v) => (v ? null : r ? { left: Math.max(8, Math.min(r.left, window.innerWidth - 260)), top: r.bottom + 6 } : { left: 8, top: 120 }));
+                }}
+              >
+                <ChevronDown size={12} />
+              </button>
+            </div>
+            {newMenu
+              ? createPortal(
+                  <div ref={newPopRef} role="menu" aria-label="New" className="ap-newmenu" style={{ left: newMenu.left, top: newMenu.top }}>
+                    {newDocItems.map((it) => (
+                      <button
+                        key={it.label}
+                        type="button"
+                        role="menuitem"
+                        className="ap-menu-item"
+                        onClick={() => {
+                          setNewMenu(null);
+                          it.run();
+                        }}
+                      >
+                        <span aria-hidden="true" style={{ display: "inline-flex", color: it.color }}>
+                          {it.icon}
+                        </span>
+                        <span>{it.label}</span>
+                      </button>
+                    ))}
+                    <hr />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="ap-menu-item"
+                      onClick={() => {
+                        setNewMenu(null);
+                        unavailableNew("Templates");
+                      }}
+                    >
+                      <span aria-hidden="true" style={{ display: "inline-flex", color: "#697586" }}>
+                        <DocTextIcon size={16} />
+                      </span>
+                      <span>Templates...</span>
+                    </button>
+                  </div>,
+                  document.body,
+                )
+              : null}
+          </div>
+          <div className="ap-cap">File</div>
+        </div>
         <div className="ap-group">
           <div className="ap-row">
             <RibbonButton primary icon={<Plus size={20} />} label="New Slide" title="New slide (Ctrl+M)" onClick={newSlide} disabled={count >= MAX_SLIDES} />

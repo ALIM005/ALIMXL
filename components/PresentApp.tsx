@@ -113,6 +113,15 @@ function PresentHome({ onOpen }: { onOpen: (deck: Deck) => void }) {
 export default function PresentApp() {
   const [deck, setDeck] = useState<Deck | null>(null);
   const [round, setRound] = useState(0);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("new") !== "1") return;
+      window.history.replaceState(null, "", window.location.pathname);
+      setDeck(createStarterDeck());
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
   const openDeck = (next: Deck) => {
     setDeck(next);
     setRound((n) => n + 1);
