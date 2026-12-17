@@ -19,7 +19,7 @@ test("each object type becomes the right element", () => {
   d = add(d, "pencil", { points: [[0, 0], [5, 5], [9, 1]] }, "p");
   d = add(d, "text", { x: 0, y: 0, w: 100, h: 30, text: "Hi" }, "t");
   const svg = documentToSvg(d);
-  for (const tag of ["<rect ", "<ellipse ", "<line ", "<polyline ", "<text "]) assert.ok(svg.includes(tag), tag);
+  for (const tag of ["<rect ", "<ellipse ", "<line ", "<path ", "<text "]) assert.ok(svg.includes(tag), tag);
   assert.ok(svg.includes('rx="5"') && svg.includes('ry="10"'));
 });
 
@@ -69,4 +69,16 @@ test("stroke none and zero width produce no stroke", () => {
   let d = createDocument();
   d = add(d, "rect", { x: 0, y: 0, w: 10, h: 10, style: { stroke: "none" } }, "a");
   assert.ok(documentToSvg(d).includes('stroke="none"'));
+});
+
+test("freehand strokes are smoothed, short ones stay straight", () => {
+  let d = createDocument();
+  d = add(d, "pencil", { points: [[0, 0], [10, 10], [20, 0], [30, 10]] }, "p");
+  const curved = documentToSvg(d);
+  assert.ok(curved.includes(" Q") && curved.includes('d="M0 0'));
+  assert.ok(!curved.includes("<polyline"));
+  let s = createDocument();
+  s = add(s, "pencil", { points: [[0, 0], [10, 10]] }, "p");
+  const straight = documentToSvg(s);
+  assert.ok(straight.includes('d="M0 0 L10 10"') && !straight.includes(" Q"));
 });

@@ -77,3 +77,10 @@ test("new text uses the stroke colour for its ink", () => {
   const none = newTextObject([0, 0], { ...DEFAULT_STYLE, stroke: "none" });
   assert.equal(none.style.fill, "#1B1450");
 });
+
+test("a stray dot of a pencil stroke is discarded, a real stroke is kept", () => {
+  const dot = shapeFromDrag("pencil", [0, 0], [1, 1], [[0, 0], [1, 1]], false, DEFAULT_STYLE);
+  assert.equal(isTooSmall(dot), true);
+  const line = shapeFromDrag("pencil", [0, 0], [30, 2], [[0, 0], [15, 1], [30, 2]], false, DEFAULT_STYLE);
+  assert.equal(isTooSmall(line), false);
+});
