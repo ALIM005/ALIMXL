@@ -53,6 +53,8 @@ import * as AlxDate from "../lib/date-time-engine";
 
 import { useLayoutEffect } from 'react';
 import AlimxlHome from "../components/AlimxlHome";
+import DrawingPicker from "../components/DrawingPicker";
+import type { EmbedImage } from "../lib/draw-raster";
 import MyFiles from "../components/MyFiles";
 import RecoveryDrafts from "../components/RecoveryDrafts";
 import { saveDeviceFile, saveDeviceFileLazy } from "../lib/device-files";
@@ -901,6 +903,7 @@ const EXCEL_MENU_DATA: MenuCategory[] = [
     title: "Insert",
     items: [
       { label: "Image...", action: "INSERT_IMAGE" },
+      { label: "Drawing...", action: "INSERT_DRAWING" },
       { label: "Chart...", action: "INSERT_CHART" },
       { label: "Sparkline...", action: "INSERT_SPARKLINE" },
       { label: "Pivot Table...", action: "INSERT_PIVOT_TABLE" },
@@ -6108,6 +6111,7 @@ export default function ExcelStudioPage() {
   const [nrName, setNrName] = useState("");
   const [nrRange, setNrRange] = useState("");
   const [showHyperlinkDialog, setShowHyperlinkDialog] = useState(false);
+  const [showDrawingPicker, setShowDrawingPicker] = useState(false);
   const [hyperlinkSearch, setHyperlinkSearch] = useState("");
   const [shareMenu, setShareMenu] = useState<{ x: number; y: number; url: string; label: string } | null>(null);
   const shareMenuRef = useRef<HTMLDivElement>(null);
@@ -9666,6 +9670,12 @@ export default function ExcelStudioPage() {
       showToast("Image inserted.");
     };
     reader.readAsDataURL(file);
+  };
+
+  const onDrawingPicked = (image: EmbedImage) => {
+    setShowDrawingPicker(false);
+    setCellData(activeCell, { image: image.dataUrl });
+    showToast("Drawing inserted.");
   };
 
   const insertHyperlink = () => {
@@ -15853,6 +15863,9 @@ export default function ExcelStudioPage() {
       case "INSERT_SIGNATURE_LINE":
         showToast("Signature lines are not supported in this version.");
         break;
+      case "INSERT_DRAWING":
+        setShowDrawingPicker(true);
+        break;
       case "INSERT_IMAGE":
         imageInputRef.current?.click();
         break;
@@ -17523,6 +17536,7 @@ export default function ExcelStudioPage() {
           }
         }}
       />
+      {showDrawingPicker ? <DrawingPicker onPick={onDrawingPicked} onClose={() => setShowDrawingPicker(false)} /> : null}
       {/* Image file input */}
       <input
         ref={imageInputRef}
