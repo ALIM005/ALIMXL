@@ -46,6 +46,7 @@ export interface DrawObject {
   w: number;
   h: number;
   rotation: number;
+  groupId?: string;
   text?: string;
   points?: [number, number][];
   arrowStart?: boolean;
