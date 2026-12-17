@@ -678,6 +678,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/DrawingPicker.tsx",
         "lib/formula-core.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
@@ -2271,6 +2272,7 @@
         "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/WriteEditor.tsx",
+        "lib/draw-raster.ts",
         "lib/formula-advanced-8.mjs",
         "lib/missing-features.mjs",
         "lib/present-export-plan.d.mts",
@@ -2986,6 +2988,7 @@
         "components/AlimxlHome.tsx",
         "components/DrawApp.tsx",
         "components/DrawEditor.tsx",
+        "components/DrawingPicker.tsx",
         "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/NewDocumentMenu.tsx",
@@ -3004,6 +3007,7 @@
         "lib/csv-chunked.mjs",
         "lib/currency.ts",
         "lib/date-time-engine.ts",
+        "lib/draw-embed.mjs",
         "lib/draw-ops.mjs",
         "lib/draw-svg.mjs",
         "lib/extra-functions-3.mjs",
@@ -3141,6 +3145,7 @@
         "components/AiAssistant.tsx",
         "components/AlimxlHome.tsx",
         "components/DrawEditor.tsx",
+        "components/DrawingPicker.tsx",
         "components/PresentEditor.tsx",
         "components/SiteStats.tsx",
         "components/WriteEditor.tsx",
@@ -3456,6 +3461,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/DrawingPicker.tsx",
         "components/OfflineSetup.tsx",
         "components/PresentEditor.tsx",
         "components/SettingsProvider.tsx",
@@ -4162,6 +4168,7 @@
         "app/page.tsx",
         "components/BusinessHub.tsx",
         "components/OfflineSetup.tsx",
+        "lib/draw-embed.mjs",
         "lib/draw-svg.mjs",
         "lib/formula-core.mjs",
         "scripts/generate-result-sheets.mjs"
@@ -5076,6 +5083,7 @@
         "components/BusinessHub.tsx",
         "components/DrawApp.tsx",
         "components/DrawEditor.tsx",
+        "components/DrawingPicker.tsx",
         "components/MyFiles.tsx",
         "components/NewDocumentMenu.tsx",
         "components/OfflineSetup.tsx",
