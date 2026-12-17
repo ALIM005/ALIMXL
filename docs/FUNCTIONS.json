@@ -1733,6 +1733,7 @@
         "app/page.tsx",
         "components/AlimxlHome.tsx",
         "components/BusinessHub.tsx",
+        "components/DrawEditor.tsx",
         "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/OfflineSetup.tsx",
@@ -1781,6 +1782,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/WriteEditor.tsx",
         "lib/business-modules.ts",
@@ -2266,6 +2268,7 @@
       "engine": "core",
       "custom": false,
       "files": [
+        "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/WriteEditor.tsx",
         "lib/formula-advanced-8.mjs",
@@ -2789,6 +2792,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/PresentMasterView.tsx",
         "components/SharedWorkbookView.tsx",
@@ -2980,6 +2984,8 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/DrawApp.tsx",
+        "components/DrawEditor.tsx",
         "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/NewDocumentMenu.tsx",
@@ -3134,6 +3140,7 @@
         "components/AccountMenu.tsx",
         "components/AiAssistant.tsx",
         "components/AlimxlHome.tsx",
+        "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/SiteStats.tsx",
         "components/WriteEditor.tsx",
@@ -3292,6 +3299,7 @@
         "lib/batch1-functions.mjs",
         "lib/built-in-templates.ts",
         "lib/draw-svg.mjs",
+        "lib/draw-tools.mjs",
         "lib/extra-functions-3.mjs",
         "lib/extra-functions.mjs",
         "scripts/generate-result-sheets.mjs"
@@ -3453,6 +3461,7 @@
         "components/SettingsProvider.tsx",
         "components/WelcomeScreen.tsx",
         "components/WriteEditor.tsx",
+        "components/draw-css.ts",
         "lib/formula-core.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
@@ -4093,6 +4102,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/PresentMasterView.tsx",
         "components/SharedWorkbookView.tsx",
@@ -4690,6 +4700,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "lib/batch1-functions.mjs",
         "lib/print-i18n.ts",
@@ -4833,6 +4844,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/PresentMasterView.tsx",
         "components/WriteEditor.tsx",
@@ -4841,6 +4853,8 @@
         "lib/draw-model.d.mts",
         "lib/draw-model.mjs",
         "lib/draw-svg.mjs",
+        "lib/draw-tools.d.mts",
+        "lib/draw-tools.mjs",
         "lib/formula-advanced-7.mjs",
         "lib/formula-advanced-8.mjs",
         "lib/formula-core.mjs",
@@ -4987,6 +5001,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/DrawEditor.tsx",
         "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
         "components/PresentEditor.tsx",
@@ -5059,6 +5074,8 @@
         "components/AlimxlHome.tsx",
         "components/AppHeader.tsx",
         "components/BusinessHub.tsx",
+        "components/DrawApp.tsx",
+        "components/DrawEditor.tsx",
         "components/MyFiles.tsx",
         "components/NewDocumentMenu.tsx",
         "components/OfflineSetup.tsx",
@@ -5070,6 +5087,7 @@
         "components/WelcomeGate.tsx",
         "components/WelcomeScreen.tsx",
         "components/WriteEditor.tsx",
+        "components/draw-css.ts",
         "lib/batch1-functions.mjs",
         "lib/extra-functions-3.mjs",
         "lib/extra-functions.mjs",

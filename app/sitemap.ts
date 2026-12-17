@@ -10,5 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE}/ielts`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${SITE}/write`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${SITE}/photo-studio`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE}/draw`, changeFrequency: "monthly", priority: 0.6 },
   ];
 }
