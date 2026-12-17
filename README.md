@@ -349,11 +349,21 @@ ALIMXL
 │  │  │  └─ page.tsx
 │  │  └─ [slug]
 │  │     └─ page.tsx
+│  ├─ business-cards
+│  │  └─ page.tsx
+│  ├─ draw
+│  │  └─ page.tsx
 │  ├─ dynamic-arrays
 │  │  └─ page.tsx
 │  ├─ favicon.ico
+│  ├─ formula
+│  │  └─ page.tsx
 │  ├─ globals.css
+│  ├─ html
+│  │  └─ page.tsx
 │  ├─ ielts
+│  │  └─ page.tsx
+│  ├─ labels
 │  │  └─ page.tsx
 │  ├─ layout.tsx
 │  ├─ login
@@ -371,7 +381,9 @@ ALIMXL
 │  ├─ settings
 │  │  └─ page.tsx
 │  ├─ sitemap.ts
-│  └─ write
+│  ├─ write
+│  │  └─ page.tsx
+│  └─ xml-form
 │     └─ page.tsx
 ├─ components
 │  ├─ AccountMenu.tsx
@@ -380,8 +392,14 @@ ALIMXL
 │  ├─ AlimxlHome.tsx
 │  ├─ AppHeader.tsx
 │  ├─ BusinessHub.tsx
+│  ├─ DocumentTypeParts.tsx
+│  ├─ draw-css.ts
+│  ├─ DrawApp.tsx
+│  ├─ DrawEditor.tsx
+│  ├─ DrawingPicker.tsx
 │  ├─ EnglishChat.tsx
 │  ├─ MyFiles.tsx
+│  ├─ NewDocumentMenu.tsx
 │  ├─ OfflineSetup.tsx
 │  ├─ PdfTableImport.tsx
 │  ├─ PresentApp.tsx
@@ -412,10 +430,13 @@ ALIMXL
 │  └─ WriteEditor.tsx
 ├─ docs
 │  ├─ CHANGELOG.md
+│  ├─ DRAW-APP.md
+│  ├─ DRAW-ENGINE.md
 │  ├─ FUNCTIONS.json
 │  ├─ FUNCTIONS.md
 │  ├─ manual-production-checklist.csv
 │  ├─ manual-test-log.csv
+│  ├─ MODULES.md
 │  ├─ PRODUCTION-READINESS.md
 │  ├─ results
 │  │  ├─ 2-function-coverage.csv
@@ -457,6 +478,20 @@ ALIMXL
 │  ├─ date-time-engine.ts
 │  ├─ device-files.ts
 │  ├─ direct-pdf.ts
+│  ├─ document-types.d.mts
+│  ├─ document-types.mjs
+│  ├─ draw-embed.d.mts
+│  ├─ draw-embed.mjs
+│  ├─ draw-model.d.mts
+│  ├─ draw-model.mjs
+│  ├─ draw-ops.d.mts
+│  ├─ draw-ops.mjs
+│  ├─ draw-raster.ts
+│  ├─ draw-store.ts
+│  ├─ draw-svg.d.mts
+│  ├─ draw-svg.mjs
+│  ├─ draw-tools.d.mts
+│  ├─ draw-tools.mjs
 │  ├─ email
 │  │  ├─ schema.ts
 │  │  └─ types.ts
@@ -480,7 +515,13 @@ ALIMXL
 │  ├─ formula-core.mjs
 │  ├─ formula-lambda-core.mjs
 │  ├─ formula-lambda-spill.mjs
+│  ├─ formula-parse.d.mts
+│  ├─ formula-parse.mjs
 │  ├─ help-content.ts
+│  ├─ html-doc.mjs
+│  ├─ labels-engine.d.mts
+│  ├─ labels-engine.mjs
+│  ├─ labels-pdf.ts
 │  ├─ license-core.d.mts
 │  ├─ license-core.mjs
 │  ├─ license-grants.d.mts
@@ -578,7 +619,9 @@ ALIMXL
 │  ├─ xlsx-conditional-formatting.mjs
 │  ├─ xlsx-data-validation.mjs
 │  ├─ xlsx-format-io.mjs
-│  └─ xlsx-named-ranges.mjs
+│  ├─ xlsx-named-ranges.mjs
+│  ├─ xml-form.d.mts
+│  └─ xml-form.mjs
 ├─ mammoth-browser.d.ts
 ├─ next.config.ts
 ├─ package-lock.json
@@ -845,6 +888,16 @@ ALIMXL
 │  ├─ big-cells.test.mjs
 │  ├─ chart-geometry.test.mjs
 │  ├─ cloud.test.mjs
+│  ├─ document-menu-parts.test.mjs
+│  ├─ document-types.test.mjs
+│  ├─ draw-embed.test.mjs
+│  ├─ draw-insert-sheet.test.mjs
+│  ├─ draw-insert.test.mjs
+│  ├─ draw-link.test.mjs
+│  ├─ draw-model.test.mjs
+│  ├─ draw-ops.test.mjs
+│  ├─ draw-svg.test.mjs
+│  ├─ draw-tools.test.mjs
 │  ├─ extra-50.test.mjs
 │  ├─ formula-advanced.batch1.test.mjs
 │  ├─ formula-advanced.batch2.test.mjs
@@ -885,6 +938,7 @@ ALIMXL
 │  ├─ formula-matrix-determinant.test.mjs
 │  ├─ formula-matrix-inverse-product.test.mjs
 │  ├─ formula-munit.test.mjs
+│  ├─ formula-parse.test.mjs
 │  ├─ formula-regex-edge-cases.test.mjs
 │  ├─ formula-statistical-aliases.test.mjs
 │  ├─ formula-statistical-distributions-extra.test.mjs
@@ -894,6 +948,8 @@ ALIMXL
 │  ├─ function-manifest.test.mjs
 │  ├─ helpers
 │  │  └─ spill-sheet.mjs
+│  ├─ html-doc.test.mjs
+│  ├─ labels-engine.test.mjs
 │  ├─ license-grants.test.mjs
 │  ├─ license.test.mjs
 │  ├─ missing-features.integration.test.mjs
@@ -946,7 +1002,8 @@ ALIMXL
 │  ├─ xlsx-conditional-formatting.test.mjs
 │  ├─ xlsx-data-validation.test.mjs
 │  ├─ xlsx-named-ranges.test.mjs
-│  └─ xlsx-round-trip.test.mjs
+│  ├─ xlsx-round-trip.test.mjs
+│  └─ xml-form.test.mjs
 └─ tsconfig.json
 
 ## Formula changes
