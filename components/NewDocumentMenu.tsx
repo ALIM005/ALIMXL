@@ -3,30 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Database, FilePlus2, FileSpreadsheet, FileText, Globe, PenTool, Presentation } from "lucide-react";
+import { ChevronDown, FilePlus2, FileText } from "lucide-react";
 import { DOCUMENT_TYPES } from "../lib/document-types.mjs";
+import { DocumentTypeIcon, SoonBadge } from "./DocumentTypeParts";
 
 export interface NewDocumentItem {
   label: string;
   color: string;
   path: string | null;
   icon: ReactNode;
+  soon: boolean;
 }
-
-const DOCUMENT_ICONS: Record<string, ReactNode> = {
-  text: <FileText size={16} />,
-  sheet: <FileSpreadsheet size={16} />,
-  slides: <Presentation size={16} />,
-  draw: <PenTool size={16} />,
-  database: <Database size={16} />,
-  html: <Globe size={16} />,
-};
 
 export const NEW_DOCUMENT_ITEMS: NewDocumentItem[] = DOCUMENT_TYPES.map((d) => ({
   label: d.label,
   color: d.color,
   path: d.path,
-  icon: DOCUMENT_ICONS[d.icon] ?? <FileText size={16} />,
+  icon: <DocumentTypeIcon icon={d.icon} />,
+  soon: d.status === "soon",
 }));
 
 export function openInNewWindow(path: string): boolean {
@@ -127,7 +121,8 @@ export default function NewDocumentMenu({
                   <span aria-hidden="true" style={{ display: "inline-flex", color: it.color }}>
                     {it.icon}
                   </span>
-                  <span>{it.label}</span>
+                  <span style={it.soon ? { opacity: 0.6 } : undefined}>{it.label}</span>
+                  {it.soon ? <SoonBadge /> : null}
                 </button>
               ))}
               <hr className="ndm-sep" />

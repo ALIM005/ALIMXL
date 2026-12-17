@@ -28,6 +28,7 @@ import {
 } from "../lib/spill-dependency.mjs";
 import { runFeature } from "../lib/missing-features.mjs";
 import { DOCUMENT_TYPES, documentColorFor, documentIconFor } from "../lib/document-types.mjs";
+import { DocumentTypeIcon, SoonBadge } from "../components/DocumentTypeParts";
 import { removeDuplicateRows } from "../lib/remove-duplicates.mjs";
 import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
@@ -16633,6 +16634,7 @@ export default function ExcelStudioPage() {
     return {
       label: d.label,
       shortcut: d.shortcut,
+      soon: d.status === "soon",
       onClick:
         d.id === "spreadsheet"
           ? () => handleToolbarAction("New Document", handleNewFile)
@@ -21823,6 +21825,7 @@ type BorderPreset =
 interface ToolbarDropdownItem {
   label: string;
   shortcut?: string;
+  soon?: boolean;
   isDivider?: boolean;
   checked?: boolean;
   disabled?: boolean;
@@ -25967,32 +25970,14 @@ function SpreadsheetToolbarSplitButton({
                       className="flex w-4 shrink-0 items-center justify-center"
                       style={{ color }}
                     >
-                      {item.label === "Spreadsheet" ? (
-                        <Icons.FileSpreadsheet size={16} />
-                      ) : documentIconFor(item.label) === "html" ? (
-                        <Icons.Globe size={16} />
-                      ) : (
-                        <svg
-                          width="16"
-                          height="18"
-                          viewBox="0 0 16 18"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.15"
-                        >
-                          <path
-                            d="M3 1.5h6l4 4v11H3z"
-                            fill="#FFFFFF"
-                          />
-                          <path d="M9 1.5v4h4" />
-                          <path d="M5 8h6M5 10.5h6M5 13h4" />
-                        </svg>
-                      )}
+                      <DocumentTypeIcon icon={documentIconFor(item.label)} size={16} />
                     </span>
 
-                    <span className="min-w-0 flex-1 whitespace-nowrap">
+                    <span className="min-w-0 flex-1 whitespace-nowrap" style={item.soon ? { opacity: 0.6 } : undefined}>
                       {item.label}
                     </span>
+
+                    {item.soon ? <SoonBadge /> : null}
 
                     {item.shortcut && (
                       <span

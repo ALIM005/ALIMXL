@@ -4302,7 +4302,6 @@
       "custom": false,
       "files": [
         "app/page.tsx",
-        "components/PresentEditor.tsx",
         "lib/document-types.mjs",
         "lib/formula-advanced-8.mjs",
         "lib/missing-features.mjs",

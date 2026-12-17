@@ -5,7 +5,7 @@ import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold as BoldIcon, Ita
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images, FilePlus2 as NewDocIcon, FileText as DocTextIcon, FileSpreadsheet as DocSheetIcon, Presentation as DocSlidesIcon, PenTool as DocDrawIcon, Database as DocDbIcon, Globe as DocHtmlIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Download, Image as ImageIcon, Play, Plus, Printer, Redo2, Trash2, Undo2, SlidersHorizontal, Layers, Compass, Pencil, Shapes as ShapesIcon, Paintbrush, Images, FilePlus2 as NewDocIcon, FileText as DocTextIcon } from "lucide-react";
 import {
   MAX_SLIDES,
   SLIDE_WIDTH,
@@ -50,6 +50,7 @@ import type { CustomTheme, GalleryItem } from "../lib/present-gallery.mjs";
 import { alignElement, cloneElement, reorderElement } from "../lib/present-arrange.mjs";
 import type { AlignAction, ArrangeAction } from "../lib/present-arrange.mjs";
 import { DOCUMENT_TYPES } from "../lib/document-types.mjs";
+import { DocumentTypeIcon, SoonBadge } from "./DocumentTypeParts";
 import { TRANSITIONS, defaultVariant, runTransition, speedSeconds, transitionPreviewStyle } from "../lib/present-transitions.mjs";
 import { SOUNDS, playSound, startSound } from "../lib/present-sound.mjs";
 import { GAP_OPTIONS, INDENT_OPTIONS, LINE_OPTIONS, SPACING_OPTIONS, clearRolePatch, extraCss, justifyFor, pxToCqw } from "../lib/present-text-extra.mjs";
@@ -2188,28 +2189,13 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
   };
   const openNewWindow = () => openInNewWindow("/present?new=1");
   const unavailableNew = (what: string) => flash(what + " is not available in ALIMXL yet");
-  const newDocIcon = (key: string): ReactNode => {
-    switch (key) {
-      case "sheet":
-        return <DocSheetIcon size={16} />;
-      case "slides":
-        return <DocSlidesIcon size={16} />;
-      case "draw":
-        return <DocDrawIcon size={16} />;
-      case "database":
-        return <DocDbIcon size={16} />;
-      case "html":
-        return <DocHtmlIcon size={16} />;
-      default:
-        return <DocTextIcon size={16} />;
-    }
-  };
-  const newDocItems: { label: string; color: string; icon: ReactNode; run: () => void }[] = DOCUMENT_TYPES.map((d) => {
+  const newDocItems: { label: string; color: string; icon: ReactNode; soon: boolean; run: () => void }[] = DOCUMENT_TYPES.map((d) => {
     const path = d.path;
     return {
       label: d.label,
       color: d.color,
-      icon: newDocIcon(d.icon),
+      icon: <DocumentTypeIcon icon={d.icon} />,
+      soon: d.status === "soon",
       run: d.id === "presentation" ? openNewWindow : path ? () => openInNewWindow(path) : () => unavailableNew(d.label),
     };
   });
@@ -3467,7 +3453,8 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
                         <span aria-hidden="true" style={{ display: "inline-flex", color: it.color }}>
                           {it.icon}
                         </span>
-                        <span>{it.label}</span>
+                        <span style={it.soon ? { opacity: 0.6 } : undefined}>{it.label}</span>
+                        {it.soon ? <SoonBadge /> : null}
                       </button>
                     ))}
                     <hr />
