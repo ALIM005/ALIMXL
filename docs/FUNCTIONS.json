@@ -598,6 +598,7 @@
         "app/page.tsx",
         "components/PresentEditor.tsx",
         "lib/formula-core.mjs",
+        "lib/formula-parse.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -2809,6 +2810,7 @@
         "lib/draw-ops.d.mts",
         "lib/draw-ops.mjs",
         "lib/formula-core.mjs",
+        "lib/formula-parse.mjs",
         "lib/labels-pdf.ts",
         "lib/present-arrange.d.mts",
         "lib/present-arrange.mjs",
@@ -3023,6 +3025,7 @@
         "lib/formula-core.mjs",
         "lib/formula-lambda-core.mjs",
         "lib/formula-lambda-spill.mjs",
+        "lib/formula-parse.mjs",
         "lib/local-workbooks.ts",
         "lib/missing-features.mjs",
         "lib/present-colors.mjs",
@@ -4067,6 +4070,7 @@
         "lib/formula-advanced-8.mjs",
         "lib/formula-core.mjs",
         "lib/formula-lambda-spill.mjs",
+        "lib/formula-parse.mjs",
         "lib/license-core.mjs",
         "lib/license-issue.mjs",
         "lib/missing-features.mjs",
@@ -4125,6 +4129,7 @@
         "lib/draw-ops.mjs",
         "lib/draw-svg.mjs",
         "lib/formula-core.mjs",
+        "lib/formula-parse.mjs",
         "lib/labels-pdf.ts",
         "lib/present-arrange.d.mts",
         "lib/present-arrange.mjs",
@@ -4209,6 +4214,8 @@
         "lib/formula-advanced-8.mjs",
         "lib/formula-core.mjs",
         "lib/formula-lambda-core.mjs",
+        "lib/formula-parse.d.mts",
+        "lib/formula-parse.mjs",
         "lib/missing-features.mjs",
         "lib/print-layout.ts",
         "lib/print-pages.ts",
@@ -4490,6 +4497,8 @@
       "files": [
         "app/page.tsx",
         "lib/formula-core.mjs",
+        "lib/formula-parse.d.mts",
+        "lib/formula-parse.mjs",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -4870,6 +4879,8 @@
         "lib/formula-advanced-7.mjs",
         "lib/formula-advanced-8.mjs",
         "lib/formula-core.mjs",
+        "lib/formula-parse.d.mts",
+        "lib/formula-parse.mjs",
         "lib/present-export-plan.d.mts",
         "lib/present-export-plan.mjs",
         "lib/present-masters.d.mts",
