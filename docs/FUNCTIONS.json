@@ -1793,6 +1793,7 @@
         "lib/draw-model.mjs",
         "lib/formula-core.mjs",
         "lib/formula-lambda-spill.mjs",
+        "lib/labels-engine.mjs",
         "lib/present-arrange.mjs",
         "lib/present-layouts.mjs",
         "lib/present-model.mjs",
