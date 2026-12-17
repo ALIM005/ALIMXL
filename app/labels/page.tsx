@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import {
   LABEL_PRESETS,
@@ -9,6 +9,7 @@ import {
   layoutSlots,
   presetFor,
 } from "../../lib/labels-engine.mjs";
+import { exportLabelsPdf } from "../../lib/labels-pdf";
 
 type Align = "left" | "center" | "right";
 
@@ -60,6 +61,48 @@ export default function LabelsPage() {
   const [guides, setGuides] = useState(true);
   const [startSlot, setStartSlot] = useState(0);
   const [copies, setCopies] = useState(1);
+  const [logo, setLogo] = useState<string | null>(null);
+  const [logoWidthMm, setLogoWidthMm] = useState(12);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  function onLogoFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      setNotice("Use a PNG, JPEG or WebP image.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setNotice("Logo must be smaller than 2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setLogo(String(reader.result || ""));
+      setNotice("");
+    };
+    reader.onerror = () => setNotice("Logo could not be read.");
+    reader.readAsDataURL(file);
+  }
+
+  async function downloadPdf() {
+    if (sheets.length === 0 || busy) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await exportLabelsPdf(sheets, {
+        nameSizeMm, detailSizeMm, align, color, accent, bold, guides,
+        fontFamily: FONT_STACK,
+      }, { logo: logo ? { dataUrl: logo, widthMm: logoWidthMm } : null });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "PDF export failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const preset = useMemo(() => presetFor(presetId), [presetId]);
   const layout = useMemo(() => layoutSlots(preset), [preset]);
@@ -105,6 +148,19 @@ export default function LabelsPage() {
           {layout.perPage} per sheet · {sheets.length} sheet{sheets.length === 1 ? "" : "s"}
         </span>
         <span style={{ flex: 1 }} />
+        <button
+          type="button"
+          onClick={downloadPdf}
+          disabled={sheets.length === 0 || busy}
+          style={{
+            padding: "8px 16px", borderRadius: 8, border: "1px solid #1687E8",
+            background: "#FFFFFF", color: "#0B5FA5",
+            fontWeight: 700, fontSize: 13,
+            cursor: sheets.length && !busy ? "pointer" : "not-allowed",
+          }}
+        >
+          {busy ? "Making PDF..." : "Download PDF"}
+        </button>
         <button
           type="button"
           onClick={() => window.print()}
@@ -211,6 +267,41 @@ export default function LabelsPage() {
             </Field>
           </div>
 
+          <Field label="Logo (optional)">
+            <div style={{ display: "flex", gap: 6 }}>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                style={{ flex: 1, padding: "7px 8px", borderRadius: 7, border: "1px solid #CBD5E1", background: "#FFFFFF", fontSize: 12, cursor: "pointer" }}
+              >
+                {logo ? "Change logo" : "Upload logo"}
+              </button>
+              {logo && (
+                <button
+                  type="button"
+                  onClick={() => setLogo(null)}
+                  style={{ padding: "7px 10px", borderRadius: 7, border: "1px solid #FCA5A5", background: "#FEF2F2", color: "#B91C1C", fontSize: 12, cursor: "pointer" }}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={onLogoFile} style={{ display: "none" }} />
+          </Field>
+
+          {logo && (
+            <Field label={`Logo width (${logoWidthMm} mm)`}>
+              <input
+                type="range" min={6} max={30} step={1} value={logoWidthMm}
+                onChange={(e) => setLogoWidthMm(Number(e.target.value))}
+              />
+            </Field>
+          )}
+
+          {notice && (
+            <p style={{ margin: 0, fontSize: 12, color: "#B91C1C" }}>{notice}</p>
+          )}
+
           <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#334155" }}>
             <input type="checkbox" checked={bold} onChange={(e) => setBold(e.target.checked)} />
             Bold name
@@ -262,13 +353,20 @@ export default function LabelsPage() {
                       border: guides ? "0.2mm dashed #CBD5E1" : "none",
                       borderRadius: 1.2,
                       display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "center",
-                      gap: "0.6mm",
+                      alignItems: "center",
+                      gap: "1.6mm",
                       textAlign: align,
                       color,
                     }}
                   >
+                    {logo && (
+                      <img
+                        src={logo}
+                        alt=""
+                        style={{ width: `${logoWidthMm}mm`, maxHeight: "80%", objectFit: "contain", flexShrink: 0 }}
+                      />
+                    )}
+                    <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "0.6mm", minWidth: 0, flex: 1 }}>
                     <div
                       style={{
                         fontSize: `${nameSizeMm}mm`,
@@ -297,6 +395,7 @@ export default function LabelsPage() {
                         {line}
                       </div>
                     ))}
+                    </div>
                   </div>
                 );
               })}
