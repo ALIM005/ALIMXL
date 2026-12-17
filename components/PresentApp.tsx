@@ -110,38 +110,13 @@ function PresentHome({ onOpen }: { onOpen: (deck: Deck) => void }) {
   );
 }
 
-type OpenDoc = { id: string; name: string };
-
 export default function PresentApp() {
   const [deck, setDeck] = useState<Deck | null>(null);
   const [round, setRound] = useState(0);
-  const [docs, setDocs] = useState<OpenDoc[]>([]);
-  const openDeck = (next: Deck, prev?: OpenDoc, closePrev = false) => {
-    setDocs((list) => {
-      let out = list.slice();
-      if (prev) {
-        const at = out.findIndex((x) => x.id === prev.id);
-        if (at >= 0) out[at] = prev;
-        else out.push(prev);
-      }
-      if (closePrev && prev) out = out.filter((x) => x.id !== prev.id);
-      const nextAt = out.findIndex((x) => x.id === next.id);
-      if (nextAt >= 0) out[nextAt] = { id: next.id, name: next.name };
-      else out.push({ id: next.id, name: next.name });
-      return out;
-    });
+  const openDeck = (next: Deck) => {
     setDeck(next);
     setRound((n) => n + 1);
   };
-  const closeDoc = (id: string) => setDocs((list) => list.filter((x) => x.id !== id));
-  const startDeck = (first: Deck) => {
-    setDocs([{ id: first.id, name: first.name }]);
-    setDeck(first);
-  };
-  const exitAll = () => {
-    setDeck(null);
-    setDocs([]);
-  };
-  if (deck) return <PresentEditor key={deck.id + ":" + round} initialDeck={deck} onExit={exitAll} onOpenDeck={openDeck} docs={docs} onCloseDoc={closeDoc} />;
-  return <PresentHome onOpen={startDeck} />;
+  if (deck) return <PresentEditor key={deck.id + ":" + round} initialDeck={deck} onExit={() => setDeck(null)} onOpenDeck={openDeck} />;
+  return <PresentHome onOpen={setDeck} />;
 }
