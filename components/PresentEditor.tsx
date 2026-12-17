@@ -49,6 +49,7 @@ import { GALLERY_GROUPS, GALLERY_ITEMS, MAX_CUSTOM_THEMES, MAX_THEME_ITEMS, capt
 import type { CustomTheme, GalleryItem } from "../lib/present-gallery.mjs";
 import { alignElement, cloneElement, reorderElement } from "../lib/present-arrange.mjs";
 import type { AlignAction, ArrangeAction } from "../lib/present-arrange.mjs";
+import { DOCUMENT_TYPES } from "../lib/document-types.mjs";
 import { TRANSITIONS, defaultVariant, runTransition, speedSeconds, transitionPreviewStyle } from "../lib/present-transitions.mjs";
 import { SOUNDS, playSound, startSound } from "../lib/present-sound.mjs";
 import { GAP_OPTIONS, INDENT_OPTIONS, LINE_OPTIONS, SPACING_OPTIONS, clearRolePatch, extraCss, justifyFor, pxToCqw } from "../lib/present-text-extra.mjs";
@@ -2187,19 +2188,31 @@ export default function PresentEditor({ initialDeck, onExit, onOpenDeck }: { ini
   };
   const openNewWindow = () => openInNewWindow("/present?new=1");
   const unavailableNew = (what: string) => flash(what + " is not available in ALIMXL yet");
-  const newDocItems: { label: string; color: string; icon: ReactNode; run: () => void }[] = [
-    { label: "Text Document", color: "#1687E8", icon: <DocTextIcon size={16} />, run: () => openInNewWindow("/write?new=1") },
-    { label: "Spreadsheet", color: "#159447", icon: <DocSheetIcon size={16} />, run: () => openInNewWindow("/") },
-    { label: "Presentation", color: "#F07826", icon: <DocSlidesIcon size={16} />, run: openNewWindow },
-    { label: "Drawing", color: "#DFA600", icon: <DocDrawIcon size={16} />, run: () => unavailableNew("Drawing") },
-    { label: "Formula", color: "#E74747", icon: <DocTextIcon size={16} />, run: () => unavailableNew("Formula") },
-    { label: "Database", color: "#B53FD1", icon: <DocDbIcon size={16} />, run: () => unavailableNew("Database") },
-    { label: "HTML Document", color: "#079BC6", icon: <DocHtmlIcon size={16} />, run: () => unavailableNew("HTML Document") },
-    { label: "XML Form Document", color: "#1595CF", icon: <DocTextIcon size={16} />, run: () => unavailableNew("XML Form Document") },
-    { label: "Labels", color: "#1687E8", icon: <DocTextIcon size={16} />, run: () => unavailableNew("Labels") },
-    { label: "Business Cards", color: "#1687E8", icon: <DocTextIcon size={16} />, run: () => unavailableNew("Business Cards") },
-    { label: "Master Document", color: "#505050", icon: <DocTextIcon size={16} />, run: () => unavailableNew("Master Document") },
-  ];
+  const newDocIcon = (key: string): ReactNode => {
+    switch (key) {
+      case "sheet":
+        return <DocSheetIcon size={16} />;
+      case "slides":
+        return <DocSlidesIcon size={16} />;
+      case "draw":
+        return <DocDrawIcon size={16} />;
+      case "database":
+        return <DocDbIcon size={16} />;
+      case "html":
+        return <DocHtmlIcon size={16} />;
+      default:
+        return <DocTextIcon size={16} />;
+    }
+  };
+  const newDocItems: { label: string; color: string; icon: ReactNode; run: () => void }[] = DOCUMENT_TYPES.map((d) => {
+    const path = d.path;
+    return {
+      label: d.label,
+      color: d.color,
+      icon: newDocIcon(d.icon),
+      run: d.id === "presentation" ? openNewWindow : path ? () => openInNewWindow(path) : () => unavailableNew(d.label),
+    };
+  });
   const saveNow = async () => {
     try {
       await saveDeck(deck);

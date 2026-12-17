@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Database, FilePlus2, FileSpreadsheet, FileText, Globe, PenTool, Presentation } from "lucide-react";
+import { DOCUMENT_TYPES } from "../lib/document-types.mjs";
 
 export interface NewDocumentItem {
   label: string;
@@ -12,19 +13,21 @@ export interface NewDocumentItem {
   icon: ReactNode;
 }
 
-export const NEW_DOCUMENT_ITEMS: NewDocumentItem[] = [
-  { label: "Text Document", color: "#1687E8", path: "/write?new=1", icon: <FileText size={16} /> },
-  { label: "Spreadsheet", color: "#159447", path: "/", icon: <FileSpreadsheet size={16} /> },
-  { label: "Presentation", color: "#F07826", path: "/present?new=1", icon: <Presentation size={16} /> },
-  { label: "Drawing", color: "#DFA600", path: null, icon: <PenTool size={16} /> },
-  { label: "Formula", color: "#E74747", path: null, icon: <FileText size={16} /> },
-  { label: "Database", color: "#B53FD1", path: null, icon: <Database size={16} /> },
-  { label: "HTML Document", color: "#079BC6", path: null, icon: <Globe size={16} /> },
-  { label: "XML Form Document", color: "#1595CF", path: null, icon: <FileText size={16} /> },
-  { label: "Labels", color: "#1687E8", path: null, icon: <FileText size={16} /> },
-  { label: "Business Cards", color: "#1687E8", path: null, icon: <FileText size={16} /> },
-  { label: "Master Document", color: "#505050", path: null, icon: <FileText size={16} /> },
-];
+const DOCUMENT_ICONS: Record<string, ReactNode> = {
+  text: <FileText size={16} />,
+  sheet: <FileSpreadsheet size={16} />,
+  slides: <Presentation size={16} />,
+  draw: <PenTool size={16} />,
+  database: <Database size={16} />,
+  html: <Globe size={16} />,
+};
+
+export const NEW_DOCUMENT_ITEMS: NewDocumentItem[] = DOCUMENT_TYPES.map((d) => ({
+  label: d.label,
+  color: d.color,
+  path: d.path,
+  icon: DOCUMENT_ICONS[d.icon] ?? <FileText size={16} />,
+}));
 
 export function openInNewWindow(path: string): boolean {
   const features = "popup=yes,left=0,top=0,width=" + window.screen.availWidth + ",height=" + window.screen.availHeight;

@@ -27,6 +27,7 @@ import {
   createSpillDependencyManager,
 } from "../lib/spill-dependency.mjs";
 import { runFeature } from "../lib/missing-features.mjs";
+import { DOCUMENT_TYPES, documentColorFor, documentIconFor } from "../lib/document-types.mjs";
 import { removeDuplicateRows } from "../lib/remove-duplicates.mjs";
 import Image from "next/image";
 import PdfTableImport from "../components/PdfTableImport";
@@ -16627,23 +16628,27 @@ export default function ExcelStudioPage() {
     : undefined;
   const topOffset = (row: number) => HEADER_HEIGHT + rowOffsets[row];
 
+  const newDocumentMenuItems: ToolbarDropdownItem[] = DOCUMENT_TYPES.map((d) => {
+    const path = d.path;
+    return {
+      label: d.label,
+      shortcut: d.shortcut,
+      onClick:
+        d.id === "spreadsheet"
+          ? () => handleToolbarAction("New Document", handleNewFile)
+          : path
+            ? () => openNewAppWindow(path)
+            : () => handleUnsupportedNewDocument(d.label),
+    };
+  });
+
   const standardToolbarButtons: SpreadsheetToolbarButton[] = [
     {
       label: "New Document",
       icon: Icons.FilePlus2,
       onClick: () => handleToolbarAction("New Document", handleNewFile),
       dropdownItems: [
-        { label: "Text Document", onClick: () => openNewAppWindow("/write?new=1") },
-        { label: "Spreadsheet", shortcut: "Ctrl+N", onClick: () => handleToolbarAction("New Document", handleNewFile) },
-        { label: "Presentation", onClick: () => openNewAppWindow("/present?new=1") },
-        { label: "Drawing", onClick: () => handleUnsupportedNewDocument("Drawing") },
-        { label: "Formula", onClick: () => handleUnsupportedNewDocument("Formula") },
-        { label: "Database", onClick: () => handleUnsupportedNewDocument("Database") },
-        { label: "HTML Document", onClick: () => handleUnsupportedNewDocument("HTML Document") },
-        { label: "XML Form Document", onClick: () => handleUnsupportedNewDocument("XML Form Document") },
-        { label: "Labels", onClick: () => handleUnsupportedNewDocument("Labels") },
-        { label: "Business Cards", onClick: () => handleUnsupportedNewDocument("Business Cards") },
-        { label: "Master Document", onClick: () => handleUnsupportedNewDocument("Master Document") },
+        ...newDocumentMenuItems,
         { label: "", isDivider: true },
         { label: "Templates...", shortcut: "Ctrl+Shift+N", onClick: () => setShowTemplatesDialog("apply") },
 
@@ -25865,21 +25870,6 @@ function SpreadsheetToolbarSplitButton({
 
   const items = button.dropdownItems || [];
   if (button.label === "New Document") {
-    const documentColors: Record<string, string> = {
-      "Text Document": "#1687E8",
-      Spreadsheet: "#159447",
-      Presentation: "#F07826",
-      Drawing: "#DFA600",
-      Formula: "#E74747",
-      Database: "#B53FD1",
-      "HTML Document": "#079BC6",
-      "XML Form Document": "#1595CF",
-      Labels: "#1687E8",
-      "Business Cards": "#1687E8",
-      "Master Document": "#505050",
-      "Templates...": "#697586",
-    };
-
     return (
       <div
         className="relative flex items-stretch"
@@ -25958,7 +25948,7 @@ function SpreadsheetToolbarSplitButton({
                   );
                 }
 
-                const color = documentColors[item.label] || "#697586";
+                const color = documentColorFor(item.label);
 
                 return (
                   <button
@@ -25979,7 +25969,7 @@ function SpreadsheetToolbarSplitButton({
                     >
                       {item.label === "Spreadsheet" ? (
                         <Icons.FileSpreadsheet size={16} />
-                      ) : item.label === "HTML Document" ? (
+                      ) : documentIconFor(item.label) === "html" ? (
                         <Icons.Globe size={16} />
                       ) : (
                         <svg
