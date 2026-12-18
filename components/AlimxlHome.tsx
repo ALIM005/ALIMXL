@@ -37,6 +37,7 @@ import {
   Image as ImageIcon,
   FileText as WriteIcon,
   Presentation as PresentIcon,
+  PenTool as DrawIcon,
   LayoutGrid,
   Plus,
   Search,
@@ -110,9 +111,9 @@ export interface AlimxlHomeProps {
   version?: string;
 }
 
-type HomeTab = "home" | "new" | "templates" | "recent" | "favorites";
+type HomeTab = "home" | "new" | "templates" | "recent" | "favorites" | "menu";
 type RecentSort = "newest" | "name";
-type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/present" | "/business" | "/ielts";
+type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/present" | "/draw" | "/business" | "/ielts";
 type DialogKind = "help" | "notifications" | "compare" | null;
 type SearchScope = "files" | "templates";
 
@@ -170,6 +171,7 @@ const ROUTE_LABELS: Record<HomeRoute, string> = {
   "/photo-studio": "Photo Studio",
   "/write": "ALIMXL Write",
   "/present": "ALIMXL Present",
+  "/draw": "ALIMXL Draw",
   "/business": "ALIMXL Business",
   "/ielts": "ALIMXL IELTS",
 };
@@ -656,7 +658,6 @@ function AlimxlHomeContent({
   const [storageWarning, setStorageWarning] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tplMenuOpen, setTplMenuOpen] = useState(false);
   const compact = settings.density === "compact";
 
   const locale = useMemo(
@@ -686,6 +687,8 @@ function AlimxlHomeContent({
       }),
     [locale]
   );
+
+  const SHOW_HERO_PHOTO = false;
 
   const bannerSources = useMemo(
     () => heroImageSrc ? [heroImageSrc] : [...BANNER_SOURCES],
@@ -852,12 +855,19 @@ function AlimxlHomeContent({
     (nextTab: HomeTab): void => {
       setTab(nextTab);
 
+      /* axh-scope-sync */
+      if (nextTab === "templates") {
+        setSearchScope("templates");
+      } else if (tab === "templates") {
+        setSearchScope("files");
+      }
+
       mainRef.current?.scrollTo({
         top: 0,
         behavior: effectiveReducedMotion ? "auto" : "smooth",
       });
     },
-    [effectiveReducedMotion]
+    [effectiveReducedMotion, tab]
   );
 
   const navigateToTool = useCallback(
@@ -1085,6 +1095,7 @@ function AlimxlHomeContent({
       case "photo": navigateToTool("/photo-studio"); break;
       case "write": navigateToTool("/write"); break;
       case "present": navigateToTool("/present"); break;
+      case "draw": navigateToTool("/draw"); break;
       case "business": navigateToTool("/business"); break;
       case "ielts": navigateToTool("/ielts"); break;
       case "settings": navigateToTool("/settings"); break;
@@ -1102,6 +1113,7 @@ function AlimxlHomeContent({
     { key: "files", label: "My Files", icon: HardDrive, disabled: busy },
     { key: "write", label: "ALIMXL Write", icon: WriteIcon, disabled: busy },
     { key: "present", label: "ALIMXL Present", icon: PresentIcon, disabled: busy },
+    { key: "draw", label: "ALIMXL Draw", icon: DrawIcon, disabled: busy },
     { key: "business", label: "ALIMXL Business", icon: BusinessIcon, disabled: busy },
     { key: "ielts", label: "ALIMXL IELTS", icon: IeltsIcon, disabled: busy },
     { key: "recent", label: "Recent Files", icon: Clock, active: tab === "recent" },
@@ -1140,7 +1152,10 @@ function AlimxlHomeContent({
   const heroFirstWord = heroWords.shift() ?? "";
   const heroRest = heroWords.join(" ");
 
-  const showTemplates = tab !== "recent";
+  const showTemplates =
+    tab === "home"
+      ? hasSearch && searchScope === "templates"
+      : tab !== "recent" && tab !== "menu";
   const showRecent = tab === "home" || tab === "recent";
 
   return (
@@ -1165,72 +1180,67 @@ function AlimxlHomeContent({
         </div>
 
 
-        <div className="axh-search" role="search">
-          <label className="axh-search-scope" htmlFor="axh-search-scope">
-            <span className="axh-sr-only">
-              Choose what to search
-            </span>
-
-            <select
-              id="axh-search-scope"
-              value={searchScope}
-              onChange={(event) => {
-                setSearchScope(event.target.value as SearchScope);
-                setTab("home");
-              }}
-            >
-              {SEARCH_SCOPES.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-
-            <ChevronDown size={13} aria-hidden="true" />
-          </label>
-
-          <Search size={20} aria-hidden="true" />
-
-          <label className="axh-sr-only" htmlFor="axh-search-input">
-            Search files or templates
-          </label>
-
-          <input
-            id="axh-search-input"
-            ref={searchRef}
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={
-              searchScope === "templates"
-                ? "Search templates..."
-                : "Search files..."
-            }
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            aria-keyshortcuts="Control+K Meta+K /"
-          />
-
-          {query ? (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => {
-                setQuery("");
-                searchRef.current?.focus();
-              }}
-            >
-              <X size={17} />
-            </button>
-          ) : (
-            <kbd>{shortcutLabel}</kbd>
-          )}
-        </div>
-
+        <div aria-hidden="true" className="axh-top-spacer" style={{ flex: "1 1 auto", minWidth: 0 }} />
 
         <div className="axh-top-actions">
+          <button
+            type="button"
+            className="axh-top-menu"
+            onClick={() => switchTab(tab === "menu" ? "home" : "menu")}
+            disabled={busy}
+            aria-label="Open workspace menu"
+            aria-expanded={tab === "menu"}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "9px 16px",
+              borderRadius: 999,
+              border: "1px solid rgba(255,214,10,0.65)",
+              background: tab === "menu"
+                ? "linear-gradient(135deg,#ffe066,#f5b800)"
+                : "rgba(255,255,255,0.10)",
+              color: tab === "menu" ? "#073b12" : "#fff",
+              fontWeight: 700,
+              fontSize: 14,
+              cursor: busy ? "not-allowed" : "pointer",
+              whiteSpace: "nowrap"
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>Menu</span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="axh-top-templates"
+            onClick={() => switchTab(tab === "templates" ? "home" : "templates")}
+            disabled={busy}
+            aria-label="Open templates"
+            aria-current={tab === "templates" ? "page" : undefined}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "9px 16px",
+              borderRadius: 999,
+              border: "1px solid rgba(255,214,10,0.65)",
+              background: tab === "templates"
+                ? "linear-gradient(135deg,#ffe066,#f5b800)"
+                : "rgba(255,255,255,0.10)",
+              color: tab === "templates" ? "#073b12" : "#fff",
+              fontWeight: 700,
+              fontSize: 14,
+              cursor: busy ? "not-allowed" : "pointer",
+              whiteSpace: "nowrap"
+            }}
+          >
+            <LayoutGrid size={18} aria-hidden="true" />
+            <span>Templates</span>
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
           <AiVoiceOrb />
           <span
             className="axh-network"
@@ -1327,26 +1337,6 @@ function AlimxlHomeContent({
 
       <div className="axh-body">
         {/* Sidebar */}
-        <aside className="axh-sidebar">
-          <div className="axh-sidebar-intro">
-            <h2>YOUR WORKSPACE</h2>
-            <p>Organize your work.<br />Bring your ideas to life.</p>
-          </div>
-
-          <nav className="axh-navigation" aria-label="Home navigation">
-            <HomeNavigation items={navigation} onSelect={handleNavigation} />
-          </nav>
-
-          <div className="axh-sidebar-edition">
-            <Crown size={36} aria-hidden="true" />
-
-            <div>
-              <strong>ALIMXL</strong>
-              <span>Spreadsheet Workspace</span>
-              <small>v{version}</small>
-            </div>
-          </div>
-        </aside>
 
         {/* Main */}
         <main
@@ -1355,54 +1345,102 @@ function AlimxlHomeContent({
           aria-label="Workspace overview"
         >
           <div className="axh-main-inner">
-            <section className="axh-hero" aria-label="Welcome banner">
+            {(tab === "templates" || tab === "menu") && (
+              <div className="axh-search-row">
+<div className="axh-search" role="search">
+          <Search size={20} aria-hidden="true" />
+
+          <label className="axh-sr-only" htmlFor="axh-search-input">
+            Search files or templates
+          </label>
+
+          <input
+            id="axh-search-input"
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={
+              tab === "templates"
+                ? "Search templates..."
+                : tab === "menu"
+                  ? "Search menu..."
+                  : "Search files..."
+            }
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            aria-keyshortcuts="Control+K Meta+K /"
+          />
+
+          {query ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery("");
+                searchRef.current?.focus();
+              }}
+            >
+              <X size={17} />
+            </button>
+          ) : (
+            <kbd>{shortcutLabel}</kbd>
+          )}
+        </div>
+            </div>
+            )}
+
+            <section
+              className="axh-hero"
+              aria-label="Welcome banner"
+              data-axh-hero-hidden={tab === "templates" || tab === "menu" ? "true" : undefined}
+              style={tab === "templates" || tab === "menu" ? { display: "none" } : undefined}
+            >
               <div className="axh-hero-glow" aria-hidden="true" />
-              <div
-                className="axh-tpl-dd"
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                    setTplMenuOpen(false);
-                  }
-                }}
-              >
-                {tplMenuOpen && (
-                  <div className="axh-tpl-menu" role="menu" aria-label="All templates">
-                    {templates.length === 0 ? (
-                      <p>No templates available.</p>
-                    ) : (
-                      templates.map((template) => (
-                        <button
-                          key={template.id}
-                          type="button"
-                          role="menuitem"
-                          disabled={busy}
-                          onClick={() => {
-                            setTplMenuOpen(false);
-                            void selectTemplate(template.id);
-                          }}
-                        >
-                          <span>{template.name}</span>
-                          <small>{template.category}</small>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="axh-tpl-toggle"
-                  aria-haspopup="menu"
-                  aria-expanded={tplMenuOpen}
-                  aria-label="Browse all templates"
-                  title="All templates"
-                  onClick={() => setTplMenuOpen((open) => !open)}
-                >
-                  <ChevronDown
-                    size={20}
-                    style={{ transform: tplMenuOpen ? "rotate(180deg)" : "none" }}
-                  />
-                </button>
-              </div>
+              {tab !== "templates" && tab !== "menu" && (
+                <div className="axh-search-in-hero">
+<div className="axh-search" role="search">
+          <Search size={20} aria-hidden="true" />
+
+          <label className="axh-sr-only" htmlFor="axh-search-input">
+            Search files or templates
+          </label>
+
+          <input
+            id="axh-search-input"
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={
+              "Search files..."
+            }
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+            aria-keyshortcuts="Control+K Meta+K /"
+          />
+
+          {query ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery("");
+                searchRef.current?.focus();
+              }}
+            >
+              <X size={17} />
+            </button>
+          ) : (
+            <kbd>{shortcutLabel}</kbd>
+          )}
+        </div>
+            </div>
+              )}
               <div className="axh-hero-copy">
                 <p>
                   Welcome to Your <strong>ALIMXL Workspace</strong>
@@ -1441,6 +1479,7 @@ function AlimxlHomeContent({
               </div>
 
               <div className="axh-hero-visual">
+                {SHOW_HERO_PHOTO ? (
                 <AssetImage
                   sources={bannerSources}
                   alt="ALIMXL banner"
@@ -1463,6 +1502,7 @@ function AlimxlHomeContent({
                     </div>
                   }
                 />
+              ) : null}
 
                 <div className="axh-hero-slogan">
                   Work Smarter<br />
@@ -1506,6 +1546,55 @@ function AlimxlHomeContent({
                   <X size={17} />
                 </button>
               </div>
+            )}
+
+            {tab === "menu" && (
+              <section className="axh-menu-page" aria-labelledby="axh-menu-heading">
+                <div className="axh-section-heading">
+                  <div className="axh-heading-label">
+                    <LayoutGrid size={35} aria-hidden="true" />
+                    <div>
+                      <h2 id="axh-menu-heading">Workspace menu</h2>
+                      <p>All your tools in one place.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="axh-menu-grid">
+                  {navigation
+                    .filter((item) =>
+                      !["home", "templates", "settings"].includes(item.key) &&
+                        matchesAll(normalizeText(`${item.label} ${item.hint ?? ""}`), tokens)
+                    )
+                    .map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          className="axh-menu-card"
+                          title={item.hint ?? item.label}
+                          disabled={item.disabled}
+                          onClick={() => handleNavigation(item.key)}
+                        >
+                          <span className="axh-menu-icon">
+                            <Icon size={30} strokeWidth={1.8} aria-hidden="true" />
+                          </span>
+                          <strong>{item.label}</strong>
+                        </button>
+                      );
+                    })}
+                </div>
+
+                {hasSearch &&
+                  navigation.filter((item) =>
+                    !["home", "templates", "settings"].includes(item.key) && matchesAll(normalizeText(`${item.label} ${item.hint ?? ""}`), tokens)
+                  ).length === 0 && (
+                    <p className="axh-menu-empty" role="status" style={{ textAlign: "center", padding: "24px 0", opacity: 0.75 }}>
+                      No menu items match your search.
+                    </p>
+                  )}
+              </section>
             )}
 
             {showTemplates && (
@@ -2452,6 +2541,197 @@ function AlimxlHomeContent({
           padding: 11px 13px 22px;
         }
 
+        .axh-menu-page {
+          padding: 4px 2px 24px;
+        }
+
+        .axh-menu-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+          gap: 16px;
+          margin-top: 16px;
+        }
+
+        .axh-menu-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+          padding: 26px 14px;
+          border-radius: 18px;
+          border: 1px solid rgba(7, 86, 31, 0.18);
+          background: linear-gradient(160deg, #ffffff, #f1fbe9);
+          color: #0b4d1c;
+          cursor: pointer;
+          font-size: 15px;
+          box-shadow: 0 4px 14px rgba(0, 60, 20, 0.08);
+          transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .axh-menu-card:hover:not(:disabled) {
+          transform: translateY(-3px);
+          box-shadow: 0 10px 22px rgba(0, 60, 20, 0.16);
+        }
+
+        .axh-menu-card:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        .axh-menu-icon {
+          display: grid;
+          place-items: center;
+          width: 62px;
+          height: 62px;
+          border-radius: 18px;
+          background: linear-gradient(135deg, #0a6b25, #0b3d12);
+          color: #ffd60a;
+        }
+
+        .axh-search-row {
+          margin: 0 0 14px;
+        }
+
+        .axh-search-row .axh-search {
+          width: 100%;
+          max-width: none;
+          margin: 0;
+          grid-column: auto;
+        }
+
+        .axh-search-in-hero {
+          position: absolute;
+          left: 50%;
+          bottom: 24px;
+          transform: translateX(-50%);
+          width: min(560px, 44%);
+          z-index: 4;
+        }
+
+        .axh-search-in-hero .axh-search {
+          width: 100%;
+          max-width: none;
+          margin: 0;
+          grid-column: auto;
+          height: 44px;
+          min-height: 0;
+        }
+
+        /* axh-search-white */
+        .axh-search-in-hero .axh-search {
+          background: #ffffff !important;
+          border: 1px solid #ffffff !important;
+          color: #0b3d12 !important;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22) !important;
+        }
+
+        .axh-search-in-hero .axh-search input {
+          background: transparent !important;
+          color: #0b3d12 !important;
+        }
+
+        .axh-search-in-hero .axh-search input::placeholder {
+          color: #5f7a66 !important;
+          opacity: 1;
+        }
+
+        .axh-search-in-hero .axh-search > svg {
+          color: #0a6b25 !important;
+        }
+
+        .axh-search-in-hero .axh-search-scope {
+          background: #e6f3dc !important;
+          color: #0a6b25 !important;
+        }
+
+        .axh-search-in-hero .axh-search-scope select,
+        .axh-search-in-hero .axh-search-scope svg {
+          color: #0a6b25 !important;
+        }
+
+        .axh-search-in-hero .axh-search kbd,
+        .axh-search-in-hero .axh-search button {
+          background: #e6f3dc !important;
+          color: #0a6b25 !important;
+        }
+
+        /* axh-search-row-white */
+        .axh-search-row {
+          width: min(560px, 100%);
+          margin: 6px auto 14px;
+        }
+
+        .axh-search-row .axh-search {
+          height: 44px;
+          min-height: 0;
+          background: #ffffff !important;
+          border: 1px solid #d6e6cc !important;
+          color: #0b3d12 !important;
+          box-shadow: 0 4px 14px rgba(0, 60, 20, 0.14) !important;
+        }
+
+        .axh-search-row .axh-search input {
+          background: transparent !important;
+          color: #0b3d12 !important;
+        }
+
+        .axh-search-row .axh-search input::placeholder {
+          color: #5f7a66 !important;
+          opacity: 1;
+        }
+
+        .axh-search-row .axh-search > svg {
+          color: #0a6b25 !important;
+        }
+
+        .axh-search-row .axh-search-scope {
+          background: #e6f3dc !important;
+          color: #0a6b25 !important;
+        }
+
+        .axh-search-row .axh-search-scope select,
+        .axh-search-row .axh-search-scope svg {
+          color: #0a6b25 !important;
+        }
+
+        .axh-search-row .axh-search kbd,
+        .axh-search-row .axh-search button {
+          background: #e6f3dc !important;
+          color: #0a6b25 !important;
+        }
+
+        /* axh-search-focus */
+        .axh-search-row .axh-search input,
+        .axh-search-row .axh-search input:focus,
+        .axh-search-row .axh-search input:focus-visible,
+        .axh-search-in-hero .axh-search input,
+        .axh-search-in-hero .axh-search input:focus,
+        .axh-search-in-hero .axh-search input:focus-visible {
+          outline: none !important;
+          box-shadow: none !important;
+          border: 0 !important;
+        }
+
+        .axh-search-row .axh-search:focus-within,
+        .axh-search-in-hero .axh-search:focus-within {
+          box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.35) !important;
+          border-color: #15803d !important;
+        }
+
+        @media (max-width: 1100px) {
+          .axh-search-in-hero {
+            left: 14px;
+            right: 14px;
+            bottom: 10px;
+            transform: none;
+            width: auto;
+          }
+
+          .axh-hero {
+            padding-bottom: 62px;
+          }
+        }
+
         .axh-hero {
           position: relative;
           min-height: 220px;
@@ -2557,70 +2837,6 @@ function AlimxlHomeContent({
           border: 2px solid #e7d339;
           background: #00441a80;
           color: white;
-        }
-
-                .axh-tpl-dd {
-          position: static;
-        }
-
-        .axh-tpl-toggle {
-          position: absolute;
-          right: 12px;
-          bottom: 12px;
-          z-index: 6;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          border: 2px solid #e7d339;
-          background: #00441ab3;
-          color: #fff;
-          cursor: pointer;
-        }
-
-        .axh-tpl-menu {
-          position: absolute;
-          right: 12px;
-          bottom: 62px;
-          z-index: 6;
-          width: min(300px, calc(100% - 24px));
-          max-height: min(260px, calc(100% - 86px));
-          overflow-y: auto;
-          padding: 6px;
-          border-radius: 12px;
-          border: 1px solid #bada35;
-          background: #ffffff;
-          color: #132d05;
-          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-        }
-
-        .axh-tpl-menu button {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-          width: 100%;
-          padding: 8px 10px;
-          border: 0;
-          border-radius: 8px;
-          background: transparent;
-          color: inherit;
-          text-align: left;
-          font-size: 14px;
-          font-weight: 600;
-          cursor: pointer;
-        }
-
-        .axh-tpl-menu button:hover,
-        .axh-tpl-menu button:focus-visible {
-          background: #e8f5d0;
-        }
-
-        .axh-tpl-menu small {
-          font-size: 11px;
-          font-weight: 400;
-          opacity: 0.7;
         }
 
         .axh-hero-visual {
@@ -3739,21 +3955,6 @@ function AlimxlHomeContent({
 
         /* axh compact mobile hero v2 */
         @media (max-width: 600px) {
-          .axh-tpl-toggle {
-            top: 10px;
-            bottom: auto;
-            right: 10px;
-            width: 34px;
-            height: 34px;
-          }
-
-          .axh-tpl-menu {
-            top: 52px;
-            bottom: auto;
-            right: 10px;
-            max-height: min(260px, calc(100% - 64px));
-          }
-
           .axh-hero-copy > p:first-child {
             padding-right: 46px;
           }

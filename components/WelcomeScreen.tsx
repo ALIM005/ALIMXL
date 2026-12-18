@@ -25,6 +25,8 @@ import {
   FileText,
   HardDrive,
   Image as ImageIcon,
+  PenTool,
+  Presentation,
   Info,
   Loader2,
   Languages,
@@ -41,6 +43,35 @@ import {
   type WelcomeLanguage,
 } from "../lib/app-brand";
 import { useAppSettings } from "./SettingsProvider";
+
+const BANNER_SOURCES = [
+  "/icons/banner.png",
+  "/icons/banner.jpg",
+  "/icons/banner.jpeg",
+  "/icons/banner.webp",
+];
+
+function WelcomeBanner() {
+  const [index, setIndex] = useState(0);
+
+  if (index >= BANNER_SOURCES.length) {
+    return null;
+  }
+
+  return (
+    <div className="welcome-banner hidden overflow-hidden rounded-2xl border border-[#D4AF37]/50 shadow-md 2xl:absolute 2xl:end-0 2xl:top-0 2xl:block 2xl:w-[calc((100%-1.5rem)/3)]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={BANNER_SOURCES[index]}
+        alt=""
+        width={700}
+        height={420}
+        className="block h-auto w-full object-cover"
+        onError={() => setIndex((current) => current + 1)}
+      />
+    </div>
+  );
+}
 
 
 interface WelcomeScreenProps {
@@ -79,7 +110,7 @@ interface WelcomeThemeStyle extends CSSProperties {
 }
 
 
-const FEATURE_ICONS = [FileSpreadsheet, FileText, ImageIcon, Briefcase, GraduationCap, Bot] as const;
+const FEATURE_ICONS = [FileSpreadsheet, FileText, ImageIcon, Briefcase, GraduationCap, Bot, PenTool, Presentation] as const;
 
 
 const FOCUS_CLASS =
@@ -544,14 +575,17 @@ export default function WelcomeScreen({
                 </p>
 
 
-                <h1
+                <WelcomeBanner />
+                <div className="welcome-heading-slot 2xl:absolute 2xl:start-44 2xl:end-[calc((100%-1.5rem)/3+0.75rem)] 2xl:top-0 2xl:flex 2xl:h-16 2xl:items-center 2xl:justify-center">
+<h1
                   ref={headingRef}
                   id={headingId}
                   tabIndex={-1}
-                  className="welcome-heading mt-5 max-w-2xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
+                  className="welcome-heading mt-5 w-fit max-w-2xl 2xl:mt-0 2xl:text-center 2xl:whitespace-nowrap 2xl:text-[2rem]! rounded-xl border border-[#c9a227] bg-[#0b1f3a]! px-5 py-2 text-white! shadow-lg text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
                 >
                   {copy.welcome.title}
                 </h1>
+</div>
 
 
                 <p className="welcome-subtitle mt-4 max-w-xl text-lg font-medium leading-7 text-(--welcome-muted)">
@@ -567,7 +601,7 @@ export default function WelcomeScreen({
                 </p>
 
 
-                <div className="welcome-actions mt-6 flex flex-col items-start gap-2">
+                <div className="welcome-actions mt-6 flex flex-col items-start gap-2 2xl:hidden">
                   <button
                     type="button"
                     disabled={working}
@@ -618,7 +652,7 @@ export default function WelcomeScreen({
                 </div>
 
 
-                <div className="welcome-features mt-6 grid gap-3 sm:grid-cols-3">
+                <div className="welcome-features relative mt-6 grid gap-3 sm:grid-cols-2 2xl:grid-cols-6">
                   {copy.features.map((feature, index) => {
                     const Icon = FEATURE_ICONS[index];
 
@@ -626,7 +660,7 @@ export default function WelcomeScreen({
                     return (
                       <article
                         key={feature.title}
-                        className="welcome-feature rounded-2xl border border-(--welcome-border) bg-(--welcome-soft) p-3.5"
+                        className={`welcome-feature rounded-2xl border border-(--welcome-border) bg-(--welcome-soft) p-3.5 ${index >= 6 ? "2xl:col-span-3" : "2xl:col-span-2"}`}
                       >
                         <Icon
                           size={23}
@@ -851,6 +885,56 @@ export default function WelcomeScreen({
                   </div>
                 </div>
               </section>
+            <div className="welcome-actions welcome-actions-vip hidden flex-col items-start gap-2 2xl:flex">
+                  <button
+                    type="button"
+                    disabled={working}
+                    onClick={() => {
+                      void handleContinue();
+                    }}
+                    aria-describedby={noticeId}
+                    className={`welcome-primary group relative overflow-hidden border border-[#D4AF37]/70! bg-[linear-gradient(135deg,#06281f,#0b5a3c_50%,#06281f)]! text-[#fff7da]! shadow-[0_8px_24px_rgba(6,40,31,0.45),inset_0_1px_0_rgba(255,255,255,0.18)]! ring-1 ring-[#D4AF37]/40 font-extrabold tracking-wide hover:shadow-[0_12px_30px_rgba(212,175,55,0.35)]! inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-7 py-4 text-base font-bold transition-[filter,box-shadow] motion-reduce:transition-none disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-64 ${FOCUS_CLASS}`}
+                  >
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/4 -skew-x-12 bg-linear-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-[520%] motion-reduce:hidden" />
+                    {working ? (
+                      <>
+                        <Loader2
+                          size={18}
+                          aria-hidden="true"
+                          className={
+                            effectiveReducedMotion ? "" : "animate-spin"
+                          }
+                        />
+                        {copy.ui.opening}
+                      </>
+                    ) : (
+                      <>
+                        <FileSpreadsheet size={20} aria-hidden="true" />
+                        {copy.welcome.primaryButton}
+                        <ArrowRight
+                          className="welcome-forward"
+                          size={18}
+                          aria-hidden="true"
+                        />
+                      </>
+                    )}
+                  </button>
+
+
+                  <p className="text-xs leading-6 text-(--welcome-muted)">
+                    {copy.ui.hint}
+                  </p>
+
+
+                  <p className="inline-flex items-center gap-2 text-xs leading-6 text-(--welcome-muted)">
+                    <Check
+                      size={16}
+                      className="shrink-0 text-(--ax-accent)"
+                      aria-hidden="true"
+                    />
+                    {copy.welcome.noAccountNotice}
+                  </p>
+                </div>
             </aside>
           </div>
         </div>

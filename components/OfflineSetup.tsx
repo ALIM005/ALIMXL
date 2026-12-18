@@ -1591,11 +1591,21 @@ export default function OfflineSetup() {
      */
   }, [attempt]);
 
+  /* Show the floating pill only while the Home screen is mounted. */
+  const [homeVisible, setHomeVisible] = useState(false);
+  useEffect(() => {
+    const check = () => setHomeVisible(!!document.querySelector(".axh-root, .welcome-heading"));
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
   /* Install is pointless inside an already-installed app window. */
   const showInstallButton = canInstall && !isStandalone;
 
   const showPill =
-    mounted && !notice && !isStandalone && !pillHidden;
+    mounted && homeVisible && !notice && !isStandalone && !pillHidden;
 
   const showBengali = guideLanguage === "bn";
   const showEnglish = guideLanguage === "en";

@@ -127,10 +127,10 @@ export const APP_BRAND = {
     edition: "Free Local Edition",
 
     tagline:
-      "Spreadsheets, business tools, IELTS and AI in one workspace.",
+      "Spreadsheets, documents, slides, drawing and AI in one workspace.",
 
     description:
-      "Create workbooks, manage accounting, HR, payroll, inventory and sales, practise IELTS, edit photos and use the Bangla voice AI assistant.",
+      "Create workbooks, documents, slides and drawings, edit photos, run business tools, practise IELTS and ask the Bangla voice AI assistant.",
 
     attribution:
       `A software product by ${COMPANY_NAME}.`,
@@ -190,10 +190,10 @@ export const APP_BRAND = {
     title: "Welcome to ALIMXL",
 
     subtitle:
-      "Spreadsheets, business tools, IELTS and AI in one workspace.",
+      "Spreadsheets, documents, slides, drawing and AI in one workspace.",
 
     description:
-      "Create workbooks, manage accounting, HR, payroll, inventory and sales, practise IELTS, edit photos and use the Bangla voice AI assistant. " +
+      "Create workbooks, documents, slides and drawings, edit photos, run business tools, practise IELTS and ask the Bangla voice AI assistant. " +
       "No account is required to get started.",
 
     primaryButton: "Enter Workspace",
@@ -311,8 +311,8 @@ export const WELCOME_TRANSLATIONS = {
     },
     "welcome": {
       "title": "Welcome to ALIMXL",
-      "subtitle": "Spreadsheets, business tools, IELTS and AI in one workspace.",
-      "description": "Create workbooks, manage accounting, HR, payroll, inventory and sales, practise IELTS, edit photos and use the Bangla voice AI assistant — all from your workspace.",
+      "subtitle": "Spreadsheets, documents, slides, drawing and AI in one workspace.",
+      "description": "Create workbooks, documents, slides and drawings, edit photos, run business tools, practise IELTS and ask the Bangla voice AI assistant.",
       "primaryButton": "Enter Workspace",
       "websiteButton": "Visit company website",
       "emailButton": "Email the company",
@@ -347,6 +347,14 @@ export const WELCOME_TRANSLATIONS = {
       {
         "title": "AI assistant",
         "description": "Ask questions and get help from the Bangla voice AI assistant."
+      },
+      {
+        "title": "ALIMXL Draw",
+        "description": "Draw shapes and diagrams, group and rotate them, and export as SVG or PNG."
+      },
+      {
+        "title": "ALIMXL Present",
+        "description": "Build slide presentations and export them as PowerPoint or PDF."
       }
     ],
     "services": [
@@ -379,8 +387,8 @@ export const WELCOME_TRANSLATIONS = {
     },
     "welcome": {
       "title": "ALIMXL-এ স্বাগতম",
-      "subtitle": "একটি কর্মক্ষেত্রে স্প্রেডশিট, ব্যবসায়িক টুল, IELTS ও AI।",
-      "description": "ওয়ার্কবুক তৈরি করুন, হিসাব, HR, পেরোল, ইনভেন্টরি ও সেলস পরিচালনা করুন, IELTS অনুশীলন করুন, ছবি সম্পাদনা করুন এবং বাংলা ভয়েস AI সহকারী ব্যবহার করুন — সবই আপনার কর্মক্ষেত্র থেকে।",
+      "subtitle": "স্প্রেডশিট, ডকুমেন্ট, স্লাইড, ড্রয়িং ও AI—সব এক কর্মক্ষেত্রে।",
+      "description": "ওয়ার্কবুক, ডকুমেন্ট, স্লাইড ও ড্রয়িং তৈরি করুন, ছবি এডিট করুন, ব্যবসার টুল চালান, IELTS অনুশীলন করুন এবং বাংলা ভয়েস AI সহকারীর সাহায্য নিন।",
       "primaryButton": "কর্মক্ষেত্রে প্রবেশ করুন",
       "websiteButton": "প্রতিষ্ঠানের ওয়েবসাইট দেখুন",
       "emailButton": "প্রতিষ্ঠানকে ইমেইল করুন",
@@ -415,6 +423,14 @@ export const WELCOME_TRANSLATIONS = {
       {
         "title": "এআই সহকারী",
         "description": "বাংলা ভয়েস এআই সহকারীর কাছে প্রশ্ন করুন ও সাহায্য নিন।"
+      },
+      {
+        "title": "ALIMXL Draw",
+        "description": "আকার ও ডায়াগ্রাম আঁকুন, গ্রুপ ও ঘোরান, এবং SVG বা PNG হিসেবে এক্সপোর্ট করুন।"
+      },
+      {
+        "title": "ALIMXL Present",
+        "description": "স্লাইড প্রেজেন্টেশন তৈরি করুন এবং PowerPoint বা PDF হিসেবে এক্সপোর্ট করুন।"
       }
     ],
     "services": [
@@ -447,8 +463,8 @@ export const WELCOME_TRANSLATIONS = {
     },
     "welcome": {
       "title": "مرحبًا بك في ALIMXL",
-      "subtitle": "جداول البيانات وأدوات الأعمال وIELTS والذكاء الاصطناعي في مساحة عمل واحدة.",
-      "description": "أنشئ المصنفات، وأدر المحاسبة والموارد البشرية والرواتب والمخزون والمبيعات، وتدرّب على IELTS، وحرّر الصور، واستخدم مساعد الذكاء الاصطناعي الصوتي بالبنغالية — كل ذلك من مساحة عمل واحدة.",
+      "subtitle": "جداول ومستندات وعروض ورسومات وذكاء اصطناعي في مكان واحد.",
+      "description": "أنشئ مصنفات ومستندات وعروضًا ورسومات، وعدّل الصور، وأدِر أدوات الأعمال، وتدرّب على IELTS، واستعن بمساعد الذكاء الاصطناعي الصوتي بالبنغالية.",
       "primaryButton": "الدخول إلى مساحة العمل",
       "websiteButton": "زيارة موقع الشركة",
       "emailButton": "مراسلة الشركة",
@@ -483,6 +499,14 @@ export const WELCOME_TRANSLATIONS = {
       {
         "title": "المساعد الذكي",
         "description": "اسأل واحصل على المساعدة من مساعد الذكاء الاصطناعي الصوتي باللغة البنغالية."
+      },
+      {
+        "title": "ALIMXL Draw",
+        "description": "ارسم الأشكال والمخططات، وقم بتجميعها وتدويرها، ثم صدّرها بصيغة SVG أو PNG."
+      },
+      {
+        "title": "ALIMXL Present",
+        "description": "أنشئ عروضًا تقديمية وصدّرها بصيغة PowerPoint أو PDF."
       }
     ],
     "services": [

@@ -472,3 +472,77 @@ canvas {
     font-size: 12px;
   }
 }
+/* alx-pill-home-only: show the floating Offline Guide pill only on the home screen */
+body:not(:has(.axh-root)) .alx-pill {
+  display: none !important;
+}
+
+/* welcome-wide-layout: banner, heading row and VIP button on laptops and larger screens */
+@media (min-width: 1240px) {
+  .welcome-banner {
+    display: block !important;
+    position: absolute !important;
+    inset-inline-end: 0;
+    top: 0;
+    width: calc((100% - 1.5rem) / 3);
+  }
+  .welcome-heading-slot {
+    position: absolute !important;
+    inset-inline-start: 11rem;
+    inset-inline-end: calc((100% - 1.5rem) / 3 + 0.75rem);
+    top: 0;
+    display: flex !important;
+    height: 4rem;
+    align-items: center;
+    justify-content: center;
+  }
+  .welcome-heading {
+    margin-top: 0 !important;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 2rem !important;
+  }
+  .welcome-actions:not(.welcome-actions-vip) {
+    display: none !important;
+  }
+  .welcome-actions-vip {
+    display: flex !important;
+  }
+  .welcome-features {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+  .welcome-feature {
+    grid-column: span 2 / span 2 !important;
+  }
+  .welcome-feature:nth-child(n + 7) {
+    grid-column: span 3 / span 3 !important;
+  }
+}
+
+/* welcome-small-layout: banner and VIP-style button on tablets and phones */
+@media (max-width: 1239px) {
+  .welcome-banner {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 30rem;
+    margin-top: 1rem;
+  }
+  .welcome-actions:not(.welcome-actions-vip) .welcome-primary {
+    background: linear-gradient(135deg, #06281f, #0b5a3c 50%, #06281f) !important;
+    border: 1px solid rgba(212, 175, 55, 0.7) !important;
+    color: #fff7da !important;
+    box-shadow: 0 8px 24px rgba(6, 40, 31, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* welcome-heading-small: keep the title on one line on phones and tablets */
+@media (max-width: 1239px) {
+  .welcome-heading {
+    white-space: nowrap !important;
+    font-size: clamp(1.1rem, 5.6vw, 2rem) !important;
+    max-width: 100% !important;
+  }
+}
