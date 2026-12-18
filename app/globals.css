@@ -582,3 +582,33 @@ body:not(:has(.axh-root)) .alx-pill {
     max-width: 6rem;
   }
 }
+
+/* welcome-notices-vip: larger notice text and VIP gold icon badges */
+.welcome-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.welcome-notices > div {
+  align-items: center !important;
+  gap: 0.85rem !important;
+}
+.welcome-notices > div > svg {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 7px;
+  margin-top: 0 !important;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  color: #f7d97a !important;
+  background: linear-gradient(135deg, #06281f, #0b5a3c 50%, #06281f);
+  border: 1px solid rgba(212, 175, 55, 0.75);
+  box-shadow: 0 4px 12px rgba(6, 40, 31, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.welcome-notices p {
+  font-size: 0.875rem !important;
+  line-height: 1.7 !important;
+  font-weight: 500;
+  color: #2f4a40 !important;
+}
