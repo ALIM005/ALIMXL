@@ -3171,6 +3171,7 @@
         "components/WriteEditor.tsx",
         "lib/formula-core.mjs",
         "lib/missing-features.mjs",
+        "lib/unsaved-prompt.ts",
         "scripts/generate-result-sheets.mjs"
       ]
     },
@@ -5155,6 +5156,7 @@
         "lib/print-frame.ts",
         "lib/spill-engine.mjs",
         "lib/spill-functions.mjs",
+        "lib/unsaved-prompt.ts",
         "lib/xlsx-format-io.mjs",
         "lib/xlsx-named-ranges.mjs",
         "lib/xml-form.mjs",
