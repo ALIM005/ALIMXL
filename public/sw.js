@@ -245,78 +245,98 @@ function discoverDirectAssets(html) {
 async function prepareOfflineShell() {
   const cache = await caches.open(CACHE_NAME);
 
-  /*
-   * Remove an earlier installation marker for this release.
-   * Resource writes can be partial if installation fails.
-   * Only write a new marker after preparation succeeds.
-   */
   await cache.delete(MANIFEST_KEY);
 
   const directAssets = new Set();
+  const cachedAssets = [];
+  const failures = [];
+
+  const record = (path, error) => {
+    const reason = error && error.message ? error.message : String(error);
+
+    failures.push({ path: String(path), reason });
+
+    console.warn(
+      `ALIMXL offline pre-cache skipped: ${path} (${reason})`
+    );
+  };
+
+  let rootReady = false;
 
   for (const route of PUBLIC_ROUTES) {
-    const response =
-      await fetchForInstallation(route);
+    try {
+      const response = await fetchForInstallation(route);
 
-    if (!isHTMLResponse(response)) {
-      throw new Error(
-        `Expected public HTML for ${route}`
-      );
+      if (!isHTMLResponse(response)) {
+        throw new Error(`Expected public HTML for ${route}`);
+      }
+
+      const html = await response.clone().text();
+
+      for (const asset of discoverDirectAssets(html)) {
+        directAssets.add(asset);
+      }
+
+      await cache.put(route, response);
+
+      if (route === "/") {
+        rootReady = true;
+      }
+    } catch (error) {
+      record(route, error);
     }
+  }
 
-    const html = await response.clone().text();
+  if (!rootReady) {
+    throw new Error(
+      "The offline shell requires a cached root document."
+    );
+  }
 
-    for (const asset of discoverDirectAssets(html)) {
-      directAssets.add(asset);
-    }
-
-    if (directAssets.size > MAX_DIRECT_ASSETS) {
-      throw new Error(
-        "Too many direct assets. Review the offline build strategy."
-      );
-    }
-
-    await cache.put(route, response);
+  if (directAssets.size > MAX_DIRECT_ASSETS) {
+    throw new Error(
+      `Too many direct assets (${directAssets.size}). ` +
+        "Review the offline build strategy."
+    );
   }
 
   for (const path of PUBLIC_FILES) {
-    const response =
-      await fetchForInstallation(path);
+    try {
+      const response = await fetchForInstallation(path);
 
-    if (
-      response.headers
-        .get("content-type")
-        ?.toLowerCase()
-        .includes("text/html")
-    ) {
-      throw new Error(
-        `Unexpected HTML response for ${path}`
-      );
+      if (
+        response.headers
+          .get("content-type")
+          ?.toLowerCase()
+          .includes("text/html")
+      ) {
+        throw new Error(`Unexpected HTML response for ${path}`);
+      }
+
+      await cache.put(path, response);
+    } catch (error) {
+      record(path, error);
     }
-
-    await cache.put(path, response);
   }
 
-  /*
-   * Sequential requests limit concurrent network and memory
-   * pressure during initial preparation.
-   */
   for (const asset of directAssets) {
-    const response =
-      await fetchForInstallation(asset);
+    try {
+      const response = await fetchForInstallation(asset);
 
-    if (
-      response.headers
-        .get("content-type")
-        ?.toLowerCase()
-        .includes("text/html")
-    ) {
-      throw new Error(
-        `Unexpected HTML response for ${asset}`
-      );
+      if (
+        response.headers
+          .get("content-type")
+          ?.toLowerCase()
+          .includes("text/html")
+      ) {
+        throw new Error(`Unexpected HTML response for ${asset}`);
+      }
+
+      await cache.put(asset, response);
+      cachedAssets.push(asset);
+    } catch (error) {
+      record(asset, error);
     }
-
-    await cache.put(asset, response);
   }
 
   const manifest = {
@@ -326,7 +346,8 @@ async function prepareOfflineShell() {
     preparedAt: new Date().toISOString(),
     routes: PUBLIC_ROUTES,
     files: PUBLIC_FILES,
-    directAssets: Array.from(directAssets),
+    directAssets: cachedAssets,
+    failures,
   };
 
   await cache.put(
@@ -338,6 +359,7 @@ async function prepareOfflineShell() {
     })
   );
 }
+
 
 function offlineDocumentResponse() {
   return new Response(

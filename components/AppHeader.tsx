@@ -93,7 +93,7 @@ export default function AppHeader({ brand, docName, docLabel, onRename, menus, e
       className="relative z-50 flex shrink-0 flex-wrap items-center border-b-2 border-[#E3A200] bg-linear-to-b from-[#016200] to-[#013706] text-[13px] text-[#F8D150] shadow-md select-none"
     >
       <div className="mr-2 flex items-center gap-2 px-4">
-        <Image src="/icons/icon-192.png" alt="ALIMXL" width={192} height={192} className="h-8 w-auto drop-shadow-sm" priority />
+        <Image src="/icons/icon-192.png" alt="ALIMXL" width={192} height={192} className="h-8 w-auto drop-shadow-sm" priority unoptimized />
       </div>
 
       <Link

@@ -17569,6 +17569,7 @@ export default function ExcelStudioPage() {
             height={192}
             className="h-8 w-auto drop-shadow-sm"
             priority
+            unoptimized
           />
         </div>
 
