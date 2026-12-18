@@ -10,6 +10,7 @@ import {
 
 import {
   APP_BRAND,
+  WELCOME_CONTENT_VERSION,
   WELCOME_REOPEN_EVENT,
   WELCOME_SCHEMA_VERSION,
   WELCOME_STORAGE_KEY,
@@ -37,6 +38,7 @@ interface WelcomeCompletionRecord {
   version: typeof WELCOME_SCHEMA_VERSION;
   completed: true;
   completedAt: string;
+  contentVersion: number;
 }
 
 const WELCOME_RECORD_APP =
@@ -145,11 +147,30 @@ function parseCompletionRecord(
     );
   }
 
+  let contentVersion = 1;
+
+  if (hasOwn(parsed, "contentVersion")) {
+    const value = parsed.contentVersion;
+
+    if (
+      typeof value !== "number" ||
+      !Number.isSafeInteger(value) ||
+      value < 1
+    ) {
+      throw new Error(
+        "Invalid welcome content version."
+      );
+    }
+
+    contentVersion = value;
+  }
+
   return {
     app: WELCOME_RECORD_APP,
     version: WELCOME_SCHEMA_VERSION,
     completed: true,
     completedAt: parsed.completedAt,
+    contentVersion,
   };
 }
 
@@ -159,6 +180,7 @@ function createCompletionRecord(): WelcomeCompletionRecord {
     version: WELCOME_SCHEMA_VERSION,
     completed: true,
     completedAt: new Date().toISOString(),
+    contentVersion: WELCOME_CONTENT_VERSION,
   };
 }
 
@@ -236,7 +258,17 @@ export default function WelcomeGate({
           return;
         }
 
-        parseCompletionRecord(saved);
+        const record = parseCompletionRecord(saved);
+
+        if (record.contentVersion < WELCOME_CONTENT_VERSION) {
+          setState({
+            phase: "welcome",
+            storageWarning: "",
+            sessionNotice: "",
+          });
+
+          return;
+        }
 
         setState({
           phase: "content",

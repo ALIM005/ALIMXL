@@ -247,6 +247,17 @@ export const WELCOME_STORAGE_KEY =
 export const WELCOME_SCHEMA_VERSION = 1 as const;
 
 /**
+ * Version of the Welcome screen content.
+ *
+ * Increment this when an update should show Welcome again to
+ * users who already completed an earlier version. Records saved
+ * before this field existed are treated as content version 1.
+ * Do not change WELCOME_STORAGE_KEY or WELCOME_SCHEMA_VERSION
+ * for this purpose.
+ */
+export const WELCOME_CONTENT_VERSION: number = 1;
+
+/**
  * Same-document event for reopening the Welcome screen.
  *
  * The upcoming WelcomeGate component will subscribe to this.
