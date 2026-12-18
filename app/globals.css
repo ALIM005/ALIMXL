@@ -689,3 +689,86 @@ body:not(:has(.axh-root)) .alx-pill {
     transform: none;
   }
 }
+
+/* alx-home-popup: small dismissible Home panel over the workbook */
+.alx-home-popup {
+  --alx-s: 0.55;
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  z-index: 30;
+  width: calc(900px * var(--alx-s));
+  height: calc(620px * var(--alx-s));
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1.5px solid #d4af37;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28), 0 0 0 3px rgba(244, 114, 182, 0.18);
+}
+.alx-home-popup-inner {
+  width: 900px;
+  height: 620px;
+  transform: scale(var(--alx-s));
+  transform-origin: 0 0;
+  position: relative;
+}
+.alx-home-popup .axh-root {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: auto !important;
+}
+.alx-home-popup-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 5;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1.5px solid #d4af37;
+  background: #07382a;
+  color: #f7cf5a;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.alx-home-popup-close:hover { background: #e0559a; color: #fff; }
+@media (max-width: 767px) {
+  .alx-home-popup { --alx-s: 0.38; top: 64px; right: 8px; }
+}
+
+/* alx-home-popup v2: centered, slightly smaller, red close button */
+.alx-home-popup {
+  --alx-s: 0.5;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.18), 0 18px 44px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(244, 114, 182, 0.2);
+}
+.alx-home-popup-close {
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  background: #e11d48;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(225, 29, 72, 0.55);
+}
+.alx-home-popup-close:hover { background: #be123c; color: #ffffff; }
+@media (max-width: 767px) {
+  .alx-home-popup { --alx-s: 0.4; top: 50% !important; left: 50% !important; right: auto !important; }
+}
+
+/* alx-home-popup v3: smaller */
+.alx-home-popup { --alx-s: 0.42; }
+@media (max-width: 767px) {
+  .alx-home-popup { --alx-s: 0.34; }
+}

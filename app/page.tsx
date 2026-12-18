@@ -1,4 +1,5 @@
 "use client";
+import { showUnsavedChangesPrompt } from "../lib/unsaved-prompt";
 
 /* eslint-disable react-hooks/refs -- render helpers only read stable refs; event handlers perform all mutations. */
 import {
@@ -53,6 +54,7 @@ import * as AlxDate from "../lib/date-time-engine";
 
 import { useLayoutEffect } from 'react';
 import AlimxlHome from "../components/AlimxlHome";
+import WelcomeGate from "../components/WelcomeGate";
 import DrawingPicker from "../components/DrawingPicker";
 import type { EmbedImage } from "../lib/draw-raster";
 import MyFiles from "../components/MyFiles";
@@ -5889,7 +5891,8 @@ export default function ExcelStudioPage() {
     },
     []
   );
-  const [showHomeScreen, setShowHomeScreen] = useState(true);
+  const [showHomeScreen, setShowHomeScreen] = useState(false);
+  const [showHomePopup, setShowHomePopup] = useState(true);
   const [homeDataTools, setHomeDataTools] = useState<HomeDataToolsMode | null>(null);
   const homeDataInput = useRef<HTMLInputElement>(null);
   const homeDataMode = useRef<"import" | "restore">("import");
@@ -6527,6 +6530,28 @@ export default function ExcelStudioPage() {
   const undoStackRef = useRef<WorkbookSheet[][]>([]);
   const redoStackRef = useRef<WorkbookSheet[][]>([]);
   const HISTORY_LIMIT = 100;
+  const baselineSheetsRef = useRef<WorkbookSheet[] | null>(null);
+  const hasUnsavedChangesRef = () =>
+    baselineSheetsRef.current === null
+      ? undoStackRef.current.length > 0
+      : sheetsRef.current !== baselineSheetsRef.current;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.matchMedia("(display-mode: window-controls-overlay)").matches ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (!standalone) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      const base = baselineSheetsRef.current;
+      const dirty = base === null ? undoStackRef.current.length > 0 : sheetsRef.current !== base;
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
   const [historyVersion, setHistoryVersion] = useState(0);
 
   // 🔄 P0-FIX-1: push history outside the updater — StrictMode-safe
@@ -6557,6 +6582,7 @@ export default function ExcelStudioPage() {
       redoStackRef.current = [];
 
       sheetsRef.current = isolatedSheets;
+      baselineSheetsRef.current = isolatedSheets;
       libSyncExchangeRates(isolatedSheets);
       setSheetsRaw(isolatedSheets);
       setHistoryVersion((version) => version + 1);
@@ -12748,7 +12774,7 @@ export default function ExcelStudioPage() {
 
     setPdfImportFile(null);
     setPdfViewer(null);
-    setShowHomeScreen(false);
+    setShowHomeScreen(false); setShowHomePopup(false);
 
     // Start the imported sheet at its top-left corner.
     // The existing scroll handler synchronizes viewport state.
@@ -13056,7 +13082,22 @@ export default function ExcelStudioPage() {
     sheets,
   }), [workbookId, workbookName, pageSize, orientation, activeSheetIndex, sheets, workbookNamedRanges]);
 
-  const handleSaveToApp = () => {
+  const guardUnsavedChanges = (proceed: () => void) => {
+    if (!hasUnsavedChangesRef()) {
+      proceed();
+      return;
+    }
+    void showUnsavedChangesPrompt(workbookName.trim() || "ALIMXL Workbook").then((choice) => {
+      if (choice === "save") {
+        handleSaveToApp(proceed);
+      } else if (choice === "discard") {
+        baselineSheetsRef.current = sheetsRef.current;
+        proceed();
+      }
+    });
+  };
+
+  const handleSaveToApp = (onSaved?: unknown) => {
     if (localSaveInProgressRef.current) {
       return;
     }
@@ -13084,6 +13125,8 @@ export default function ExcelStudioPage() {
           setWorkbookId(saved.id);
           setWorkbookName(saved.name);
           setSaveState("saved");
+          baselineSheetsRef.current = snapshot.sheets;
+          if (typeof onSaved === "function") (onSaved as () => void)();
           void refreshRecentFromDevice();
           showToast("ওয়ার্কবুক এই ডিভাইসে সেভ হয়েছে।");
 
@@ -13766,7 +13809,7 @@ export default function ExcelStudioPage() {
             });
 
             setSaveState("idle");
-            setShowHomeScreen(false);
+            setShowHomeScreen(false); setShowHomePopup(false);
             setShowLoadDialog(false);
 
             void refreshRecentFromDevice();
@@ -13841,7 +13884,7 @@ export default function ExcelStudioPage() {
     if (window.sessionStorage.getItem(getTabKey())) return;
     const timer = window.setTimeout(() => {
       setWorkbookName(`Untitled ${n}`);
-      setShowHomeScreen(false);
+      setShowHomeScreen(false); setShowHomePopup(false);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -13898,7 +13941,7 @@ export default function ExcelStudioPage() {
         setActiveCell("A1");
         setSelection({ r1: 0, c1: 0, r2: 0, c2: 0 });
         setSaveState("idle");
-        setShowHomeScreen(false);
+        setShowHomeScreen(false); setShowHomePopup(false);
         void refreshRecentFromDevice();
       } catch (error) {
         console.error("ALIMXL auto-restore failed:", error);
@@ -15620,11 +15663,13 @@ export default function ExcelStudioPage() {
         showToast("Digital signatures are not supported in this version.");
         break;
       case "FILE_EXIT":
-        setShowHomeScreen(true);
-        if (typeof window !== "undefined") window.close();
+        guardUnsavedChanges(() => {
+          setShowHomeScreen(true);
+          if (typeof window !== "undefined") window.close();
+        });
         break;
       case "FILE_CLOSE":
-        showToast("Workbook close requested.");
+        guardUnsavedChanges(() => showToast("Workbook close requested."));
         break;
       case "FILE_TEMPLATES":
         setShowTemplatesDialog("apply");
@@ -17349,7 +17394,7 @@ export default function ExcelStudioPage() {
           try {
             await onFileSelected(file);
             setHomeDataTools(null);
-            setShowHomeScreen(false);
+            setShowHomeScreen(false); setShowHomePopup(false);
           } catch (error) {
             window.alert(error instanceof Error ? error.message : "ফাইল খোলা যায়নি।");
           } finally { homeDataLoading.current = false; input.value = ""; }
@@ -17358,8 +17403,9 @@ export default function ExcelStudioPage() {
         onClose={() => setHomeDataTools(null)} onXlsx={handleExportAlimxl} onCsv={handleExportCsv} onBackup={handleExportJsonBackup}
         onRestore={() => { setHomeDataTools(null); openHomeDataPicker("restore"); }} />}
 
+      <WelcomeGate>{null}</WelcomeGate>
       {/* START: ALIMXL HOME SCREEN */}
-      {showHomeScreen && (
+      {(showHomeScreen || showHomePopup) && (<div className={showHomeScreen ? undefined : "alx-home-popup"}>{!showHomeScreen && (<button type="button" className="alx-home-popup-close" aria-label="Close Home" onClick={() => setShowHomePopup(false)}>✕</button>)}<div className={showHomeScreen ? undefined : "alx-home-popup-inner"}>
         <AlimxlHome
           locale={appLocale}
           templates={BUILT_IN_TEMPLATES}
@@ -17389,7 +17435,7 @@ export default function ExcelStudioPage() {
             setSelection({ r1: 0, c1: 0, r2: 0, c2: 0 });
 
             setSaveState("idle");
-            setShowHomeScreen(false);
+            setShowHomeScreen(false); setShowHomePopup(false);
           }}
           onOpen={() => {
             fileInputRef.current?.click();
@@ -17411,7 +17457,7 @@ export default function ExcelStudioPage() {
             setEditValue("");
 
             handleApplyBuiltInTemplate(template);
-            setShowHomeScreen(false);
+            setShowHomeScreen(false); setShowHomePopup(false);
           }}
           onRecent={(id) => {
             const recent = recentFiles.find((item) => item.id === id);
@@ -17445,16 +17491,16 @@ export default function ExcelStudioPage() {
             setEditValue("");
 
             void handleOpenRecentFile(recent);
-            setShowHomeScreen(false);
+            setShowHomeScreen(false); setShowHomePopup(false);
           }}
           onMyFiles={() => {
             openLoadDialog();
           }}
           onContinue={() => {
-            setShowHomeScreen(false);
+            setShowHomeScreen(false); setShowHomePopup(false);
           }}
         />
-      )}
+      </div></div>)}
       {/* END: ALIMXL HOME SCREEN */}
 
 

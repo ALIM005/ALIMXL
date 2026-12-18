@@ -51,7 +51,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import WelcomeGate from "./WelcomeGate";
 import AccountMenu from "./AccountMenu";
 import SiteStats from "./SiteStats";
 import { useAppSettings } from "./SettingsProvider";
@@ -4198,9 +4197,7 @@ class HomeErrorBoundary extends Component<
 export default function AlimxlHome(props: AlimxlHomeProps) {
   return (
     <HomeErrorBoundary onContinue={props.onContinue}>
-      <WelcomeGate>
         <AlimxlHomeContent {...props} />
-      </WelcomeGate>
     </HomeErrorBoundary>
   );
 }
