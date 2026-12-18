@@ -612,3 +612,80 @@ body:not(:has(.axh-root)) .alx-pill {
   font-weight: 500;
   color: #2f4a40 !important;
 }
+
+/* welcome-feature-icons-gold-rose: recolor the 8 card icons (gold stroke + rose glow) */
+.welcome-premium .welcome-features .welcome-feature svg:first-of-type,
+.welcome-features .welcome-feature svg:first-of-type {
+  width: 42px !important;
+  height: 42px !important;
+  padding: 9px !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  margin-bottom: 0.6rem !important;
+  border-radius: 999px !important;
+  color: #c99700 !important;
+  stroke: #c99700 !important;
+  stroke-width: 2.1 !important;
+  background: linear-gradient(135deg, #fff6d6 0%, #ffe3ee 100%) !important;
+  border: 1.5px solid #d4af37 !important;
+  box-shadow:
+    0 0 0 3px rgba(244, 114, 182, 0.18),
+    0 6px 14px rgba(236, 72, 153, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  filter: drop-shadow(0 0 2px rgba(244, 114, 182, 0.75));
+}
+.welcome-features .welcome-feature:hover svg:first-of-type {
+  color: #e0559a !important;
+  stroke: #e0559a !important;
+}
+
+/* welcome-feature-icons-vip-green: dark VIP green badge background, gold icon, rose glow */
+.welcome-premium .welcome-features .welcome-feature svg:first-of-type,
+.welcome-features .welcome-feature svg:first-of-type {
+  background: linear-gradient(145deg, #0f5a43 0%, #07382a 100%) !important;
+  color: #f7cf5a !important;
+  stroke: #f7cf5a !important;
+  border: 1.5px solid #d4af37 !important;
+  box-shadow:
+    0 0 0 3px rgba(244, 114, 182, 0.22),
+    0 6px 14px rgba(236, 72, 153, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  filter: drop-shadow(0 0 3px rgba(244, 114, 182, 0.65));
+}
+.welcome-features .welcome-feature:hover svg:first-of-type {
+  color: #ffb3d1 !important;
+  stroke: #ffb3d1 !important;
+}
+
+/* welcome-feature-icons-vip-shape: premium rounded-square crest */
+.welcome-premium .welcome-features .welcome-feature svg:first-of-type,
+.welcome-features .welcome-feature svg:first-of-type {
+  width: 48px !important;
+  height: 48px !important;
+  padding: 11px !important;
+  border-radius: 16px !important;
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 45%) padding-box,
+    linear-gradient(145deg, #0f5a43 0%, #07382a 100%) padding-box,
+    linear-gradient(135deg, #fff0a8 0%, #d4af37 45%, #f58ab8 100%) border-box !important;
+  box-shadow:
+    0 0 0 3px rgba(244, 114, 182, 0.20),
+    0 8px 18px rgba(236, 72, 153, 0.30),
+    0 2px 6px rgba(184, 134, 11, 0.35) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.welcome-features .welcome-feature:hover svg:first-of-type {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow:
+    0 0 0 4px rgba(244, 114, 182, 0.30),
+    0 12px 24px rgba(236, 72, 153, 0.42),
+    0 3px 8px rgba(184, 134, 11, 0.45) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-features .welcome-feature svg:first-of-type,
+  .welcome-features .welcome-feature:hover svg:first-of-type {
+    transition: none;
+    transform: none;
+  }
+}
