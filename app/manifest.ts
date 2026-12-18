@@ -8,6 +8,9 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "ALIMXL — Spreadsheet Studio",
     start_url: "/",
     scope: "/",
+    related_applications: [
+      { platform: "webapp", url: "/manifest.webmanifest" },
+    ],
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#106ebe",

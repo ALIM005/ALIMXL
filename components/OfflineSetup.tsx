@@ -886,6 +886,7 @@ export default function OfflineSetup() {
 
   const [attempt, setAttempt] = useState(0);
   const [canInstall, setCanInstall] = useState(false);
+  const [alreadyInstalled, setAlreadyInstalled] = useState(false);
   const [installingApp, setInstallingApp] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [pillHidden, setPillHidden] = useState(false);
@@ -1015,12 +1016,24 @@ export default function OfflineSetup() {
       event.preventDefault();
       deferredPromptRef.current =
         event as BeforeInstallPromptEvent;
+      try {
+        window.localStorage.removeItem("alimxl-app-installed");
+      } catch {
+        /* storage unavailable */
+      }
+      setAlreadyInstalled(false);
       setCanInstall(true);
     };
 
     const handleAppInstalled = (): void => {
       deferredPromptRef.current = null;
       setCanInstall(false);
+      try {
+        window.localStorage.setItem("alimxl-app-installed", "1");
+      } catch {
+        /* storage unavailable */
+      }
+      setAlreadyInstalled(true);
       dismissedKeyRef.current = null;
       setNotice({
         key: "app-installed",
@@ -1602,7 +1615,43 @@ export default function OfflineSetup() {
   }, []);
 
   /* Install is pointless inside an already-installed app window. */
+  useEffect(() => {
+    let cancelled = false;
+    let flagged = false;
+    try {
+      if (isStandalone) {
+        window.localStorage.setItem("alimxl-app-installed", "1");
+      } else {
+        flagged = window.localStorage.getItem("alimxl-app-installed") === "1";
+      }
+    } catch {
+      /* storage unavailable */
+    }
+    if (isStandalone) return;
+
+    void (async () => {
+      let installed = flagged;
+      const nav = navigator as Navigator & {
+        getInstalledRelatedApps?: () => Promise<unknown[]>;
+      };
+      if (typeof nav.getInstalledRelatedApps === "function") {
+        try {
+          const apps = await nav.getInstalledRelatedApps();
+          if (apps.length > 0) installed = true;
+        } catch {
+          /* API not available */
+        }
+      }
+      if (!cancelled) setAlreadyInstalled(installed);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isStandalone]);
+
   const showInstallButton = canInstall && !isStandalone;
+  const showInstalledNote = alreadyInstalled && !isStandalone && !canInstall;
 
   const showPill =
     mounted && homeVisible && !notice && !isStandalone && !pillHidden;
@@ -1682,6 +1731,25 @@ export default function OfflineSetup() {
           )}
 
           <div className="alx-toast-actions">
+            {showInstalledNote && (
+              <span
+                className="alx-installed-note"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#064e1c",
+                  background: "#ecfdf5",
+                  border: "1px solid #d4a017",
+                }}
+              >
+                ✓ Installed — open ALIMXL from Start menu / desktop icon
+              </span>
+            )}
             {showInstallButton && (
               <button
                 type="button"
@@ -1748,7 +1816,26 @@ export default function OfflineSetup() {
             />
           )}
 
-          {showInstallButton && (
+          {showInstalledNote && (
+              <span
+                className="alx-installed-note"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#064e1c",
+                  background: "#ecfdf5",
+                  border: "1px solid #d4a017",
+                }}
+              >
+                ✓ Installed — open ALIMXL from Start menu / desktop icon
+              </span>
+            )}
+            {showInstallButton && (
             <button
               type="button"
               disabled={installingApp}
@@ -1903,7 +1990,26 @@ export default function OfflineSetup() {
                 </p>
               )}
 
-              {showInstallButton && (
+              {showInstalledNote && (
+              <span
+                className="alx-installed-note"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#064e1c",
+                  background: "#ecfdf5",
+                  border: "1px solid #d4a017",
+                }}
+              >
+                ✓ Installed — open ALIMXL from Start menu / desktop icon
+              </span>
+            )}
+            {showInstallButton && (
                 <button
                   type="button"
                   disabled={installingApp}
