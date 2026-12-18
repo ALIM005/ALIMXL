@@ -546,3 +546,39 @@ body:not(:has(.axh-root)) .alx-pill {
     max-width: 100% !important;
   }
 }
+
+/* welcome-language-vip: VIP-style language button, same top-right position on mobile */
+.welcome-lang {
+  background: linear-gradient(135deg, #06281f, #0b5a3c 50%, #06281f) !important;
+  border: 1px solid rgba(212, 175, 55, 0.7) !important;
+  color: #fff7da !important;
+  box-shadow: 0 6px 18px rgba(6, 40, 31, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+.welcome-lang-select {
+  background: transparent !important;
+  color: #fff7da !important;
+  font-weight: 700;
+}
+.welcome-lang-select option {
+  background: #06281f;
+  color: #fff7da;
+}
+@media (max-width: 639px) {
+  .welcome-top {
+    flex-wrap: nowrap !important;
+    gap: 0.5rem !important;
+  }
+  .welcome-top > div:first-child {
+    min-width: 0;
+  }
+  .welcome-lang-wrap {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  .welcome-lang > span {
+    display: none;
+  }
+  .welcome-lang-select {
+    max-width: 6rem;
+  }
+}

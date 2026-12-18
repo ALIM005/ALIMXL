@@ -473,7 +473,7 @@ export default function WelcomeScreen({
 
 
       <div className="welcome-shell mx-auto flex min-h-full max-w-7xl flex-col px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="welcome-top flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span
               aria-hidden="true"
@@ -492,11 +492,11 @@ export default function WelcomeScreen({
           </div>
 
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="welcome-lang-wrap flex flex-wrap items-center gap-3">
             <label
               htmlFor={languageId}
               title={copy.ui.languageHelp}
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-(--welcome-border) bg-(--welcome-panel) px-3 text-xs font-semibold shadow-sm"
+              className="welcome-lang inline-flex min-h-10 items-center gap-2 rounded-full border border-(--welcome-border) bg-(--welcome-panel) px-3 text-xs font-semibold shadow-sm"
             >
               <Languages size={15} aria-hidden="true" />
 
@@ -516,7 +516,7 @@ export default function WelcomeScreen({
                     setLanguage(next);
                   }
                 }}
-                className={`min-h-10 max-w-28 rounded-lg bg-(--welcome-panel) px-1 text-(--welcome-text) ${FOCUS_CLASS}`}
+                className={`welcome-lang-select min-h-10 max-w-28 rounded-lg bg-(--welcome-panel) px-1 text-(--welcome-text) ${FOCUS_CLASS}`}
               >
                 <option value="en" lang="en">
                   English
