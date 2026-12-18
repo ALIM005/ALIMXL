@@ -31,7 +31,7 @@ const RES = [new RegExp(`["'\`](${NAME})["'\`]`, "g"), new RegExp(`\\b(${NAME})\
 function discover(files) {
   const found = new Map();
   for (const f of files) {
-    const text = fs.readFileSync(abs(f), "utf8");
+    const text = fs.readFileSync(abs(f), "utf8").replace(/\r\n/g, "\n");
     for (const re of RES) {
       re.lastIndex = 0;
       let m;
