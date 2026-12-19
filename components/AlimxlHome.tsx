@@ -25,7 +25,6 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
-  Crown,
   Database,
   Download,
   FilePlus,
@@ -186,6 +185,7 @@ const CATEGORY_COLORS = [
   "#BD2862",
 ] as const;
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const SEARCH_SCOPES: readonly {
   value: SearchScope;
   label: string;
@@ -582,6 +582,7 @@ function TemplateArtwork({
 /* Main Home component                                                        */
 /* -------------------------------------------------------------------------- */
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function HomeNavigation({ items, onSelect }: {
   items: readonly NavItem[];
   onSelect: (key: string) => void;

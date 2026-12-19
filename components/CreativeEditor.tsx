@@ -2,7 +2,7 @@
 // ALIMXL Creative editor shell. Everything visible here is DRIVEN BY REGISTRIES in lib/creative/ui:
 //   commands-spec.mjs (what can be done), menus.mjs (menu bar), tool-registry.mjs (toolbox), panels.mjs (right panels).
 // To add a feature: add its command/tool there, write the engine function + test in lib/creative, then bind a handler below.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { activeLayer, addLayer, addObject, commit, createHistory, deleteObjects, duplicateObjects, hitTest, moveObjects, redo, removeLayer, reorder, setLayer, undo, updateObject } from "../lib/creative/creative-ops.mjs";
 import { createObject, createPrintDocument, normalizeDocument, uid } from "../lib/creative/creative-model.mjs";
@@ -55,12 +55,19 @@ function Panel({ title, open, onToggle, children }: { title: string; open: boole
   );
 }
 
+// Interface language lives in localStorage and is read with useSyncExternalStore (no setState inside an effect).
+let memLang = "en";
+const langListeners = new Set<() => void>();
+const subscribeLang = (cb: () => void) => { langListeners.add(cb); window.addEventListener("storage", cb); return () => { langListeners.delete(cb); window.removeEventListener("storage", cb); }; };
+const readLang = (): string => { try { return normalizeLang(localStorage.getItem(STORAGE_KEY) ?? memLang); } catch { return memLang; } };
+const serverLang = (): string => "en";
+const storeLang = (v: string) => { memLang = v; try { localStorage.setItem(STORAGE_KEY, v); } catch { /* storage blocked */ } langListeners.forEach((f) => f()); };
+
 export default function CreativeEditor({ initial }: { initial: any }) {
   const router = useRouter();
   const [hist, setHist] = useState<any>(() => createHistory({ ...initial, activeLayerId: initial.activeLayerId ?? initial.layers[0].id }));
   const [view, setView] = useState<any>(createView);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const [fitted, setFitted] = useState(false);
   const [tool, setTool] = useState("select");
   const [sel, setSel] = useState<string[]>([]);
   const [guides, setGuides] = useState<{ axis: string; at: number }[]>([]);
@@ -74,12 +81,12 @@ export default function CreativeEditor({ initial }: { initial: any }) {
   const [panelShown, setPanelShown] = useState<Record<string, boolean>>(() => Object.fromEntries(PANELS.map((p: any) => [p.id, true])));
   const [modal, setModal] = useState<"shortcuts" | "about" | null>(null);
   const [newOpen, setNewOpen] = useState(true);
-  const [lang, setLang] = useState<string>("en");
-  const saved = useRef<any>(null);
+  const lang = useSyncExternalStore(subscribeLang, readLang, serverLang);
+  const [saved, setSaved] = useState<any>(null);
   const drag = useRef<any>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const clip = useRef<any[]>([]);
+  const [clip, setClip] = useState<any[]>([]);
   const doc: any = hist.present;
   const ab = doc.artboards[0];
   const all: any[] = doc.layers.flatMap((l: any) => l.objects);
@@ -87,10 +94,7 @@ export default function CreativeEditor({ initial }: { initial: any }) {
   const sw = 1 / view.scale;
   const tr: (key: string, vars?: Record<string, string | number>) => string = useMemo(() => createT(lang), [lang]);
   const layerName = (n: string) => { const k = `layer.${n}`; const v = tr(k); return v === k ? n : v; };
-  const changeLang = (l: string) => { const v = normalizeLang(l); setLang(v); try { localStorage.setItem(STORAGE_KEY, v); } catch { /* storage blocked */ } };
-  useEffect(() => {
-    try { if (normalizeLang(localStorage.getItem(STORAGE_KEY)) === "bn") setLang("bn"); } catch { /* storage blocked */ }
-  }, []);
+  const changeLang = (l: string) => storeLang(normalizeLang(l));
 
   const apply = (next: any) => setHist((h: any) => commit(h, next));
   const patch = (p: any) => { if (picked) apply(updateObject(doc, picked.id, p)); };
@@ -106,14 +110,17 @@ export default function CreativeEditor({ initial }: { initial: any }) {
   // Measure the canvas and fit the artboard when the editor opens (and when the window changes size before first fit).
   useEffect(() => {
     const el = stageRef.current; if (!el) return undefined;
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
-    ro.observe(el); setSize({ w: el.clientWidth, h: el.clientHeight });
+    let didFit = false;
+    const measure = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      setSize({ w, h });
+      if (!didFit && w > 50 && h > 50) { didFit = true; fit(w, h); }
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!fitted && size.w > 50 && size.h > 50) { fit(size.w, size.h); setFitted(true); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, fitted]);
+  }, []);
 
   function download(name: string, blob: Blob) {
     const url = URL.createObjectURL(blob);
@@ -135,18 +142,18 @@ export default function CreativeEditor({ initial }: { initial: any }) {
   const selected = () => all.filter((o) => sel.includes(o.id));
   const zoomCenter = (f: number) => setView((v: any) => zoomAt(v, size.w / 2, size.h / 2, f));
   const order = (dir: string) => { let d = doc; for (const id of sel) d = reorder(d, id, dir); apply(d); };
-  const copy = () => { clip.current = JSON.parse(JSON.stringify(selected())); };
+  const copy = () => { setClip(JSON.parse(JSON.stringify(selected()))); };
   const del = () => { if (sel.length) { apply(deleteObjects(doc, sel)); setSel([]); } };
   const paste = () => {
     let d = doc; const ids: string[] = [];
-    for (const o of clip.current) { const c = { ...JSON.parse(JSON.stringify(o)), id: uid() }; ids.push(c.id); d = addObject(d, c); }
+    for (const o of clip) { const c = { ...JSON.parse(JSON.stringify(o)), id: uid() }; ids.push(c.id); d = addObject(d, c); }
     apply(moveObjects(d, ids, 5, 5)); setSel(ids);
   };
 
   // Command id -> handler. A command with no handler stays greyed out even if marked ready.
   const handlers: Record<string, () => void> = {
     "file.new": () => setNewOpen((o) => !o),
-    "file.save": () => { saved.current = doc; download(`${doc.name}.alimxl-creative.json`, new Blob([JSON.stringify(doc)], { type: "application/json" })); },
+    "file.save": () => { setSaved(doc); download(`${doc.name}.alimxl-creative.json`, new Blob([JSON.stringify(doc)], { type: "application/json" })); },
     "file.exportSvg": () => download(`${doc.name}.svg`, new Blob([artboardToSvg(doc, ab, { bleed: true, cropMarks: true })], { type: "image/svg+xml" })),
     "file.exportPng": () => { void exportPng(); },
     "edit.undo": () => setHist((h: any) => undo(h)), "edit.redo": () => setHist((h: any) => redo(h)), "edit.redo2": () => setHist((h: any) => redo(h)),
@@ -248,7 +255,7 @@ export default function CreativeEditor({ initial }: { initial: any }) {
     let next = doc; for (const d of alignDeltas(objs, mode, to)) next = moveObjects(next, [d.id], d.dx, d.dy);
     apply(next);
   };
-  const confirmDiscard = () => !(hist.past.length > 0 && saved.current !== doc) || window.confirm(tr("msg.discard"));
+  const confirmDiscard = () => !(hist.past.length > 0 && saved !== doc) || window.confirm(tr("msg.discard"));
   const newFromTemplate = (id: string) => {
     if (!confirmDiscard()) return;
     const a = artboardFromTemplate(id); if (!a) return;
