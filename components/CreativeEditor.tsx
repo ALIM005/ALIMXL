@@ -106,6 +106,11 @@ export default function CreativeEditor({ initial }: { initial: any }) {
     if (w < 50 || h < 50) return;
     setView(fitBox(view, { x: ab.x - ab.bleed, y: ab.y - ab.bleed, w: ab.w + ab.bleed * 2, h: ab.h + ab.bleed * 2 }, w, h, 40));
   };
+  // Fit a given artboard (used right after a new/opened document replaces the current one).
+  const fitTo = (a: any) => {
+    if (size.w < 50 || size.h < 50) return;
+    setView((v: any) => fitBox(v, { x: a.x - a.bleed, y: a.y - a.bleed, w: a.w + a.bleed * 2, h: a.h + a.bleed * 2 }, size.w, size.h, 40));
+  };
 
   // Measure the canvas and fit the artboard when the editor opens (and when the window changes size before first fit).
   useEffect(() => {
@@ -259,13 +264,15 @@ export default function CreativeEditor({ initial }: { initial: any }) {
   const newFromTemplate = (id: string) => {
     if (!confirmDiscard()) return;
     const a = artboardFromTemplate(id); if (!a) return;
-    setHist(createHistory(createPrintDocument({ name: tr(`tpl.${id}`), artboard: a }))); setSel([]); setFitted(false); setNewOpen(false);
+    const nd: any = createPrintDocument({ name: tr(`tpl.${id}`), artboard: a });
+    setHist(createHistory(nd)); setSel([]); fitTo(nd.artboards[0]); setNewOpen(false);
   };
   const openFileDoc = async (file: File) => {
     if (!confirmDiscard()) return;
     try {
       const d: any = normalizeDocument(JSON.parse(await file.text()));
-      setHist(createHistory({ ...d, activeLayerId: d.activeLayerId ?? d.layers[0].id })); setSel([]); setFitted(false); setNewOpen(false);
+      const nd = { ...d, activeLayerId: d.activeLayerId ?? d.layers[0].id };
+      setHist(createHistory(nd)); setSel([]); fitTo(nd.artboards[0]); setNewOpen(false);
     } catch { alert(tr("msg.openFail")); }
   };
   const setStyleAndPicked = (p: any) => { setStyle({ ...style, ...p }); if (picked) patch(p); };
