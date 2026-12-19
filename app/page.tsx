@@ -2571,25 +2571,36 @@ function toDisplayDigits(text: string): string {
 function formatTextPattern(numeric: number, format: string): string | null {
   const bare = format.replace(/"[^"]*"|\[[^\]]*\]|\\./g, "");
   if (/^\s*general\s*$/i.test(format)) return String(Number(numeric.toPrecision(15)));
-  const isDate = /[ymdhs]/i.test(bare) && !/[0#]/.test(bare);
+  const hasElapsed = /\[(?:hh?|mm?|ss?)\]/i.test(format);
+  const isDate = (/[ymdhs]/i.test(bare) || hasElapsed) && !/[0#]/.test(bare);
   if (isDate) {
     if (!Number.isFinite(numeric) || numeric < 0) return "#VALUE!";
     let whole = Math.floor(numeric);
     let secs = Math.round((numeric - whole) * 86400);
     if (secs >= 86400) { whole += 1; secs = 0; }
     const d = new Date(Date.UTC(1899, 11, whole < 61 ? 31 : 30) + whole * 86400000);
-    const Y = d.getUTCFullYear(), M = d.getUTCMonth(), D = d.getUTCDate(), W = d.getUTCDay();
+    let Y = d.getUTCFullYear(), M = d.getUTCMonth(), D = d.getUTCDate(), W = d.getUTCDay();
+    if (whole < 61) {
+      W = (((whole - 1) % 7) + 7) % 7;
+      if (whole === 60) { Y = 1900; M = 1; D = 29; }
+      else if (whole === 0) { Y = 1900; M = 0; D = 0; }
+    }
     const H = Math.floor(secs / 3600), Mi = Math.floor((secs % 3600) / 60), S = secs % 60;
+    const totalSecs = Math.round(numeric * 86400);
     const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     const DAY = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-    const tokens = format.match(/"[^"]*"|\\.|AM\/PM|A\/P|yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|./gi) ?? [];
-    const kind = (t: string) => (/^(hh?)$/i.test(t) ? "h" : /^(ss?)$/i.test(t) ? "s" : /^(mm?)$/i.test(t) ? "m" : "");
+    const tokens = format.match(/"[^"]*"|\\.|\[(?:hh?|mm?|ss?)\]|AM\/PM|A\/P|yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|./gi) ?? [];
+    const kind = (t: string) => (/^\[?(hh?)\]?$/i.test(t) ? "h" : /^\[?(ss?)\]?$/i.test(t) ? "s" : /^\[?(mm?)\]?$/i.test(t) ? "m" : "");
     const twelve = tokens.some((t) => /^(AM\/PM|A\/P)$/i.test(t));
     const pad = (n: number, w = 2) => String(n).padStart(w, "0");
     return tokens.map((t, i) => {
       const u = t.toLowerCase();
       if (t[0] === '"') return t.slice(1, -1);
       if (t[0] === "\\" && t.length === 2) return t[1];
+      if (/^\[(?:hh?|mm?|ss?)\]$/.test(u)) {
+        const unit = u[1] === "h" ? 3600 : u[1] === "m" ? 60 : 1;
+        return String(Math.floor(totalSecs / unit)).padStart(u.length - 2, "0");
+      }
       if (u === "yyyy") return pad(Y, 4);
       if (u === "yy") return pad(Y % 100);
       if (u === "mmmm") return MON[M];
@@ -2613,6 +2624,21 @@ function formatTextPattern(numeric: number, format: string): string | null {
       }
       return t;
     }).join("");
+  }
+  const sci = /^(.*?)([#0]+(?:\.[0#]+)?)([Ee])([+-])(0+)(.*)$/.exec(format);
+  if (sci && sci[2].split(".")[0].length === 1) {
+    if (!Number.isFinite(numeric)) return null;
+    const cleanSci = (x: string) => x.replace(/"([^"]*)"/g, "$1").replace(/\\(.)/g, "$1");
+    const decStr = sci[2].split(".")[1] ?? "";
+    const minDecSci = (decStr.match(/0/g) ?? []).length;
+    const parts = Math.abs(numeric).toExponential(decStr.length).split("e");
+    const ip = parts[0].split(".")[0];
+    let frac = parts[0].split(".")[1] ?? "";
+    while (frac.length > minDecSci && frac.endsWith("0")) frac = frac.slice(0, -1);
+    const ex = Number(parts[1]);
+    const expTxt = String(Math.abs(ex)).padStart(sci[5].length, "0");
+    const expSign = ex < 0 ? "-" : sci[4] === "+" ? "+" : "";
+    return (numeric < 0 ? "-" : "") + cleanSci(sci[1]) + (frac ? ip + "." + frac : ip) + sci[3] + expSign + expTxt + cleanSci(sci[6]);
   }
   const m = /^(.*?)([#0,]*[#0][#0,]*(?:\.[0#]+)?)(%?)(.*)$/.exec(format);
   if (!m) return null;
