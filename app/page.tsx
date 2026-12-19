@@ -6995,6 +6995,8 @@ export default function ExcelStudioPage() {
     const sameValues = (a: WorkbookSheet, b: WorkbookSheet): boolean => {
       if (a === b) return true;
       if (a.id !== b.id) return false;
+      if (a.hiddenRows !== b.hiddenRows && JSON.stringify(a.hiddenRows ?? []) !== JSON.stringify(b.hiddenRows ?? [])) return false;
+      if (a.filters !== b.filters && JSON.stringify(a.filters ?? {}) !== JSON.stringify(b.filters ?? {})) return false;
       const ac = a.cells as unknown as Record<string, LiteCell>;
       const bc = b.cells as unknown as Record<string, LiteCell>;
       if (ac === bc) return true;
@@ -10784,6 +10786,8 @@ export default function ExcelStudioPage() {
     return lazy;
   }, [sheet.cells, sheet.gridRows, sheet.gridCols, sheet.autoFilterRange]);
 
+  const buildHiddenRowsRef = useRef<((filters: Record<number, string>) => number[]) | null>(null);
+
   const computeColumnUniqueValues = useCallback(
     (col: number): AutoFilterOption[] => {
       const bounds = autoFilterColumnBounds.get(col);
@@ -10791,12 +10795,16 @@ export default function ExcelStudioPage() {
 
       const counts = new Map<string, number>();
       const displayMemo = new Map<string, string>();
+      const otherFilters: Record<number, string> = { ...(sheet.filters || {}) };
+      delete otherFilters[col];
+      const otherHidden = new Set<number>(buildHiddenRowsRef.current ? buildHiddenRowsRef.current(otherFilters) : []);
 
       for (
         let row = bounds.headerRow + 1;
         row <= bounds.lastRow;
         row++
       ) {
+        if (otherHidden.has(row)) continue;
         const key = cellKey(row, col);
         const cell = sheet.cells[key];
         const stored: unknown = cell?.value;
@@ -10827,28 +10835,29 @@ export default function ExcelStudioPage() {
         counts.set(value, (counts.get(value) || 0) + 1);
       }
 
-      return Array.from(counts.entries())
+      return mergeAutoFilterCaseVariants(Array.from(counts.entries())
         .map(([value, count]) => ({
           value,
-          label: value === "" ? "(Empty)" : value,
+          label: value === "" ? "(Blanks)" : value,
           count,
         }))
-        .sort((a, b) => autoFilterCollator.compare(a.label, b.label));
+        );
     },
-    [autoFilterColumnBounds, getDisplayValue, sheet.cells]
+    [autoFilterColumnBounds, getDisplayValue, sheet.cells, sheet.filters]
   );
 
   const uniqueValuesCacheRef = useRef<{
     display: unknown;
     cells: unknown;
+    filters: unknown;
     entries: Map<number, AutoFilterOption[]>;
   } | null>(null);
 
   const getColumnUniqueValues = useCallback(
     (col: number): AutoFilterOption[] => {
       let cache = uniqueValuesCacheRef.current;
-      if (!cache || cache.display !== getDisplayValue || cache.cells !== sheet.cells) {
-        cache = { display: getDisplayValue, cells: sheet.cells, entries: new Map() };
+      if (!cache || cache.display !== getDisplayValue || cache.cells !== sheet.cells || cache.filters !== sheet.filters) {
+        cache = { display: getDisplayValue, cells: sheet.cells, filters: sheet.filters, entries: new Map() };
         uniqueValuesCacheRef.current = cache;
       }
       const hit = cache.entries.get(col);
@@ -10859,7 +10868,7 @@ export default function ExcelStudioPage() {
       cache.entries.set(col, result);
       return result;
     },
-    [computeColumnUniqueValues, getDisplayValue, sheet.cells]
+    [computeColumnUniqueValues, getDisplayValue, sheet.cells, sheet.filters]
   );
 
   const getColumnColorOptions = useCallback(
@@ -10916,7 +10925,7 @@ export default function ExcelStudioPage() {
             selected:
               state.selectedValues === null
                 ? null
-                : new Set(state.selectedValues),
+                : new Set(state.selectedValues.map((item) => item.toLowerCase())),
           };
         })
         .filter(
@@ -10991,7 +11000,7 @@ export default function ExcelStudioPage() {
           const display = getDisplayValue(key);
           const style = sheet.cells[key]?.style;
 
-          if (selected !== null && !selected.has(display)) {
+          if (selected !== null && !selected.has(display.toLowerCase())) {
             visible = false;
             break;
           }
@@ -11074,6 +11083,8 @@ export default function ExcelStudioPage() {
       getCellValue,
     ]
   );
+
+  buildHiddenRowsRef.current = buildHiddenRowsFromFilterRecords;
 
 
   const autoFilterMenuCol = autoFilterMenu ? autoFilterMenu.col : null;
@@ -16171,13 +16182,23 @@ export default function ExcelStudioPage() {
           showToast("Remove Duplicates: select a range with at least two rows.");
           break;
         }
-        const dupResult = removeDuplicateRows(sheet.cells, { r1: dupR1, c1: dupC1, r2: dupR2, c2: dupC2 }, { hasHeader: false });
+        const dupFirstRowIsHeader = (() => {
+          let numberBelow = false;
+          for (let c = dupC1; c <= dupC2; c += 1) {
+            const head = String(sheet.cells[cellKey(dupR1, c)]?.value ?? "").trim();
+            if (head === "" || head.startsWith("=") || strictNumber(head) !== null) return false;
+            const below = String(sheet.cells[cellKey(dupR1 + 1, c)]?.value ?? "").trim();
+            if (below.startsWith("=") || strictNumber(below) !== null) numberBelow = true;
+          }
+          return numberBelow;
+        })();
+        const dupResult = removeDuplicateRows(sheet.cells, { r1: dupR1, c1: dupC1, r2: dupR2, c2: dupC2 }, { hasHeader: dupFirstRowIsHeader });
         if (dupResult.removedRows.length === 0) {
           showToast("No duplicate rows found.");
           break;
         }
         updateSheet({ cells: dupResult.cells as typeof sheet.cells });
-        showToast(`${dupResult.removedRows.length} duplicate row(s) removed. ${dupResult.keptRows} kept.`);
+        showToast(`${dupResult.removedRows.length} duplicate row(s) removed. ${dupResult.keptRows} unique row(s) remain${dupFirstRowIsHeader ? " (header kept)" : ""}.`);
         break;
       }
       case "VIEW_FORMULA_BAR":
@@ -21978,6 +21999,20 @@ const autoFilterCollator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",
 });
+
+function mergeAutoFilterCaseVariants(entries: AutoFilterOption[]): AutoFilterOption[] {
+  const merged = new Map<string, AutoFilterOption>();
+  for (const item of entries) {
+    const lowerKey = item.value.toLowerCase();
+    const existing = merged.get(lowerKey);
+    if (existing) existing.count += item.count;
+    else merged.set(lowerKey, { ...item });
+  }
+  return Array.from(merged.values()).sort(
+    (a, b) => (a.value === "" ? 1 : 0) - (b.value === "" ? 1 : 0) || autoFilterCollator.compare(a.label, b.label)
+  );
+}
+
 
 function AutoFilterDropdown({
   refObject,
