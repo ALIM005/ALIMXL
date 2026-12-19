@@ -250,6 +250,7 @@ export default function BusinessCardsPage() {
           >
             <div style={{ position: "absolute", right: "5mm", top: "4mm", width: "18mm", height: "1mm", background: accent, opacity: 0.9 }} />
             {logo && (
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={logo} alt="" style={{ width: `${logoWidthMm}mm`, maxHeight: "30%", objectFit: "contain", objectPosition: "left", marginBottom: "1mm" }} />
             )}
             <div style={{ fontSize: `${nameSizeMm}mm`, fontWeight: 700, color: theme, lineHeight: 1.1 }}>{fields.name}</div>

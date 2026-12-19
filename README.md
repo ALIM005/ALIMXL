@@ -351,6 +351,8 @@ ALIMXL
 │  │     └─ page.tsx
 │  ├─ business-cards
 │  │  └─ page.tsx
+│  ├─ creative
+│  │  └─ page.tsx
 │  ├─ database
 │  │  └─ page.tsx
 │  ├─ draw
@@ -396,6 +398,11 @@ ALIMXL
 │  ├─ AlimxlHome.tsx
 │  ├─ AppHeader.tsx
 │  ├─ BusinessHub.tsx
+│  ├─ creative-css.ts
+│  ├─ CreativeApp.tsx
+│  ├─ CreativeEditor.tsx
+│  ├─ CreativeNewDialog.tsx
+│  ├─ CreativeRulers.tsx
 │  ├─ DocumentTypeParts.tsx
 │  ├─ draw-css.ts
 │  ├─ DrawApp.tsx
@@ -434,6 +441,8 @@ ALIMXL
 │  └─ WriteEditor.tsx
 ├─ docs
 │  ├─ CHANGELOG.md
+│  ├─ CREATIVE-ARCHITECTURE.md
+│  ├─ CREATIVE-ROADMAP.md
 │  ├─ DRAW-APP.md
 │  ├─ DRAW-ENGINE.md
 │  ├─ FUNCTIONS.json
@@ -477,6 +486,30 @@ ALIMXL
 │  ├─ cloud-limits.mjs
 │  ├─ copy-cells.ts
 │  ├─ copy-pdf-assets.mjs
+│  ├─ creative
+│  │  ├─ core
+│  │  │  ├─ color.mjs
+│  │  │  ├─ features.mjs
+│  │  │  ├─ matrix.mjs
+│  │  │  └─ units.mjs
+│  │  ├─ creative-model.mjs
+│  │  ├─ creative-ops.mjs
+│  │  ├─ creative-path.mjs
+│  │  ├─ creative-pdf.mjs
+│  │  ├─ creative-snap.mjs
+│  │  ├─ creative-svg.mjs
+│  │  ├─ creative-templates.mjs
+│  │  ├─ creative-view.mjs
+│  │  ├─ i18n
+│  │  │  └─ strings.mjs
+│  │  ├─ io
+│  │  │  └─ exporters.mjs
+│  │  └─ ui
+│  │     ├─ commands-spec.mjs
+│  │     ├─ menus.mjs
+│  │     ├─ panels.mjs
+│  │     ├─ shortcuts.mjs
+│  │     └─ tool-registry.mjs
 │  ├─ csv-chunked.mjs
 │  ├─ currency.ts
 │  ├─ date-time-engine.ts
@@ -899,6 +932,9 @@ ALIMXL
 │  ├─ big-cells.test.mjs
 │  ├─ chart-geometry.test.mjs
 │  ├─ cloud.test.mjs
+│  ├─ creative-engine.test.mjs
+│  ├─ creative-i18n.test.mjs
+│  ├─ creative-structure.test.mjs
 │  ├─ db-table.test.mjs
 │  ├─ document-menu-parts.test.mjs
 │  ├─ document-types.test.mjs

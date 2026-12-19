@@ -115,9 +115,12 @@ export default function LabelsPage() {
     return repeated;
   }, [lines, copies]);
 
+  const perPage = layout.perPage;
+  // React Compiler is not enabled in this project; the manual memo is intentional.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const sheets = useMemo(
-    () => buildSheets(rows, preset, { startSlot: Math.min(startSlot, layout.perPage - 1) }),
-    [rows, preset, startSlot, layout.perPage],
+    () => buildSheets(rows, preset, { startSlot: Math.min(startSlot, perPage - 1) }),
+    [rows, preset, startSlot, perPage],
   );
 
   return (
@@ -360,6 +363,7 @@ export default function LabelsPage() {
                     }}
                   >
                     {logo && (
+                      // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={logo}
                         alt=""

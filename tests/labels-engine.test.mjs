@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PAPER_SIZES, LABEL_PRESETS, paperFor, presetFor, layoutSlots,
+  LABEL_PRESETS, paperFor, presetFor, layoutSlots,
   pageCount, buildSheets, sheetSizePoints,
 } from "../lib/labels-engine.mjs";
 

@@ -1744,6 +1744,7 @@
         "app/page.tsx",
         "components/AlimxlHome.tsx",
         "components/BusinessHub.tsx",
+        "components/CreativeEditor.tsx",
         "components/DrawEditor.tsx",
         "components/EnglishChat.tsx",
         "components/MyFiles.tsx",
@@ -2281,6 +2282,7 @@
       "engine": "core",
       "custom": false,
       "files": [
+        "components/CreativeEditor.tsx",
         "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/WriteEditor.tsx",
@@ -2807,6 +2809,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/CreativeEditor.tsx",
         "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/PresentMasterView.tsx",
@@ -3001,6 +3004,7 @@
       "files": [
         "app/page.tsx",
         "components/AlimxlHome.tsx",
+        "components/CreativeEditor.tsx",
         "components/DrawApp.tsx",
         "components/DrawEditor.tsx",
         "components/DrawingPicker.tsx",
@@ -3169,6 +3173,7 @@
         "components/PresentEditor.tsx",
         "components/SiteStats.tsx",
         "components/WriteEditor.tsx",
+        "components/creative-css.ts",
         "lib/formula-core.mjs",
         "lib/missing-features.mjs",
         "lib/unsaved-prompt.ts",
@@ -3489,6 +3494,7 @@
         "components/SettingsProvider.tsx",
         "components/WelcomeScreen.tsx",
         "components/WriteEditor.tsx",
+        "components/creative-css.ts",
         "components/draw-css.ts",
         "lib/formula-core.mjs",
         "scripts/generate-result-sheets.mjs"
@@ -4135,6 +4141,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/CreativeEditor.tsx",
         "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/PresentMasterView.tsx",
@@ -4886,6 +4893,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/CreativeEditor.tsx",
         "components/DrawEditor.tsx",
         "components/PresentEditor.tsx",
         "components/PresentMasterView.tsx",
@@ -5189,6 +5197,7 @@
       "custom": false,
       "files": [
         "app/page.tsx",
+        "components/CreativeEditor.tsx",
         "lib/batch1-functions.mjs",
         "lib/formula-advanced-8.mjs",
         "lib/missing-features.mjs",
