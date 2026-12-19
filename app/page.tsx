@@ -5934,7 +5934,7 @@ function AlxDateTimeManager({ target, onClose, onApply }: {
         <button type="submit" disabled={busy} className="alx-dtm-preview-button">{busy ? "Preparing…" : "Prepare preview"}</button>
       </form>
       {plan && <div className="alx-dtm-preview space-y-4 border-t px-6 py-5">
-        <div><div className="alx-dtm-section-title">Review your changes</div><p className="alx-dtm-preview-caption">{plan.writes.length.toLocaleString()} cells will be updated · Showing up to 30 preview rows</p></div>
+        <div><div className="alx-dtm-section-title">Review your changes</div><p className="alx-dtm-preview-caption">{plan.writes.length.toLocaleString()} {plan.writes.length === 1 ? 'cell' : 'cells'} will be updated · Showing up to 30 preview rows</p></div>
         <div className="max-h-52 overflow-auto rounded-lg border border-blue-100"><table className="w-full text-left text-sm"><thead className="bg-blue-50"><tr><th className="p-2">Cell</th><th className="p-2">Before</th><th className="p-2">After</th></tr></thead><tbody>{plan.preview.map((row) => <tr key={row.key} className="border-t border-blue-50"><td className="p-2">{row.key}</td><td className="max-w-64 wrap-break-words p-2">{row.before}</td><td className="max-w-80 wrap-break-words p-2">{row.after}</td></tr>)}</tbody></table></div>
         {overwrites > 0 && <label className="flex items-start gap-2 text-sm text-red-800"><input type="checkbox" checked={overwriteApproved} onChange={(event) => setOverwriteApproved(event.target.checked)} />I approve replacing existing content in {overwrites} cells, including any formulas.</label>}
         <div className="alx-dtm-actions flex flex-wrap justify-end gap-3"> <button type="button" className={buttonClass} onClick={onClose}>Cancel</button><button type="button" disabled={overwrites > 0 && !overwriteApproved} className="alx-dtm-apply" onClick={() => onApply(plan)}>Apply — one Undo step</button></div>
@@ -15113,7 +15113,7 @@ export default function ExcelStudioPage() {
         recordAction({ type: "SET_STYLE", keys: [write.key], style: write.style });
       }
       setDateManagerTarget(null);
-      showToast(`Date Manager updated ${plan.writes.length} cells. Ctrl+Z undoes this operation.`);
+      showToast(`Date Manager updated ${plan.writes.length} ${plan.writes.length === 1 ? 'cell' : 'cells'}. Ctrl+Z undoes this operation.`);
     } finally {
       dateApplyLock.current = false;
     }
