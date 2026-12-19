@@ -38,6 +38,7 @@ import {
   FileText as WriteIcon,
   Presentation as PresentIcon,
   PenTool as DrawIcon,
+  Palette as CreativeIcon,
   LayoutGrid,
   Plus,
   Search,
@@ -112,7 +113,7 @@ export interface AlimxlHomeProps {
 
 type HomeTab = "home" | "new" | "templates" | "recent" | "favorites" | "menu";
 type RecentSort = "newest" | "name";
-type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/present" | "/draw" | "/business" | "/ielts";
+type HomeRoute = "/settings" | "/photo-studio" | "/write" | "/present" | "/draw" | "/business" | "/ielts" | "/creative";
 type DialogKind = "help" | "notifications" | "compare" | null;
 type SearchScope = "files" | "templates";
 
@@ -171,6 +172,7 @@ const ROUTE_LABELS: Record<HomeRoute, string> = {
   "/write": "ALIMXL Write",
   "/present": "ALIMXL Present",
   "/draw": "ALIMXL Draw",
+  "/creative": "ALIMXL Creative",
   "/business": "ALIMXL Business",
   "/ielts": "ALIMXL IELTS",
 };
@@ -1095,6 +1097,7 @@ function AlimxlHomeContent({
       case "write": navigateToTool("/write"); break;
       case "present": navigateToTool("/present"); break;
       case "draw": navigateToTool("/draw"); break;
+      case "creative": navigateToTool("/creative"); break;
       case "business": navigateToTool("/business"); break;
       case "ielts": navigateToTool("/ielts"); break;
       case "settings": navigateToTool("/settings"); break;
@@ -1133,6 +1136,7 @@ function AlimxlHomeContent({
     },
     { key: "settings", label: "Settings", icon: Settings, disabled: busy },
     { key: "help", label: "Help & Support", icon: HelpCircle, disabled: busy },
+    { key: "creative", label: "ALIMXL Creative", icon: CreativeIcon, disabled: busy },
   ];
 
   const greeting =
