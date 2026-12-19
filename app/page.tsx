@@ -18515,7 +18515,7 @@ export default function ExcelStudioPage() {
               </>
             )}
           </div>
-          <SpreadsheetToolbarIconButton button={{ label: "Percentage", icon: Icons.Percent, active: activeCellStyle.numberFormat === "percentage", kind: "toggle", onClick: () => applyNumberFormat("percentage") }} />
+          <SpreadsheetToolbarIconButton button={{ label: "Percentage", icon: Icons.Percent, active: activeCellStyle.numberFormat === "percentage", kind: "toggle", onClick: () => { applyStyleToSelection({ numberFormat: "percentage", decimals: 0 }); showToast("Percentage format applied."); } }} />
           <SpreadsheetToolbarIconButton button={{ label: "Number", icon: Icons.Binary, active: activeCellStyle.numberFormat === "number", kind: "toggle", onClick: () => applyNumberFormat("number") }} />
           <SpreadsheetToolbarIconButton button={{ label: "Date & Time Manager", icon: Icons.CalendarDays, active: dateManagerTarget !== null, kind: "toggle", onClick: openDateTimeManager }} />
           <SpreadsheetToolbarIconButton button={{ label: "Scientific", icon: Icons.Superscript, active: activeCellStyle.numberFormat === "scientific", kind: "toggle", onClick: () => applyNumberFormat("scientific") }} />
