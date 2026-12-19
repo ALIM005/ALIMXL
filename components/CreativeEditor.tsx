@@ -15,9 +15,10 @@ import { COMMANDS, commandById } from "../lib/creative/ui/commands-spec.mjs";
 import { MENUS } from "../lib/creative/ui/menus.mjs";
 import { PANELS } from "../lib/creative/ui/panels.mjs";
 import { TOOLS, toolByKey } from "../lib/creative/ui/tool-registry.mjs";
+import { createT, normalizeLang, LANGS, STORAGE_KEY } from "../lib/creative/i18n/strings.mjs";
 import { buildShortcutMap, normalizeShortcut, shortcutOf } from "../lib/creative/ui/shortcuts.mjs";
 import { DEFAULT_SWATCHES, cmykLabel } from "../lib/creative/core/color.mjs";
-import { FLOORS, floorProgress } from "../lib/creative/core/features.mjs";
+import { floorProgress } from "../lib/creative/core/features.mjs";
 import { CREATIVE_CSS } from "./creative-css";
 import CreativeRulers from "./CreativeRulers";
 import CreativeNewDialog from "./CreativeNewDialog";
@@ -30,7 +31,7 @@ const PX_PER_MM = 96 / 25.4;
 
 type MenuItem = { key: string; label: string; shortcut?: string; disabled?: boolean; checked?: boolean; run?: () => void } | "-";
 
-function Menu({ label, items }: { label: string; items: MenuItem[] }) {
+function Menu({ label, items, soon = "" }: { label: string; items: MenuItem[]; soon?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="cr-menu" onMouseLeave={() => setOpen(false)}>
@@ -38,7 +39,7 @@ function Menu({ label, items }: { label: string; items: MenuItem[] }) {
       {open && <div className="cr-drop">{items.map((it, i) => it === "-" ? <hr key={`s${i}`} /> : (
         <button key={it.key} disabled={it.disabled} onClick={() => { setOpen(false); it.run?.(); }}>
           <span>{it.checked === undefined ? "" : it.checked ? "✓ " : "   "}{it.label}</span>
-          <span className="cr-key">{it.disabled ? "soon" : it.shortcut}</span>
+          <span className="cr-key">{it.disabled ? soon : it.shortcut}</span>
         </button>
       ))}</div>}
     </div>
@@ -73,6 +74,7 @@ export default function CreativeEditor({ initial }: { initial: any }) {
   const [panelShown, setPanelShown] = useState<Record<string, boolean>>(() => Object.fromEntries(PANELS.map((p: any) => [p.id, true])));
   const [modal, setModal] = useState<"shortcuts" | "about" | null>(null);
   const [newOpen, setNewOpen] = useState(true);
+  const [lang, setLang] = useState<string>("en");
   const saved = useRef<any>(null);
   const drag = useRef<any>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -83,6 +85,12 @@ export default function CreativeEditor({ initial }: { initial: any }) {
   const all: any[] = doc.layers.flatMap((l: any) => l.objects);
   const picked = sel.length === 1 ? all.find((o) => o.id === sel[0]) : null;
   const sw = 1 / view.scale;
+  const tr: (key: string, vars?: Record<string, string | number>) => string = useMemo(() => createT(lang), [lang]);
+  const layerName = (n: string) => { const k = `layer.${n}`; const v = tr(k); return v === k ? n : v; };
+  const changeLang = (l: string) => { const v = normalizeLang(l); setLang(v); try { localStorage.setItem(STORAGE_KEY, v); } catch { /* storage blocked */ } };
+  useEffect(() => {
+    try { if (normalizeLang(localStorage.getItem(STORAGE_KEY)) === "bn") setLang("bn"); } catch { /* storage blocked */ }
+  }, []);
 
   const apply = (next: any) => setHist((h: any) => commit(h, next));
   const patch = (p: any) => { if (picked) apply(updateObject(doc, picked.id, p)); };
@@ -122,7 +130,7 @@ export default function CreativeEditor({ initial }: { initial: any }) {
       const g = c.getContext("2d"); if (!g) return;
       g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
       c.toBlob((b) => { if (b) download(`${doc.name}.png`, b); }, "image/png");
-    } catch { alert("PNG তৈরি করা যায়নি"); }
+    } catch { alert(tr("msg.pngFail")); }
   }
   const selected = () => all.filter((o) => sel.includes(o.id));
   const zoomCenter = (f: number) => setView((v: any) => zoomAt(v, size.w / 2, size.h / 2, f));
@@ -158,13 +166,13 @@ export default function CreativeEditor({ initial }: { initial: any }) {
 
   const menus = (MENUS as unknown as any[]).map((m) => {
     const items: MenuItem[] = m.id === "window"
-      ? (PANELS as unknown as any[]).map((p) => ({ key: p.id, label: p.title, checked: panelShown[p.id], disabled: p.status !== "ready", run: () => setPanelShown({ ...panelShown, [p.id]: !panelShown[p.id] }) }))
+      ? (PANELS as unknown as any[]).map((p) => ({ key: p.id, label: tr(`panel.${p.id}`), checked: panelShown[p.id], disabled: p.status !== "ready", run: () => setPanelShown({ ...panelShown, [p.id]: !panelShown[p.id] }) }))
       : m.items.map((id: string, i: number): MenuItem => {
         if (id === "-") return "-";
         const c: any = commandById(id);
-        return { key: `${id}${i}`, label: c.label, shortcut: c.shortcut, checked: id in checks ? checks[id] : undefined, disabled: !handlers[id] || c.status === "planned", run: handlers[id] };
+        return { key: `${id}${i}`, label: tr(`cmd.${id}`), shortcut: c.shortcut, checked: id in checks ? checks[id] : undefined, disabled: !handlers[id] || c.status === "planned", run: handlers[id] };
       });
-    return <Menu key={m.id} label={m.label} items={items} />;
+    return <Menu key={m.id} label={tr(`menu.${m.id}`)} items={items} soon={tr("ui.soon")} />;
   });
 
   function down(e: React.PointerEvent) {
@@ -240,18 +248,18 @@ export default function CreativeEditor({ initial }: { initial: any }) {
     let next = doc; for (const d of alignDeltas(objs, mode, to)) next = moveObjects(next, [d.id], d.dx, d.dy);
     apply(next);
   };
-  const confirmDiscard = () => !(hist.past.length > 0 && saved.current !== doc) || window.confirm("অসংরক্ষিত পরিবর্তন মুছে যাবে। চালিয়ে যাবেন?");
+  const confirmDiscard = () => !(hist.past.length > 0 && saved.current !== doc) || window.confirm(tr("msg.discard"));
   const newFromTemplate = (id: string) => {
     if (!confirmDiscard()) return;
     const a = artboardFromTemplate(id); if (!a) return;
-    setHist(createHistory(createPrintDocument({ name: a.name, artboard: a }))); setSel([]); setFitted(false); setNewOpen(false);
+    setHist(createHistory(createPrintDocument({ name: tr(`tpl.${id}`), artboard: a }))); setSel([]); setFitted(false); setNewOpen(false);
   };
   const openFileDoc = async (file: File) => {
     if (!confirmDiscard()) return;
     try {
       const d: any = normalizeDocument(JSON.parse(await file.text()));
       setHist(createHistory({ ...d, activeLayerId: d.activeLayerId ?? d.layers[0].id })); setSel([]); setFitted(false); setNewOpen(false);
-    } catch { alert("ফাইলটি খোলা যায়নি"); }
+    } catch { alert(tr("msg.openFail")); }
   };
   const setStyleAndPicked = (p: any) => { setStyle({ ...style, ...p }); if (picked) patch(p); };
   const num = (v: number) => Math.round(v * 100) / 100;
@@ -275,32 +283,33 @@ export default function CreativeEditor({ initial }: { initial: any }) {
       <style>{CREATIVE_CSS}</style>
       <div className="cr-bar">
         <span className="cr-brand">ALIMXL Creative</span>
-        <button className={`cr-btn cr-new${newOpen ? " on" : ""}`} title="New Document (Ctrl+N)" onClick={() => setNewOpen((o) => !o)}>+ New</button>
+        <button className={`cr-btn cr-new${newOpen ? " on" : ""}`} title={tr("ui.newTitle")} onClick={() => setNewOpen((o) => !o)}>{tr("ui.new")}</button>
         {menus}
         <span className="cr-spacer" />
-        <span style={{ opacity: 0.7, marginRight: 4 }}>ALIMXL Suite</span>
+        <span style={{ opacity: 0.7, marginRight: 4 }}>{tr("ui.suite")}</span>
         {SUITE.map(([n, h]) => <button key={n} className="cr-mod" onClick={() => router.push(h)}>{n}</button>)}
         <span className="cr-mod cur">Creative</span>
+        <Menu label={`🌐 ${LANGS.find((l: any) => l.id === lang)?.label ?? "English"}`} items={LANGS.map((l: any): MenuItem => ({ key: l.id, label: l.label, checked: lang === l.id, run: () => changeLang(l.id) }))} />
       </div>
-      <div className="cr-tabs"><span className="cr-tab">ALIMXL Creative | {doc.name} (Vector &amp; Print Studio)</span></div>
+      <div className="cr-tabs"><span className="cr-tab">{`ALIMXL Creative | ${doc.name} (${tr("ui.studio")})`}</span></div>
       <div className="cr-ctx">
-        <b>{picked ? picked.type : sel.length > 1 ? `${sel.length} objects` : "No selection"}</b>
-        <label>Fill <input type="color" value={picked?.fill ?? style.fill} onChange={(e) => setStyleAndPicked({ fill: e.target.value })} /></label>
-        <label>Stroke <input type="color" value={picked?.stroke ?? style.stroke} onChange={(e) => setStyleAndPicked({ stroke: e.target.value })} /></label>
-        <label>Width <input type="number" min={0} step={0.1} value={picked?.strokeWidth ?? style.strokeWidth} onChange={(e) => setStyleAndPicked({ strokeWidth: +e.target.value })} /></label>
-        {picked && <label>Opacity <input type="number" min={0} max={100} value={Math.round(picked.opacity * 100)} onChange={(e) => patch({ opacity: +e.target.value / 100 })} /></label>}
-        <label><input type="checkbox" checked={snap.grid} onChange={handlers["view.snapGrid"]} /> Snap to Grid</label>
-        <label><input type="checkbox" checked={snap.guides} onChange={handlers["view.snapGuides"]} /> Snap to Guides</label>
-        <label><input type="checkbox" checked={snap.objects} onChange={handlers["view.snapObjects"]} /> Snap to Objects</label>
-        <label>Print Mode <select value={doc.printMode ?? "CMYK"} onChange={(e) => apply({ ...doc, printMode: e.target.value })}><option>CMYK</option><option>RGB</option></select></label>
-        <label>Units <select value="mm" disabled><option>mm</option></select></label>
+        <b>{picked ? tr(`obj.${picked.type}`) : sel.length > 1 ? tr("ui.nObjects", { n: sel.length }) : tr("ui.noSel")}</b>
+        <label>{tr("ui.fill")} <input type="color" value={picked?.fill ?? style.fill} onChange={(e) => setStyleAndPicked({ fill: e.target.value })} /></label>
+        <label>{tr("ui.stroke")} <input type="color" value={picked?.stroke ?? style.stroke} onChange={(e) => setStyleAndPicked({ stroke: e.target.value })} /></label>
+        <label>{tr("ui.width")} <input type="number" min={0} step={0.1} value={picked?.strokeWidth ?? style.strokeWidth} onChange={(e) => setStyleAndPicked({ strokeWidth: +e.target.value })} /></label>
+        {picked && <label>{tr("ui.opacity")} <input type="number" min={0} max={100} value={Math.round(picked.opacity * 100)} onChange={(e) => patch({ opacity: +e.target.value / 100 })} /></label>}
+        <label><input type="checkbox" checked={snap.grid} onChange={handlers["view.snapGrid"]} /> {tr("ui.snapGrid")}</label>
+        <label><input type="checkbox" checked={snap.guides} onChange={handlers["view.snapGuides"]} /> {tr("ui.snapGuides")}</label>
+        <label><input type="checkbox" checked={snap.objects} onChange={handlers["view.snapObjects"]} /> {tr("ui.snapObjects")}</label>
+        <label>{tr("ui.printMode")} <select value={doc.printMode ?? "CMYK"} onChange={(e) => apply({ ...doc, printMode: e.target.value })}><option>CMYK</option><option>RGB</option></select></label>
+        <label>{tr("ui.units")} <select value="mm" disabled><option>{tr("unit.mm")}</option></select></label>
       </div>
       <div className="cr-main">
         <div className="cr-tools">
           {(TOOLS as unknown as any[]).map((t) => (
-            <button key={t.id} title={`${t.label} (${t.key})${t.status === "ready" ? "" : " - soon"}`} disabled={t.status !== "ready"} className={`cr-btn${tool === t.id ? " on" : ""}`} onClick={() => setTool(t.id)}>{t.icon}</button>
+            <button key={t.id} title={`${tr(`tool.${t.id}`)} (${t.key})${t.status === "ready" ? "" : ` - ${tr("ui.soon")}`}`} disabled={t.status !== "ready"} className={`cr-btn${tool === t.id ? " on" : ""}`} onClick={() => setTool(t.id)}>{t.icon}</button>
           ))}
-          <div className="cr-fillstroke" title="Fill / Stroke">
+          <div className="cr-fillstroke" title={tr("ui.fillStroke")}>
             <input type="color" style={{ left: 2, top: 2 }} value={style.stroke} onChange={(e) => setStyleAndPicked({ stroke: e.target.value })} />
             <input type="color" style={{ left: 14, top: 14 }} value={style.fill} onChange={(e) => setStyleAndPicked({ fill: e.target.value })} />
           </div>
@@ -325,74 +334,74 @@ export default function CreativeEditor({ initial }: { initial: any }) {
           </div>
         </div>
         <div className="cr-side">
-          {shown("layers") && <Panel title="Layers" open={panelOpen.layers} onToggle={() => toggle("layers")}>
+          {shown("layers") && <Panel title={tr("panel.layers")} open={panelOpen.layers} onToggle={() => toggle("layers")}>
             <div>
-              <button className="cr-btn" onClick={() => apply(addLayer(doc))}>+ New</button>
-              <button className="cr-btn" onClick={() => apply(removeLayer(doc, activeLayer(doc).id))}>Delete</button>
+              <button className="cr-btn" onClick={() => apply(addLayer(doc))}>{tr("ui.layerNew")}</button>
+              <button className="cr-btn" onClick={() => apply(removeLayer(doc, activeLayer(doc).id))}>{tr("ui.layerDelete")}</button>
             </div>
             {[...doc.layers].reverse().map((l: any) => (
               <div key={l.id} className={`cr-layer${l.id === activeLayer(doc).id ? " act" : ""}`} onClick={() => apply({ ...doc, activeLayerId: l.id })}
-                onDoubleClick={() => { const n = window.prompt("Layer name", l.name); if (n) apply(setLayer(doc, l.id, { name: n.slice(0, 80) })); }}>
-                <button className="cr-btn" title="Show/hide" onClick={(e) => { e.stopPropagation(); apply(setLayer(doc, l.id, { visible: !l.visible })); }}>{l.visible ? "👁" : "–"}</button>
-                <button className="cr-btn" title="Lock" onClick={(e) => { e.stopPropagation(); apply(setLayer(doc, l.id, { locked: !l.locked })); }}>{l.locked ? "🔒" : "🔓"}</button>
-                <span>{l.name} ({l.objects.length})</span>
+                onDoubleClick={() => { const n = window.prompt(tr("ui.layerPrompt"), l.name); if (n) apply(setLayer(doc, l.id, { name: n.slice(0, 80) })); }}>
+                <button className="cr-btn" title={tr("ui.layerShow")} onClick={(e) => { e.stopPropagation(); apply(setLayer(doc, l.id, { visible: !l.visible })); }}>{l.visible ? "👁" : "–"}</button>
+                <button className="cr-btn" title={tr("ui.layerLock")} onClick={(e) => { e.stopPropagation(); apply(setLayer(doc, l.id, { locked: !l.locked })); }}>{l.locked ? "🔒" : "🔓"}</button>
+                <span>{layerName(l.name)} ({l.objects.length})</span>
               </div>
             ))}
           </Panel>}
-          {shown("properties") && <Panel title="Properties & Transform" open={panelOpen.properties} onToggle={() => toggle("properties")}>
+          {shown("properties") && <Panel title={tr("panel.properties")} open={panelOpen.properties} onToggle={() => toggle("properties")}>
             {picked ? <div className="cr-grid2">
-              {(["x", "y", "w", "h"] as const).map((k) => <label key={k}>{k.toUpperCase()} <input type="number" step={0.1} value={num(picked[k])} onChange={(e) => patch({ [k]: +e.target.value })} /></label>)}
-              <label>Rot <input type="number" value={picked.rotation} onChange={(e) => patch({ rotation: +e.target.value })} /></label>
+              {(["x", "y", "w", "h"] as const).map((k) => <label key={k}>{tr(`prop.${k}`)} <input type="number" step={0.1} value={num(picked[k])} onChange={(e) => patch({ [k]: +e.target.value })} /></label>)}
+              <label>{tr("prop.rot")} <input type="number" value={picked.rotation} onChange={(e) => patch({ rotation: +e.target.value })} /></label>
               <span>{cmykLabel(picked.fill ?? "#ffffff")}</span>
-            </div> : <span>Select an object</span>}
+            </div> : <span>{tr("ui.selectObject")}</span>}
           </Panel>}
-          {shown("align") && <Panel title="Pathfinder & Align" open={panelOpen.align} onToggle={() => toggle("align")}>
+          {shown("align") && <Panel title={tr("panel.align")} open={panelOpen.align} onToggle={() => toggle("align")}>
             <div className="cr-grid3">
-              {([["left", "Left"], ["hcenter", "Center H"], ["right", "Right"], ["top", "Top"], ["vcenter", "Center V"], ["bottom", "Bottom"]] as const).map(([m, t]) => (
-                <button key={m} className="cr-btn" disabled={!sel.length} onClick={() => align(m)}>{t}</button>
+              {(["left", "hcenter", "right", "top", "vcenter", "bottom"] as const).map((m) => (
+                <button key={m} className="cr-btn" disabled={!sel.length} onClick={() => align(m)}>{tr(`align.${m}`)}</button>
               ))}
             </div>
-            <div className="cr-grid2">{["pf.unite", "pf.minusFront", "pf.intersect", "pf.exclude"].map((id) => <button key={id} className="cr-btn" disabled title="Planned">{(commandById(id) as any).label}</button>)}</div>
+            <div className="cr-grid2">{["pf.unite", "pf.minusFront", "pf.intersect", "pf.exclude"].map((id) => <button key={id} className="cr-btn" disabled title={tr("ui.planned")}>{tr(`cmd.${id}`)}</button>)}</div>
           </Panel>}
-          {shown("swatches") && <Panel title="Color & Swatches" open={panelOpen.swatches} onToggle={() => toggle("swatches")}>
-            <div className="cr-sw">{DEFAULT_SWATCHES.map((s: any) => <button key={s.hex} title={`${s.name} ${cmykLabel(s.hex)}`} style={{ background: s.hex }} onClick={() => setStyleAndPicked({ fill: s.hex })} />)}</div>
-            <span>Fill: {cmykLabel(picked?.fill ?? style.fill)} ({doc.printMode})</span>
+          {shown("swatches") && <Panel title={tr("panel.swatches")} open={panelOpen.swatches} onToggle={() => toggle("swatches")}>
+            <div className="cr-sw">{DEFAULT_SWATCHES.map((s: any) => <button key={s.hex} title={`${tr(`swatch.${s.name}`)} ${cmykLabel(s.hex)}`} style={{ background: s.hex }} onClick={() => setStyleAndPicked({ fill: s.hex })} />)}</div>
+            <span>{tr("ui.fillLabel")}: {cmykLabel(picked?.fill ?? style.fill)} ({doc.printMode})</span>
           </Panel>}
-          {shown("templates") && <Panel title="ALIMXL Templates" open={panelOpen.templates} onToggle={() => toggle("templates")}>
-            <div className="cr-tpl">{PRINT_TEMPLATES.map((t: any) => <button key={t.id} onClick={() => newFromTemplate(t.id)}>{t.label.split(" / ")[0]}<br /><small>{t.w}x{t.h}</small></button>)}</div>
+          {shown("templates") && <Panel title={tr("panel.templates")} open={panelOpen.templates} onToggle={() => toggle("templates")}>
+            <div className="cr-tpl">{PRINT_TEMPLATES.map((t: any) => <button key={t.id} onClick={() => newFromTemplate(t.id)}>{tr(`tpl.${t.id}`)}<br /><small>{t.w}x{t.h}</small></button>)}</div>
           </Panel>}
-          {shown("typography") && <Panel title="Fonts / Typography" open={panelOpen.typography} onToggle={() => toggle("typography")}>
+          {shown("typography") && <Panel title={tr("panel.typography")} open={panelOpen.typography} onToggle={() => toggle("typography")}>
             {picked?.type === "text" ? <>
-              <label>Text <input value={picked.text} onChange={(e) => patch({ text: e.target.value })} /></label>
-              <label>Font <select value={picked.fontFamily} onChange={(e) => patch({ fontFamily: e.target.value })}>{FONTS.map((f) => <option key={f}>{f}</option>)}</select></label>
-              <label>Size (mm) <input type="number" min={1} step={0.5} value={picked.fontSize} onChange={(e) => patch({ fontSize: +e.target.value })} /></label>
-              <label>Weight <select value={picked.fontWeight} onChange={(e) => patch({ fontWeight: +e.target.value })}><option value={400}>Regular</option><option value={700}>Bold</option></select></label>
-              <label>Align <select value={picked.align} onChange={(e) => patch({ align: e.target.value })}><option>left</option><option>center</option><option>right</option></select></label>
-            </> : <span>Select a text object (T tool: click canvas)</span>}
+              <label>{tr("ty.text")} <input value={picked.text} onChange={(e) => patch({ text: e.target.value })} /></label>
+              <label>{tr("ty.font")} <select value={picked.fontFamily} onChange={(e) => patch({ fontFamily: e.target.value })}>{FONTS.map((f) => <option key={f}>{f}</option>)}</select></label>
+              <label>{tr("ty.size")} <input type="number" min={1} step={0.5} value={picked.fontSize} onChange={(e) => patch({ fontSize: +e.target.value })} /></label>
+              <label>{tr("ty.weight")} <select value={picked.fontWeight} onChange={(e) => patch({ fontWeight: +e.target.value })}><option value={400}>{tr("ty.regular")}</option><option value={700}>{tr("ty.bold")}</option></select></label>
+              <label>{tr("ty.align")} <select value={picked.align} onChange={(e) => patch({ align: e.target.value })}><option value="left">{tr("ty.left")}</option><option value="center">{tr("ty.center")}</option><option value="right">{tr("ty.right")}</option></select></label>
+            </> : <span>{tr("ty.hint")}</span>}
           </Panel>}
         </div>
       </div>
       <div className="cr-status">
-        <span>Zoom {Math.round((view.scale / PX_PER_MM) * 100)}%</span><span>Unit: mm</span>
-        <span>Artboard {ab.w} x {ab.h} mm</span><span>Bleed {ab.bleed} mm</span><span>{doc.printMode}</span><span>Objects {all.length}</span>
-        <span>Tool: {tool}</span><span className="cr-spacer" /><button className="cr-btn" onClick={() => fit()}>Fit</button>
+        <span>{tr("st.zoom")} {Math.round((view.scale / PX_PER_MM) * 100)}%</span><span>{tr("st.unit")}: {tr("unit.mm")}</span>
+        <span>{tr("st.artboard")} {ab.w} x {ab.h} {tr("unit.mm")}</span><span>{tr("st.bleed")} {ab.bleed} {tr("unit.mm")}</span><span>{doc.printMode}</span><span>{tr("st.objects")} {all.length}</span>
+        <span>{tr("st.tool")}: {tr(`tool.${tool}`)}</span><span className="cr-spacer" /><button className="cr-btn" onClick={() => fit()}>{tr("st.fit")}</button>
       </div>
       {newOpen && <>
         <div className="cr-backdrop" onClick={() => setNewOpen(false)} />
-        <CreativeNewDialog onClose={() => setNewOpen(false)} onPick={newFromTemplate} onOpenFile={(f) => { void openFileDoc(f); }} />
+        <CreativeNewDialog tr={tr} onClose={() => setNewOpen(false)} onPick={newFromTemplate} onOpenFile={(f) => { void openFileDoc(f); }} />
       </>}
       {modal && <div className="cr-modal" onClick={() => setModal(null)}><div onClick={(e) => e.stopPropagation()}>
         {modal === "shortcuts" ? <>
-          <h3>Keyboard Shortcuts</h3>
+          <h3>{tr("cmd.help.shortcuts")}</h3>
           <table><tbody>
-            {(COMMANDS as unknown as any[]).filter((c) => c.shortcut).map((c) => <tr key={c.id}><td style={{ paddingRight: 24 }}>{c.label}</td><td>{c.shortcut}</td></tr>)}
-            {(TOOLS as unknown as any[]).filter((t) => t.status === "ready").map((t) => <tr key={t.id}><td>Tool: {t.label}</td><td>{t.key}</td></tr>)}
+            {(COMMANDS as unknown as any[]).filter((c) => c.shortcut).map((c) => <tr key={c.id}><td style={{ paddingRight: 24 }}>{tr(`cmd.${c.id}`)}</td><td>{c.shortcut}</td></tr>)}
+            {(TOOLS as unknown as any[]).filter((t) => t.status === "ready").map((t) => <tr key={t.id}><td>{tr("ui.tool")}: {tr(`tool.${t.id}`)}</td><td>{t.key}</td></tr>)}
           </tbody></table>
         </> : <>
-          <h3>ALIMXL Creative - building plan</h3>
-          {floorProgress().map((f: any) => <p key={f.floor}>Floor {f.floor} - {(FLOORS as any)[f.floor]}: {f.percent}% ({f.done} done, {f.partial} partial, {f.planned} planned)</p>)}
+          <h3>{tr("about.title")}</h3>
+          {floorProgress().map((f: any) => <p key={f.floor}>{tr("about.floor", { n: f.floor })} - {tr("about.line", { name: tr(`floor.${f.floor}`), p: f.percent, d: f.done, pa: f.partial, pl: f.planned })}</p>)}
         </>}
-        <button className="cr-btn" onClick={() => setModal(null)}>Close</button>
+        <button className="cr-btn" onClick={() => setModal(null)}>{tr("ui.close")}</button>
       </div></div>}
     </div>
   );

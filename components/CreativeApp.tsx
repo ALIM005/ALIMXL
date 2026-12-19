@@ -8,7 +8,7 @@ import { createPrintDocument } from "../lib/creative/creative-model.mjs";
 export default function CreativeApp() {
   const [initial] = useState(() => {
     const a = artboardFromTemplate("visiting-card");
-    return createPrintDocument({ name: a ? a.name : "Untitled", artboard: a ?? undefined });
+    return createPrintDocument({ name: a ? String(a.name).split(" / ").pop() : "Untitled", artboard: a ?? undefined });
   });
   return <CreativeEditor initial={initial} />;
 }
