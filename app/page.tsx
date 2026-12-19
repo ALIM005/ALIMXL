@@ -2568,7 +2568,76 @@ function toDisplayDigits(text: string): string {
   return text.replace(/[0-9]/g, (d) => map[Number(d)]);
 }
 
+function formatTextPattern(numeric: number, format: string): string | null {
+  const bare = format.replace(/"[^"]*"|\[[^\]]*\]|\\./g, "");
+  if (/^\s*general\s*$/i.test(format)) return String(Number(numeric.toPrecision(15)));
+  const isDate = /[ymdhs]/i.test(bare) && !/[0#]/.test(bare);
+  if (isDate) {
+    if (!Number.isFinite(numeric) || numeric < 0) return "#VALUE!";
+    let whole = Math.floor(numeric);
+    let secs = Math.round((numeric - whole) * 86400);
+    if (secs >= 86400) { whole += 1; secs = 0; }
+    const d = new Date(Date.UTC(1899, 11, whole < 61 ? 31 : 30) + whole * 86400000);
+    const Y = d.getUTCFullYear(), M = d.getUTCMonth(), D = d.getUTCDate(), W = d.getUTCDay();
+    const H = Math.floor(secs / 3600), Mi = Math.floor((secs % 3600) / 60), S = secs % 60;
+    const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const DAY = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    const tokens = format.match(/"[^"]*"|\\.|AM\/PM|A\/P|yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|./gi) ?? [];
+    const kind = (t: string) => (/^(hh?)$/i.test(t) ? "h" : /^(ss?)$/i.test(t) ? "s" : /^(mm?)$/i.test(t) ? "m" : "");
+    const twelve = tokens.some((t) => /^(AM\/PM|A\/P)$/i.test(t));
+    const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+    return tokens.map((t, i) => {
+      const u = t.toLowerCase();
+      if (t[0] === '"') return t.slice(1, -1);
+      if (t[0] === "\\" && t.length === 2) return t[1];
+      if (u === "yyyy") return pad(Y, 4);
+      if (u === "yy") return pad(Y % 100);
+      if (u === "mmmm") return MON[M];
+      if (u === "mmm") return MON[M].slice(0, 3);
+      if (u === "dddd") return DAY[W];
+      if (u === "ddd") return DAY[W].slice(0, 3);
+      if (u === "dd") return pad(D);
+      if (u === "d") return String(D);
+      if (u === "hh" || u === "h") { const h = twelve ? (H % 12 || 12) : H; return u === "hh" ? pad(h) : String(h); }
+      if (u === "ss") return pad(S);
+      if (u === "s") return String(S);
+      if (u === "am/pm") return H < 12 ? "AM" : "PM";
+      if (u === "a/p") return H < 12 ? "A" : "P";
+      if (u === "mm" || u === "m") {
+        let prev = "", next = "";
+        for (let j = i - 1; j >= 0; j--) { const k = kind(tokens[j]); if (k) { prev = k; break; } }
+        for (let j = i + 1; j < tokens.length; j++) { const k = kind(tokens[j]); if (k) { next = k; break; } }
+        const minute = prev === "h" || next === "s";
+        if (minute) return u === "mm" ? pad(Mi) : String(Mi);
+        return u === "mm" ? pad(M + 1) : String(M + 1);
+      }
+      return t;
+    }).join("");
+  }
+  const m = /^(.*?)([#0,]*[#0][#0,]*(?:\.[0#]+)?)(%?)(.*)$/.exec(format);
+  if (!m) return null;
+  const clean = (s: string) => s.replace(/"([^"]*)"/g, "$1").replace(/\\(.)/g, "$1");
+  const core = m[2];
+  const [intPart, decPart = ""] = core.split(".");
+  const grouping = core.includes(",");
+  const minDec = (decPart.match(/0/g) ?? []).length;
+  const maxDec = decPart.length;
+  const minInt = (intPart.match(/0/g) ?? []).length;
+  const value = roundHalfAway(m[3] ? cleanNumber(numeric * 100) : numeric, maxDec);
+  const body = value.toLocaleString("en-US", { useGrouping: grouping, minimumFractionDigits: minDec, maximumFractionDigits: maxDec, minimumIntegerDigits: Math.max(1, minInt) });
+  return `${clean(m[1])}${body}${m[3]}${clean(m[4])}`;
+}
+
 function formatDisplayNumber(value: number, decimals: number | null = null): string {
+  if (decimals === null && Number.isFinite(value) && value !== 0) {
+    const abs = Math.abs(value);
+    if (abs < 1e-9 || abs >= 1e15 || (abs < 1e-4 && Number(value.toFixed(10)) !== value)) {
+      const [mant, exp] = value.toExponential(9).split("e");
+      const m = mant.replace(/\.?0+$/, "");
+      const e = Number(exp);
+      return toDisplayDigits(`${m}E${e < 0 ? "-" : "+"}${String(Math.abs(e)).padStart(2, "0")}`);
+    }
+  }
   const d = decimals === null ? undefined : Math.max(0, Math.min(Math.trunc(decimals), 10));
   const locale = DISPLAY_SETTINGS.grouping === "bd" ? "en-IN" : "en-US";
   let text: string;
@@ -4271,6 +4340,8 @@ function evalNode(node: Node, getCell: (key: string) => EvalResult, expandRange:
           if (typeof value === "string" && FORMULA_ERRORS.has(value)) return value;
           const numeric = typeof value === "number" ? value : strictNumber(value);
           if (numeric === null || numeric === undefined) return String(value);
+          const textOut = formatTextPattern(numeric, format);
+          if (textOut !== null) return toDisplayDigits(textOut);
           if (/%/.test(format)) {
             const decimals = format.split(".")[1]?.match(/0/g)?.length ?? 0;
             return toDisplayDigits(`${roundHalfAway(numeric * 100, decimals).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`);
@@ -19957,10 +20028,10 @@ export default function ExcelStudioPage() {
                 {selectionStats.numericCount > 0 && (
                   <>
                     <span>Count: {selectionStats.numericCount.toLocaleString("en-US")}</span>
-                    <span>Sum: {selectionStats.sum.toLocaleString("en-US", { maximumFractionDigits: 10 })}</span>
-                    <span>Average: {selectionStats.avg.toLocaleString("en-US", { maximumFractionDigits: 6 })}</span>
-                    <span>Min: {selectionStats.min.toLocaleString("en-US", { maximumFractionDigits: 10 })}</span>
-                    <span>Max: {selectionStats.max.toLocaleString("en-US", { maximumFractionDigits: 10 })}</span>
+                    <span>Sum: {formatDisplayNumber(cleanNumber(selectionStats.sum), null)}</span>
+                    <span>Average: {formatDisplayNumber(cleanNumber(selectionStats.avg), null)}</span>
+                    <span>Min: {formatDisplayNumber(cleanNumber(selectionStats.min), null)}</span>
+                    <span>Max: {formatDisplayNumber(cleanNumber(selectionStats.max), null)}</span>
                     {selectionStats.truncated && (
                       <span className="text-[#A4262C]" title="Selection is too large; totals use only the first part of the selection.">
                         (partial)
